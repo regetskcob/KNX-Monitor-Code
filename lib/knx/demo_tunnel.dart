@@ -101,6 +101,9 @@ class DemoTunnel extends KnxTunnel {
   Timer? _daliTimer;
   int _daliTick = 0;
 
+  /// Pending answers of the actuators to a scene call; cancelled on disconnect.
+  final _sceneTimers = <Timer>[];
+
   /// Faults the demo gateway reports per short address ([DaliFault] bits).
   final _daliFaults = <int, int>{3: DaliFault.gear};
 
@@ -179,6 +182,10 @@ class DemoTunnel extends KnxTunnel {
     _timer = null;
     _daliTimer?.cancel();
     _daliTimer = null;
+    for (final t in _sceneTimers) {
+      t.cancel();
+    }
+    _sceneTimers.clear();
     active = false;
     state.value = TunnelState.disconnected;
   }
@@ -474,9 +481,12 @@ class DemoTunnel extends KnxTunnel {
       if (_sink != null) {
         report();
       } else {
-        Timer(delay, () {
-          if (state.value == TunnelState.connected) report();
+        late final Timer timer;
+        timer = Timer(delay, () {
+          _sceneTimers.remove(timer);
+          if (state.value == TunnelState.connected && !frozen) report();
         });
+        _sceneTimers.add(timer);
       }
     }
   }

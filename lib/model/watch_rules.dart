@@ -171,12 +171,14 @@ class WatchRule {
   /// otherwise the matching raw values (determined with the same check as in the
   /// app). `null` if that is not possible; then the app checks it.
   Map<String, Object?>? serverCheck() {
-    // Flags: only a server that knows the check kind gets it; otherwise the app checks.
-    if (bits != null) return ServerFeatures.instance.bitsCheck ? {'bits': bits} : null;
+    // Flags: only a server that knows the check kind gets it; otherwise the app checks. The last
+    // server's features count, so rules shared while disconnected keep their check on the box.
+    final features = ServerFeatures.instance.lastServer;
+    if (bits != null) return features.contains('bitsCheck') ? {'bits': bits} : null;
     // New senders: the server gets the whole known set (project devices included), since it has
     // no device list of its own; its own interfaces it knows itself.
     if (known case final known?) {
-      if (!ServerFeatures.instance.sendersCheck) return null;
+      if (!features.contains('sendersCheck')) return null;
       final all = {...known, ...CatalogStore.instance.catalog.devices.keys}.toList()..sort();
       return {
         'senders': {'known': all},
@@ -293,10 +295,68 @@ class WatchRules extends ValueNotifier<List<WatchRule>> {
       // server's rules with an empty list.
       _loaded = true;
       _follow();
+      if (!_followingInstallation) {
+        _followingInstallation = true;
+        InstallationStore.instance.addListener(
+          () => unawaited(followInstallation().catchError((Object e) => debugPrint('Wächter: $e'))),
+        );
+      }
     }
   }
 
+  /// Known senders are knowledge about one installation (its individual addresses): they are stored
+  /// per installation under this prefix, as `{rule id: [addresses]}`. The rules themselves apply to
+  /// every installation; [value] carries the known senders of [_installation].
+  static const _knownPrefix = 'watch_known_';
+  String? _installation;
+  bool _followingInstallation = false;
+
+  /// The active installation; replaceable in tests.
+  @visibleForTesting
+  String Function() installationId = () => InstallationStore.instance.active.id;
+
+  String _knownJson() => jsonEncode({
+    for (final r in value)
+      if (r.known case final known?) r.id: known.toList()..sort(),
+  });
+
+  /// Puts the known senders stored for the active installation into the rules. [first]: when no
+  /// installation has its own yet (older version), the rules' known senders stay with the active one.
+  Future<void> _applyKnown(SharedPreferences prefs, {required bool first}) async {
+    final id = installationId();
+    _installation = id;
+    final key = '$_knownPrefix$id';
+    final raw = prefs.getString(key);
+    if (raw == null && first && !prefs.getKeys().any((k) => k.startsWith(_knownPrefix))) {
+      await prefs.setString(key, _knownJson());
+      return;
+    }
+    var stored = const <Object?, Object?>{};
+    try {
+      if (raw != null) stored = jsonDecode(raw) as Map;
+    } on Object catch (e) {
+      debugPrint('Bekannte Sender nicht lesbar: $e');
+    }
+    value = [
+      for (final r in value) r.watchesSenders ? r.copyWith(known: WatchRule._knownOf({'known': stored[r.id]})) : r,
+    ];
+  }
+
+  /// After switching the installation: its own known senders, and senders reported in the
+  /// previous one alert again here.
+  @visibleForTesting
+  Future<void> followInstallation() async {
+    if (!_loaded || Addon.embedded || installationId() == _installation) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (installationId() == _installation) return;
+    await _applyKnown(prefs, first: false);
+    _alerted.clear();
+    await _save();
+  }
+
   Future<void> _load() async {
+    _installation = installationId();
+    await ServerFeatures.instance.loadLast();
     // In the add-on the server's rules apply – the same for all browsers.
     if (Addon.embedded) {
       try {
@@ -319,11 +379,14 @@ class WatchRules extends ValueNotifier<List<WatchRule>> {
     } on Object catch (e) {
       debugPrint('Wächter nicht lesbar: $e');
     }
+    await _applyKnown(prefs, first: true);
   }
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
+    // Older versions read the known senders from the rules: there, those of the active installation.
     await prefs.setString(_key, jsonEncode([for (final r in value) r.toJson()]));
+    await prefs.setString('$_knownPrefix${_installation ?? installationId()}', _knownJson());
     await share();
   }
 
@@ -354,6 +417,8 @@ class WatchRules extends ValueNotifier<List<WatchRule>> {
   /// the app open and arrive as notifications.
   Future<void> share() async {
     if (!_loaded) return;
+    // Switching the installation: the rules still carry the previous one's known senders.
+    if (!Addon.embedded && _installation != null && _installation != installationId()) return;
     final allowed = Plan.instance.allows(Feature.watcher);
     final server = <String>{};
     final rules = [for (final r in value) _serverEntry(r, allowed: allowed)];

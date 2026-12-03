@@ -299,7 +299,7 @@ class _ReactionTimesScreenState extends State<ReactionTimesScreen> with CauseRan
                   child: ListView(
                     padding: Gap.page,
                     children: [
-                      CauseRangeChips(value: range, onChanged: _setRange),
+                      CauseRangeChips(value: range, onChanged: _setRange, available: historyBelongsTo(widget.log)),
                       CauseScanStatus(
                         scanning: scanning,
                         done: scanDone,

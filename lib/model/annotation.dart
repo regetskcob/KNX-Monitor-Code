@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
+import '../knx/demo_tunnel.dart';
 import '../knx/telegram.dart';
 
 import '../platform/storage.dart';
@@ -277,10 +278,15 @@ class AnnotationStore extends ChangeNotifier {
   List<Annotation> get all => List.unmodifiable(_all);
 
   /// Hints acknowledged as intended, newest first. Stored in the same file as the comments.
-  List<Acknowledgement> get acknowledgementList => List.unmodifiable(_acks.reversed);
+  List<Acknowledgement> get acknowledgementList => List.unmodifiable((DemoTunnel.active ? _demoAcks : _acks).reversed);
 
   /// Lookup of [acknowledgementList] by kind and address.
-  Acknowledgements get acknowledgements => _ackIndex;
+  Acknowledgements get acknowledgements => DemoTunnel.active ? _demoIndex : _ackIndex;
+
+  /// Acknowledgements made in the sample house: about its project, not the installation's, so they
+  /// stay in memory only (like the demo project in `CatalogStore.beginDemo`).
+  final _demoAcks = <Acknowledgement>[];
+  Acknowledgements _demoIndex = Acknowledgements.none;
 
   Future<void> load() async {
     final (notes, acks) =
@@ -359,6 +365,14 @@ class AnnotationStore extends ChangeNotifier {
 
   /// Marks a hint as intended; replaces an earlier acknowledgement of the same kind and address.
   Future<void> acknowledge(Acknowledgement a) async {
+    if (DemoTunnel.active) {
+      _demoAcks
+        ..removeWhere((x) => x.key == a.key)
+        ..add(a);
+      _demoIndex = Acknowledgements(_demoAcks);
+      notifyListeners();
+      return;
+    }
     _acks
       ..removeWhere((x) => x.key == a.key)
       ..add(a);
@@ -367,6 +381,12 @@ class AnnotationStore extends ChangeNotifier {
 
   /// Takes an acknowledgement back: the hint counts again.
   Future<void> withdraw(Acknowledgement a) async {
+    if (DemoTunnel.active) {
+      _demoAcks.removeWhere((x) => x.key == a.key);
+      _demoIndex = Acknowledgements(_demoAcks);
+      notifyListeners();
+      return;
+    }
     _acks.removeWhere((x) => x.key == a.key);
     await _save();
   }
@@ -381,6 +401,8 @@ class AnnotationStore extends ChangeNotifier {
   void debugReset() {
     _all = [];
     _acks = [];
+    _demoAcks.clear();
+    _demoIndex = Acknowledgements.none;
     _ackIndex = Acknowledgements.none;
     _telegramKeys = {};
   }

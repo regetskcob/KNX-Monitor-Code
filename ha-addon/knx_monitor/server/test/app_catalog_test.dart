@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:knx_monitor_server/bus.dart';
 import 'package:knx_monitor_server/files.dart';
 import 'package:knx_monitor_server/src/catalog_info.dart';
@@ -170,6 +171,21 @@ void main() {
       expect(alarms.nameOf(9), isNull);
     });
 
+    test('Mitteilungen: Datenpunkttyp nur mit Haupttyp schaltet sie nicht ab', () async {
+      final alarms = AlarmWatch(data, notify: ({required id, required title, required message}) async {});
+      await write(
+        'learned.json',
+        catalog([
+          ga(9, 'Rauchmelder Flur', d: [1]),
+          ga(10, 'Licht', d: []),
+        ]),
+      );
+      await alarms.loadCatalog();
+      expect(alarms.nameOf(9), 'Rauchmelder Flur');
+      expect(alarms.dptMainOf(9), 1);
+      expect(alarms.nameOf(10), 'Licht');
+    });
+
     test('Telegrammstrom: angelernte Gerätenamen, auch ohne Projekt', () async {
       var now = DateTime(2026, 11, 30);
       final info = CatalogInfo(clock: () => now);
@@ -265,9 +281,29 @@ void main() {
               [
                 ga(2049, 'Licht', p: 'Küche', d: [1, 1]),
                 ga(3, 'Wert', d: [9, null]),
+                {
+                  'a': 4,
+                  'n': 'Schalten',
+                  'ds': 'Licht',
+                  'l': [
+                    {'d': 0x1101, 'o': 3, 't': 'Taste', 's': true, 'f': 'CWT', 'r': 'O-1'},
+                  ],
+                },
               ],
               devices: [
-                {'a': 0x1101, 'n': 'Taster', 'l': 'Küche'},
+                {
+                  'a': 0x1101,
+                  'n': 'Taster',
+                  'l': 'Küche',
+                  'p': 'Taster 4fach',
+                  'm': 'MDT',
+                  'mi': 'M-0083',
+                  'on': 'BE-TA55',
+                  'ds': null,
+                  'sn': '0083:1',
+                  'tu': 0x1100,
+                  'pd': ['application'],
+                },
               ],
             ),
           ),
@@ -310,6 +346,74 @@ void main() {
           ],
         },
         {'groups': <Object?>[], 'style': 'vierstufig'},
+        // Readers take the sub type from the second entry and convert every field below hard.
+        {
+          'groups': [
+            {
+              'a': 1,
+              'n': 'x',
+              'd': [9],
+            },
+          ],
+        },
+        {
+          'groups': [
+            {
+              'a': 1,
+              'n': 'x',
+              'd': [9, 1, 2],
+            },
+          ],
+        },
+        {
+          'groups': [
+            {'a': 1, 'n': 'x', 'ds': 5},
+          ],
+        },
+        {
+          'groups': [
+            {'a': 1, 'n': 'x', 'l': 'x'},
+          ],
+        },
+        {
+          'groups': [
+            {
+              'a': 1,
+              'n': 'x',
+              'l': [
+                {'d': '1.1.1'},
+              ],
+            },
+          ],
+        },
+        {
+          'groups': [
+            {
+              'a': 1,
+              'n': 'x',
+              'l': [
+                {'d': 1, 'o': 'x'},
+              ],
+            },
+          ],
+        },
+        for (final field in ['p', 'm', 'mi', 'on', 'l', 'ds', 'sn', 'tu', 'pd'])
+          {
+            'groups': <Object?>[],
+            'devices': [
+              {'a': 1, 'n': 'x', field: field == 'tu' || field == 'pd' ? 'x' : 5},
+            ],
+          },
+        {'groups': <Object?>[], 'project': 5},
+        {
+          'groups': <Object?>[],
+          'manufacturers': {'x': 'MDT'},
+        },
+        {
+          'groups': <Object?>[],
+          'manufacturers': {'131': 5},
+        },
+        {'groups': <Object?>[], 'xs': 5},
       ]) {
         expect(invalidAppFile('learned.json', bytes(bad)), isNotNull, reason: jsonEncode(bad));
       }
@@ -348,6 +452,28 @@ void main() {
         expect(await send('POST', 'learned.json', good), HttpStatus.methodNotAllowed, reason: 'anhängen zerstört JSON');
         expect(await send('PUT', 'name_overrides.json', '{"1":null}'), HttpStatus.badRequest);
         expect(await send('PUT', 'name_overrides.json', '{"1":"Licht Bad"}'), HttpStatus.noContent);
+      });
+
+      test('bedingtes Schreiben: abgewiesen, wenn die Datei seit dem Lesen geändert wurde', () async {
+        Future<int> put(String body, String basedOn) async {
+          final request = await client.openUrl('PUT', Uri.parse('http://127.0.0.1:${server.port}/learned.json'));
+          request.headers.set(basedOnHeader, basedOn);
+          request.write(body);
+          final response = await request.close();
+          await response.drain<void>();
+          return response.statusCode;
+        }
+
+        String hash(String text) => sha256.convert(utf8.encode(text)).toString();
+        final first = jsonEncode(catalog([ga(1, 'Licht')]));
+        final second = jsonEncode(catalog([ga(2, 'Rollo')]));
+        expect(await put(first, 'none'), HttpStatus.noContent);
+        // Another device read the missing file too and writes after: refused, the first stays.
+        expect(await put(second, 'none'), HttpStatus.conflict);
+        expect(File('${data.path}/learned.json').readAsStringSync(), first);
+        expect(await put(second, hash(first)), HttpStatus.noContent);
+        expect(File('${data.path}/learned.json').readAsStringSync(), second);
+        expect(await put(first, hash(first)), HttpStatus.conflict);
       });
 
       test('Sicherungen der App (.bak, .corrupt-…) werden nicht geprüft', () async {

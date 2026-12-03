@@ -108,7 +108,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     CatalogStore.instance.catalog = _catalog;
-    log = TelegramLog()..addAll(_traffic());
+    log = _LiveLog()..addAll(_traffic());
   });
   tearDown(() {
     log.dispose();
@@ -136,7 +136,7 @@ void main() {
       // Allein auf dem Bus: gesperrt der Hinweis auf die Stufe; mit Plus „ruhig auf dem Bus“
       // und der Weg zu „Wer hat geschaltet?“, denn genau das ist das Licht, das von selbst anging.
       final lone = [_t(0, '1.1.1', '5/5/5', 1), _t(600000, '1.1.2', '5/5/6', 1)];
-      final quiet = TelegramLog()..addAll(lone);
+      final quiet = _LiveLog()..addAll(lone);
       addTearDown(quiet.dispose);
       Future<void> pump() => pumpWindow(
         tester,
@@ -240,7 +240,7 @@ void main() {
     // Tagsüber 8-mal der Taster (ohne Auslöser), nachts 6-mal die Logik nach der Präsenz:
     // erst steht der Taster oben, mit dem Nachtfilter die Logik.
     final noon = DateTime(2026, 11, 20, 12);
-    final busy = TelegramLog()
+    final busy = _LiveLog()
       ..addAll([
         for (var i = 0; i < 6; i++) ...[
           _t(i * 60000, '1.1.60', '8/0/0', 1),
@@ -264,7 +264,7 @@ void main() {
 
   testWidgets('Wer hat geschaltet: 7 Tage ohne Treffer empfiehlt keinen längeren Zeitraum', (tester) async {
     final at = DateTime.now().subtract(const Duration(hours: 1));
-    final empty = TelegramLog();
+    final empty = _LiveLog();
     addTearDown(empty.dispose);
     final week = _Reader({DateTime(at.year, at.month, at.day): const []});
     await pumpWindow(tester, WhoSwitchedScreen(log: empty, address: _ga('1/1/9'), history: week), phoneWindow);
@@ -298,7 +298,7 @@ void main() {
 
   testWidgets('Verlauf nicht lesbar: Hinweis mit „Erneut versuchen“, der zweite Versuch gelingt', (tester) async {
     final at = DateTime.now().subtract(const Duration(hours: 1));
-    final empty = TelegramLog();
+    final empty = _LiveLog();
     addTearDown(empty.dispose);
     final week = _Reader({
       DateTime(at.year, at.month, at.day): [
@@ -341,7 +341,7 @@ void main() {
     final week = _Reader({
       day: [_t(0, '1.1.60', '8/0/0', 1, at: at), _t(300, '1.1.150', '1/1/9', 1, at: at)],
     });
-    final empty = TelegramLog();
+    final empty = _LiveLog();
     addTearDown(empty.dispose);
     await pumpWindow(tester, WhoSwitchedScreen(log: empty, address: _ga('1/1/9'), history: week), phoneWindow);
     expect(find.text('In diesem Zeitraum hat niemand auf die Adresse geschrieben.'), findsOneWidget);
@@ -356,6 +356,26 @@ void main() {
     await tester.tap(find.text('24 Stunden'));
     await tester.pumpAndSettle();
     expect(find.textContaining('keinen Langzeitverlauf'), findsOneWidget);
+  });
+
+  testWidgets('Aufzeichnung und Demo-Haus: kein Zeitraum aus dem Verlauf der Anlage', (tester) async {
+    final recording = TelegramLog()..addAll(_traffic());
+    addTearDown(recording.dispose);
+    final week = _Reader({});
+    for (final screen in [
+      WhoSwitchedScreen(log: recording, address: _ga('1/1/9'), history: week),
+      SceneInspectorScreen(log: recording, address: _ga('0/0/1'), history: week),
+      ReactionTimesScreen(log: recording, history: week),
+    ]) {
+      await pumpWindow(tester, screen, phoneWindow);
+      expect(find.text('7 Tage'), findsNothing, reason: '${screen.runtimeType}');
+      expect(find.text('24 Stunden'), findsNothing, reason: '${screen.runtimeType}');
+    }
+    DemoTunnel.active = true;
+    addTearDown(() => DemoTunnel.active = false);
+    await pumpWindow(tester, WhoSwitchedScreen(log: log, address: _ga('1/1/9'), history: week), phoneWindow);
+    expect(find.text('7 Tage'), findsNothing);
+    expect(week.read, 0);
   });
 
   testWidgets('Werkzeuge: alle an Plus gebunden, nur „Wer hat geschaltet?“ ohne Expertenmodus', (tester) async {
@@ -383,6 +403,12 @@ void main() {
     tunnel.dispose();
     store.endDemo();
   });
+}
+
+/// The live capture of the own installation: the long-term history belongs to it.
+class _LiveLog extends TelegramLog {
+  @override
+  bool get live => true;
 }
 
 class _Reader implements HistoryReader {

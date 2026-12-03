@@ -96,7 +96,9 @@ class _SendSheetState extends State<_SendSheet> {
     final address = _requireAddress();
     await requireWriteConfirmation(context, address, small: small, data: data);
     unawaited(_remember());
-    if (_delay == 0 && _interval == 0) {
+    // Safe mode confirms each write: no repeats that would write unasked.
+    final interval = safeModeAsksEachWrite ? 0 : _interval;
+    if (_delay == 0 && interval == 0) {
       final confirmed = await widget.tunnel.write(address, small: small, data: data);
       widget.onWritten?.call(address);
       return confirmed;
@@ -108,7 +110,7 @@ class _SendSheetState extends State<_SendSheet> {
         small: small,
         data: data,
         delay: Duration(seconds: _delay),
-        interval: _interval == 0 ? null : Duration(seconds: _interval),
+        interval: interval == 0 ? null : Duration(seconds: interval),
       ),
     );
     return null;
@@ -327,7 +329,7 @@ class _SendSheetState extends State<_SendSheet> {
                               ),
                             ),
                         ],
-                        onChanged: (v) => setState(() => _interval = v ?? 0),
+                        onChanged: safeModeAsksEachWrite ? null : (v) => setState(() => _interval = v ?? 0),
                       ),
                     ),
                   ),

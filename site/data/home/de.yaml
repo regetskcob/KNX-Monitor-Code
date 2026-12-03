@@ -137,13 +137,13 @@ pricing:
         - { label: "Alarm-Mitteilungen", free: false, plus: true, pro: true }
         - { label: "Telegramme als CSV und einfaches PDF", free: true, plus: true, pro: true }
         - { label: "Volle Exporte: PDF, ETS-Datei, ZIP", free: false, plus: true, pro: true }
+        - { label: "Projekt-Abgleich", free: false, plus: true, pro: true }
     - title: "Inbetriebnahme & Fehlersuche"
       rows:
         - { label: "Busmonitor mit Quittungen und Buslast", free: false, plus: false, pro: true }
         - { label: "Topologie und Kommunikationskarte", free: false, plus: false, pro: true }
         - { label: "Diagnose: Status lesen, Programmiermodus, Linien scannen", free: false, plus: false, pro: true }
         - { label: "Inbetriebnahme mit PDF-Protokoll", free: false, plus: false, pro: true }
-        - { label: "Projekt-Abgleich", free: false, plus: false, pro: true }
         - { label: "Projektvergleich alt/neu als PDF-Leistungsnachweis", free: false, plus: false, pro: true }
         - { label: "Trigger-Aufnahme", free: false, plus: false, pro: true }
         - { label: "Verzögert und zyklisch senden", free: false, plus: false, pro: true }

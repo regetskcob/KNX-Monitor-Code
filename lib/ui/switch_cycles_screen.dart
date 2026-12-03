@@ -42,6 +42,7 @@ class _SwitchCyclesScreenState extends State<SwitchCyclesScreen> {
   List<CycleSource>? _sources;
   ({int done, int total})? _progress;
   bool _disposed = false;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -56,22 +57,29 @@ class _SwitchCyclesScreenState extends State<SwitchCyclesScreen> {
   }
 
   Future<void> _load() async {
-    // The manufacturer artwork knows the object layout of some actuators.
-    await DeviceArtCatalog.instance.load();
-    if (!mounted) return;
-    final sources = cycleSourcesOfProject(device: widget.device);
-    setState(() => _sources = sources);
-    if (sources.isEmpty) return;
-    final count = await countCycles(
-      sources: sources,
-      capture: List.of(widget.log.log),
-      history: widget.history,
-      progress: (done, total) {
-        if (mounted) setState(() => _progress = (done: done, total: total));
-      },
-      cancelled: () => _disposed,
-    );
-    if (mounted && count != null) setState(() => _count = count);
+    try {
+      // The manufacturer artwork knows the object layout of some actuators.
+      await DeviceArtCatalog.instance.load();
+      if (!mounted) return;
+      final sources = cycleSourcesOfProject(device: widget.device);
+      setState(() => _sources = sources);
+      if (sources.isEmpty) return;
+      final count = await countCycles(
+        sources: sources,
+        capture: List.of(widget.log.log),
+        // The demo house and a recording only count their own telegrams: the
+        // history belongs to the live installation.
+        history: historyBelongsTo(widget.log) ? widget.history : const NoHistoryReader(),
+        progress: (done, total) {
+          if (mounted) setState(() => _progress = (done: done, total: total));
+        },
+        cancelled: () => _disposed,
+      );
+      if (mounted && count != null) setState(() => _count = count);
+    } on Object catch (e) {
+      debugPrint('Switching cycles: not counted: $e');
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   @override
@@ -87,6 +95,11 @@ class _SwitchCyclesScreenState extends State<SwitchCyclesScreen> {
   }
 
   Widget _body(BuildContext context) {
+    if (_failed) {
+      return Center(
+        child: HorizontEmptyHint(icon: AppIcons.cycle, text: s.causeHistoryError),
+      );
+    }
     final sources = _sources;
     if (sources == null) return LoadingHint(text: s.commonLoading);
     if (sources.isEmpty) {
@@ -211,6 +224,10 @@ class _CycleList extends StatelessWidget {
                     s.scObserved(formatObserved(count.observed), formatDate(from), formatDate(count.to ?? from)),
                     style: theme.textTheme.bodySmall?.copyWith(color: hz.textMuted),
                   ),
+                ],
+                if (count.unreadable > 0) ...[
+                  const SizedBox(height: Gap.section),
+                  HorizontNotice(HorizontStatus.warning, child: Text(s.scUnreadableDays(count.unreadable))),
                 ],
                 if (short) ...[
                   const SizedBox(height: Gap.section),

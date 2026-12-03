@@ -404,4 +404,4 @@ faq:
   - q: Where do I get it?
     a: The package is already in the [Home Assistant add-on](/en/addon/), on the [Busclear Box](/en/box/) and in the Linux app. The store apps are still in testing, so we aren't naming a date for them. News on [Instagram](https://www.instagram.com/busclear.app/).
   - q: How does the plan get to my electrician?
-    a: Under Pass on you share it as a file ending in .knxplan, by mail, messenger or a cloud of your choice. They open it in Busclear, ask questions, propose changes and send their reply back as a file. Whatever you accept goes into the plan.
+    a: Under Share you send it as a file ending in .knxplan, by mail, messenger or a cloud of your choice. They open it in Busclear, ask questions, propose changes and send their reply back as a file. Whatever you accept goes into the plan.

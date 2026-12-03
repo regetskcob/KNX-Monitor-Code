@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
+import 'package:knx_monitor/knx/demo_tunnel.dart';
 import 'package:knx_monitor/knx/group_catalog.dart';
 import 'package:knx_monitor/knx/telegram.dart';
 import 'package:knx_monitor/model/device_art.dart';
@@ -90,6 +91,23 @@ GroupCatalog catalog() => GroupCatalog(
     logik: DeviceInfo(address: logik, name: 'Logik', product: 'Logikmodul'),
   },
 );
+
+/// The live capture of the own installation: the long-term history belongs to it.
+class LiveLog extends TelegramLog {
+  @override
+  bool get live => true;
+}
+
+/// History reader whose [broken] days fail like a lost connection.
+class BrokenHistory extends FakeHistory {
+  BrokenHistory(super.byDay, this.broken);
+
+  final Set<DateTime> broken;
+
+  @override
+  Future<List<Telegram>> telegrams(HistoryDay day) async =>
+      broken.contains(day.date) ? throw const FileSystemException('connection lost') : super.telegrams(day);
+}
 
 /// History reader from memory.
 class FakeHistory implements HistoryReader {
@@ -244,6 +262,146 @@ void main() {
     });
   });
 
+  group('Befunde Dezember 2026', () {
+    GroupInfo linked(String a, String name, Dpt dpt, List<(int device, int object, String text, bool sends)> links) =>
+        GroupInfo(
+          address: ga(a),
+          name: name,
+          dpt: dpt,
+          links: [
+            for (final (device, object, text, sends) in links)
+              GroupLink(device: device, object: object, text: text, sends: sends),
+          ],
+        );
+
+    test('Relaiskanäle mit Heiz oder Ventil im Namen zählen', () {
+      CatalogStore.instance.catalog = GroupCatalog(
+        {
+          for (final x in [
+            g('1/0/1', 'Bad Heizung schalten', const Dpt(1, 1), [(aktor, 'Kanal A – Schalten', false)]),
+            g('1/0/2', 'Ventilator Bad', const Dpt(1, 1), [(aktor, 'Kanal B – Schalten', false)]),
+            g('1/0/3', 'Jalousie Auf/Ab', const Dpt(1, 8), [(aktor, 'Kanal C – Auf/Ab', false)]),
+          ])
+            x.address: x,
+        },
+        devices: {aktor: DeviceInfo(address: aktor, name: 'Schaltaktor UV1', product: 'SA 8 Schaltaktor 8-fach')},
+      );
+      final sources = cycleSourcesOf(aktor, channelsOf(aktor, CatalogStore.instance.catalog));
+      expect(sources.map((s) => s.label), ['A', 'B'], reason: 'C ist ein Jalousiekanal (1.008)');
+      expect(sources.every((s) => s.contact == ContactKind.relay), isTrue);
+    });
+
+    test('Mehrere Statusadressen: nur die Schaltrückmeldung zählt', () {
+      CatalogStore.instance.catalog = GroupCatalog(
+        {
+          for (final x in [
+            g('1/0/1', 'Küche Decke Schalten', const Dpt(1, 1), [(aktor, 'Kanal A – Schalten', false)]),
+            g('1/4/2', 'Küche Decke Status Überlast', const Dpt(1, 1), [(aktor, 'Kanal A – Status Überlast', true)]),
+            g('1/4/1', 'Küche Decke Status Schalten', const Dpt(1, 1), [(aktor, 'Kanal A – Status Schalten', true)]),
+          ])
+            x.address: x,
+        },
+        devices: {aktor: DeviceInfo(address: aktor, name: 'Schaltaktor UV1', product: 'SA 8 Schaltaktor 8-fach')},
+      );
+      final a = cycleSourcesOf(aktor, channelsOf(aktor, CatalogStore.instance.catalog)).single;
+      expect(a.addresses, [ga('1/4/1')]);
+      final counter = CycleCounter([a])
+        ..add([
+          bit('1/4/1', 1),
+          bit('1/4/2', 0, at: const Duration(minutes: 1)),
+          bit('1/4/1', 1, at: const Duration(minutes: 2)),
+          bit('1/4/2', 0, at: const Duration(minutes: 3)),
+          bit('1/4/1', 1, at: const Duration(minutes: 4)),
+        ]);
+      expect(counter.result.single.transitions, 0, reason: 'das Relais hat nie geschaltet');
+    });
+
+    test('Zentraladresse ohne Kanalangabe: kein eigener Kanal, aber Befehl der Kanäle', () {
+      CatalogStore.instance.catalog = GroupCatalog(
+        {
+          for (final x in [
+            linked('1/0/1', 'Küche Decke Schalten', const Dpt(1, 1), [(aktor, 0, 'Schalten', false)]),
+            linked('1/0/2', 'Flur Licht Schalten', const Dpt(1, 1), [(aktor, 5, 'Schalten', false)]),
+            linked('1/0/9', 'Licht Zentral Ein/Aus', const Dpt(1, 1), [
+              (aktor, 0, 'Schalten', false),
+              (aktor, 5, 'Schalten', false),
+            ]),
+          ])
+            x.address: x,
+        },
+        devices: {aktor: DeviceInfo(address: aktor, name: 'Schaltaktor UV1', product: 'SA 8 Schaltaktor 8-fach')},
+      );
+      final sources = cycleSourcesOf(aktor, channelsOf(aktor, CatalogStore.instance.catalog));
+      expect(sources, hasLength(2));
+      expect(sources.map((s) => s.title), isNot(contains(contains('Zentral'))));
+      for (final s in sources) {
+        expect(s.addresses, contains(ga('1/0/9')));
+      }
+      final kitchen = sources.firstWhere((s) => s.addresses.contains(ga('1/0/1')));
+      final counter = CycleCounter([kitchen])
+        ..add([
+          bit('1/0/1', 1),
+          bit('1/0/9', 0, at: const Duration(minutes: 1)),
+          bit('1/0/1', 1, at: const Duration(minutes: 2)),
+        ]);
+      expect(counter.result.single.transitions, 2);
+    });
+
+    test('Gerätename mit Serverraum oder Dimmer schließt den Aktor nicht aus', () {
+      final c = catalog();
+      for (final info in [
+        DeviceInfo(address: aktor, name: 'Schaltaktor Serverraum', product: 'SA 8 Schaltaktor 8-fach'),
+        DeviceInfo(address: aktor, name: 'Schaltaktor neben Dimmer', product: 'SA 8 Schaltaktor 8-fach'),
+        DeviceInfo(address: aktor, name: 'Aktor Serverraum'),
+      ]) {
+        CatalogStore.instance.catalog = GroupCatalog(c.groups, devices: {...c.devices, aktor: info});
+        final sources = cycleSourcesOf(aktor, channelsOf(aktor, CatalogStore.instance.catalog));
+        expect(sources, isNotEmpty, reason: info.name);
+        expect(sources.every((s) => s.contact == ContactKind.relay), isTrue, reason: info.name);
+      }
+      // Ohne Produkt entscheidet der Name als ganzes Wort.
+      CatalogStore.instance.catalog = GroupCatalog(
+        c.groups,
+        devices: {
+          ...c.devices,
+          aktor: DeviceInfo(address: aktor, name: 'Logik Server'),
+        },
+      );
+      expect(cycleSourcesOf(aktor, channelsOf(aktor, CatalogStore.instance.catalog)), isEmpty);
+    });
+
+    test('Kurze Mithör-Pausen eines regen Busses zählen nicht als beobachtet', () {
+      // Dreimal am Tag je 20 Minuten offen, dabei alle 10 s ein Telegramm.
+      final counter = CycleCounter([source('A')])
+        ..add([
+          for (final start in const [Duration(hours: 2), Duration(hours: 6), Duration(hours: 11)])
+            for (var i = 0; i < 120; i++) noise(start + Duration(seconds: i * 10)),
+        ]);
+      expect(counter.observed, lessThan(const Duration(hours: 1)));
+    });
+
+    test('Ein unlesbarer Verlaufstag: der Rest zählt, die Lücke wird genannt', () async {
+      final day1 = DateTime(2026, 11, 2);
+      final day2 = DateTime(2026, 11, 3);
+      final day3 = DateTime(2026, 11, 4);
+      final count = (await countCycles(
+        sources: [source('A')],
+        capture: const [],
+        history: BrokenHistory(
+          {
+            day1: [bit('1/4/1', 0), bit('1/4/1', 1, at: const Duration(hours: 1))],
+            day2: [bit('1/4/1', 0, at: const Duration(hours: 24))],
+            day3: [bit('1/4/1', 0, at: const Duration(hours: 48)), bit('1/4/1', 1, at: const Duration(hours: 49))],
+          },
+          {day2},
+        ),
+      ))!;
+      expect(count.days, 2);
+      expect(count.unreadable, 1);
+      expect(count.channels.single.transitions, 2);
+    });
+  });
+
   group('Verlauf', () {
     test('Tage aufsteigend, dann nur die neueren Telegramme der Aufzeichnung', () async {
       final day1 = DateTime(2026, 11, 2);
@@ -316,7 +474,7 @@ void main() {
     late FakeHistory history;
 
     setUp(() {
-      log = TelegramLog();
+      log = LiveLog();
       // Zwei Tage Verlauf: A flattert einmal, B schaltet gleichmäßig, C selten.
       final day1 = DateTime(2026, 11, 2);
       final day2 = DateTime(2026, 11, 3);
@@ -371,6 +529,31 @@ void main() {
       await settle(tester);
       expect(find.textContaining('Erst 30 min beobachtet'), findsOneWidget);
       expect(find.text('Für Durchschnitt und Hochrechnung zu kurz beobachtet'), findsOneWidget);
+    });
+
+    testWidgets('Unlesbarer Tag: Ergebnis mit Hinweis statt ewigem Lesen', (tester) async {
+      await open(
+        tester,
+        SwitchCyclesScreen(log: log, history: BrokenHistory(history.byDay, {DateTime(2026, 11, 3)})),
+        const Size(375, 2400),
+      );
+      await settle(tester);
+      expect(find.text('Ein Tag des Verlaufs ließ sich nicht lesen und fehlt in der Zählung.'), findsOneWidget);
+      expect(find.text('Küche Decke'), findsOneWidget);
+    });
+
+    testWidgets('Aufzeichnung und Demo-Haus lesen den Verlauf der Anlage nicht', (tester) async {
+      final recording = TelegramLog()..add(bit('1/4/1', 0));
+      addTearDown(recording.dispose);
+      await open(tester, SwitchCyclesScreen(log: recording, history: history), const Size(375, 2400));
+      await settle(tester);
+      expect(find.textContaining('Schaltet in kurzer Folge'), findsNothing, reason: 'nur die eigenen Telegramme');
+      expect(find.textContaining('Erst'), findsWidgets);
+      DemoTunnel.active = true;
+      addTearDown(() => DemoTunnel.active = false);
+      await open(tester, SwitchCyclesScreen(log: log, history: history, key: UniqueKey()), const Size(375, 2400));
+      await settle(tester);
+      expect(find.textContaining('Schaltet in kurzer Folge'), findsNothing);
     });
 
     testWidgets('Nur ein Gerät, aus seinem Gerätefenster', (tester) async {

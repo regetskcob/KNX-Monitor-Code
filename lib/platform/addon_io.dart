@@ -410,12 +410,16 @@ Future<Map<String, Object?>> addonUpload(
 }
 
 /// Stores a file in the box's data folder (replacing it).
-Future<void> addonPutFile(String path, List<int> bytes) async {
+Future<void> addonPutFile(String path, List<int> bytes, {String? basedOn}) async {
   final box = _box;
   final http.Response r;
   try {
     r = await _http(box)
-        .put(box.url.resolve('api/files/$path'), headers: _headers(box), body: bytes)
+        .put(
+          box.url.resolve('api/files/$path'),
+          headers: {..._headers(box), 'X-Busclear-Based-On': ?basedOn},
+          body: bytes,
+        )
         .timeout(const Duration(seconds: 60));
   } on Object {
     throw AddonException(s.boxUnreachable(box.address));

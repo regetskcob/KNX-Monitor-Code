@@ -1,4 +1,5 @@
 import '../catalog_store.dart';
+import '../knx/group_catalog.dart' show DeviceInfo;
 import '../knx/telegram.dart';
 import 'commissioning.dart' show isStatusGroup;
 import 'device_art.dart' show deviceChannels;
@@ -30,10 +31,26 @@ abstract final class CycleRules {
   /// Days of the long-term history that are read at most.
   static const historyDays = 30;
 
-  /// Silence on the whole bus longer than this counts as "not observed" (app
-  /// closed, box switched off): the time does not count and the state of
-  /// every channel is unknown afterwards.
+  /// Silence on the whole bus longer than this always counts as "not
+  /// observed" (app closed, box switched off): the time does not count and the
+  /// state of every channel is unknown afterwards.
   static const gap = Duration(hours: 6);
+
+  /// A shorter silence counts as "not observed" too when it is much longer
+  /// than the usual distance between telegrams of the installation
+  /// ([gapFactor] times the average of the part read), but never below
+  /// [minGap]: a history kept on the device has a pause between two sessions
+  /// of the app, and a busy bus is never silent for half an hour.
+  static const gapFactor = 30;
+  static const minGap = Duration(minutes: 30);
+
+  /// Silence that counts as "not observed" in a part of the bus traffic with
+  /// [count] telegrams over [span].
+  static Duration gapFor(int count, Duration span) {
+    if (count < 2) return gap;
+    final usual = span * gapFactor ~/ (count - 1);
+    return usual < minGap ? minGap : (usual > gap ? gap : usual);
+  }
 
   /// Average per day and the projection need at least this much observed time.
   static const minObserved = Duration(hours: 24);
@@ -95,42 +112,109 @@ final _electronic = RegExp(
   caseSensitive: false,
 );
 
-/// Channels of [device] whose switching operations can be counted: switching
-/// channels of a DIN rail actuator with a switching object (DPT 1) that is not
-/// a lock. The status feedback is preferred, because it reports what the relay
-/// really did, central and scene commands included.
+/// Whether [pattern] matches the device: the manufacturer's product text if
+/// known; otherwise the name the user gave it, as whole words only, so a room
+/// in the name ("Schaltaktor Serverraum") does not decide.
+bool _deviceMatches(RegExp pattern, DeviceInfo? info) {
+  final product = info?.product?.trim() ?? '';
+  if (product.isNotEmpty) return pattern.hasMatch(product);
+  final name = info?.name ?? '';
+  return RegExp(r'\b(?:' + pattern.pattern + r')\b', caseSensitive: false).hasMatch(name);
+}
+
+/// A receiving switching command of a channel: DPT 1, not a lock, not up/down
+/// or step (1.008, 1.007) of a blind.
+bool _isCommand(DeviceObject o, CatalogStore c) {
+  final g = c.info(o.address);
+  final dpt = c.dptOf(o.address);
+  if (o.sends || g == null || dpt?.main != 1 || dpt?.sub == 7 || dpt?.sub == 8) return false;
+  return lockSense(g, dpt) == null && !isStatusGroup(g);
+}
+
+/// Status addresses that report something other than the relay state.
+final _notSwitchStatus = RegExp(
+  r'überlast|ueberlast|overload|invert|alarm|störung|stoerung|fault|fehler|error|strom|current|sperr|lock',
+  caseSensitive: false,
+);
+
+/// Words of the actual switching feedback.
+final _switchStatus = RegExp(r'schalt|switch|ein/aus|on/off', caseSensitive: false);
+
+/// The one status address that reports the relay state: several reports of a
+/// channel (switching, overload, inverted) do not share one state.
+int? _switchStatusOf(List<DeviceObject> candidates, CatalogStore c) {
+  int score(DeviceObject o) {
+    final text = '${o.text ?? ''} ${c.info(o.address)?.name ?? ''}';
+    if (_notSwitchStatus.hasMatch(text)) return 0;
+    return _switchStatus.hasMatch(text) ? 2 : 1;
+  }
+
+  DeviceObject? best;
+  for (final o in candidates) {
+    if (score(o) > (best == null ? 0 : score(best))) best = o;
+  }
+  return best?.address;
+}
+
+/// Channels of [device] whose switching operations can be counted: channels of
+/// a DIN rail actuator with a receiving switching object (DPT 1) that is not a
+/// lock, decided by the data point types, not by names ("Bad Heizung schalten"
+/// on a relay counts). Blind channels (1.007/1.008), dimming channels (DPT 3,
+/// or a brightness value on an electronic device) do not count. The status
+/// feedback is preferred, because it reports what the relay really did,
+/// central and scene commands included. An address on several objects of the
+/// device (a central address) is no channel of its own, but an extra command
+/// of the channels it reaches.
 List<CycleSource> cycleSourcesOf(int device, List<DeviceChannel> channels, {CatalogStore? store}) {
   final c = store ?? CatalogStore.instance;
   final info = c.catalog.devices[device];
-  final product = '${info?.product ?? ''} ${info?.name ?? ''}';
-  if (_notActuator.hasMatch(product)) return const [];
-  final contact = _electronic.hasMatch(product) ? ContactKind.electronic : ContactKind.relay;
+  if (_deviceMatches(_notActuator, info)) return const [];
+  final contact = _deviceMatches(_electronic, info) ? ContactKind.electronic : ContactKind.relay;
+  int linksOnDevice(int a) => c.catalog[a]?.links.where((l) => l.device == device).length ?? 0;
+  // Every receiving switching object of the device: object number → addresses.
+  final byObject = <int, Set<int>>{};
+  for (final channel in channels) {
+    for (final o in channel.objects) {
+      if (o.number != null && _isCommand(o, c)) (byObject[o.number!] ??= {}).add(o.address);
+    }
+  }
   final out = <CycleSource>[];
   for (final channel in channels) {
     if (channel.label.isEmpty && channel.title == null) continue;
-    if (channel.kind != ChannelKind.switching) continue;
-    final status = <int>[];
+    final dpts = [for (final o in channel.objects) c.dptOf(o.address)];
+    if (dpts.any((d) => d?.main == 3 || (d?.main == 1 && (d?.sub == 7 || d?.sub == 8)))) continue;
+    if (contact == ContactKind.electronic && dpts.any((d) => d?.main == 5 && d?.sub == 1)) continue;
+    final status = <DeviceObject>[];
     final commands = <int>[];
+    final extra = <int>[];
     for (final o in channel.objects) {
       final g = c.info(o.address);
       final dpt = c.dptOf(o.address);
       if (g == null || dpt?.main != 1) continue;
       if (lockSense(g, dpt) != null) continue;
       if (isStatusGroup(g)) {
-        if (o.sends && !status.contains(o.address)) status.add(o.address);
-      } else if (!o.sends && !commands.contains(o.address)) {
+        if (o.sends && status.every((s) => s.address != o.address)) status.add(o);
+      } else if (_isCommand(o, c) && !commands.contains(o.address)) {
         commands.add(o.address);
+        // Other addresses on the same object (a central address in a project
+        // whose channels come from the address names).
+        extra.addAll(byObject[o.number] ?? const <int>{});
       }
     }
-    // Without a command it is not an output (a push button sends, it is not switched).
-    if (commands.isEmpty) continue;
+    // Without a command it is not an output (a push button sends, it is not
+    // switched); with shared addresses only it is a central address.
+    if (commands.isEmpty || commands.every((a) => linksOnDevice(a) > 1)) continue;
+    for (final a in extra) {
+      if (!commands.contains(a)) commands.add(a);
+    }
+    final feedback = _switchStatusOf(status, c);
     out.add(
       CycleSource(
         device: device,
         label: channel.label,
         title: channel.title ?? _titleOf(device, commands, c),
-        addresses: status.isNotEmpty ? status : commands,
-        fromStatus: status.isNotEmpty,
+        addresses: feedback != null ? [feedback] : commands,
+        fromStatus: feedback != null,
         contact: contact,
       ),
     );
@@ -281,18 +365,21 @@ class CycleCounter {
   /// Last telegram seen.
   DateTime? get last => _previous;
 
-  /// Observed time so far: gaps over [CycleRules.gap] left out.
+  /// Observed time so far: gaps ([CycleRules.gapFor]) left out.
   Duration get observed => _observed;
 
   /// Feeds [telegrams], sorted by time. Every telegram counts for the observed
   /// time; only those of counted addresses change a channel.
   void add(Iterable<Telegram> telegrams) {
-    for (final t in telegrams) {
+    final list = telegrams is List<Telegram> ? telegrams : telegrams.toList();
+    if (list.isEmpty) return;
+    final gap = CycleRules.gapFor(list.length, list.last.time.difference(list.first.time));
+    for (final t in list) {
       _first ??= t.time;
       final previous = _previous;
       if (previous != null) {
         final step = t.time.difference(previous);
-        if (step > CycleRules.gap) {
+        if (step > gap) {
           // Not observed: what happened in between is unknown.
           for (final track in _tracks) {
             track.forget();
@@ -329,12 +416,22 @@ bool? switchValue(Telegram t) {
 
 /// What [countCycles] read.
 class CycleCount {
-  const CycleCount({required this.channels, required this.days, required this.observed, this.from, this.to});
+  const CycleCount({
+    required this.channels,
+    required this.days,
+    required this.observed,
+    this.unreadable = 0,
+    this.from,
+    this.to,
+  });
 
   final List<ChannelCycles> channels;
 
   /// Days of the long-term history that went in.
   final int days;
+
+  /// Days of the long-term history that could not be read and were left out.
+  final int unreadable;
   final Duration observed;
   final DateTime? from;
   final DateTime? to;
@@ -371,9 +468,19 @@ Future<CycleCount?> countCycles({
       if (!d.withoutTime) d,
   ]..sort((a, b) => b.date.compareTo(a.date));
   final picked = recent.take(days).toList().reversed.toList();
+  var unreadable = 0;
   for (final (i, day) in picked.indexed) {
     progress?.call(i, picked.length);
-    final telegrams = await history.telegrams(day);
+    final List<Telegram> telegrams;
+    try {
+      telegrams = await history.telegrams(day);
+    } on Object {
+      // One day not readable (connection lost): left out; the silence it
+      // leaves counts as not observed.
+      if (cancelled?.call() ?? false) return null;
+      unreadable++;
+      continue;
+    }
     if (cancelled?.call() ?? false) return null;
     counter.add(telegrams);
   }
@@ -385,7 +492,8 @@ Future<CycleCount?> countCycles({
   ]);
   return CycleCount(
     channels: counter.result,
-    days: picked.length,
+    days: picked.length - unreadable,
+    unreadable: unreadable,
     observed: counter.observed,
     from: counter.first,
     to: counter.last,

@@ -149,6 +149,35 @@ void main() {
     });
   });
 
+  test('Demo: Antworten auf einen Szenenaufruf kommen nach Trennen und Einfrieren nicht mehr', () {
+    for (final stop in ['trennen', 'einfrieren']) {
+      fakeAsync((async) {
+        DemoTunnel.clock = () => async.getClock(DateTime(2026, 11, 11, 10)).now();
+        final tunnel = DemoTunnel();
+        final seen = <Telegram>[];
+        tunnel.telegrams.listen(seen.add);
+        tunnel.connect();
+        while (!seen.any((t) => t.destination == DemoScene.address && t.data.first & 0x80 == 0)) {
+          async.elapse(const Duration(milliseconds: 100));
+        }
+        final called = seen.lastWhere((t) => t.destination == DemoScene.address).time;
+        if (stop == 'trennen') {
+          tunnel.disconnect();
+        } else {
+          DemoTunnel.frozen = true;
+        }
+        async.elapse(const Duration(seconds: 2));
+        final shutter = parseGroup('3/0/0')!;
+        expect(seen.where((t) => t.destination == shutter && t.time.isAfter(called)), isEmpty, reason: stop);
+        DemoTunnel.frozen = false;
+        tunnel.disconnect();
+        async.flushTimers();
+        tunnel.dispose();
+        DemoTunnel.clock = DateTime.now;
+      });
+    }
+  });
+
   test('Demo: der Rauchmelder Flur funkt, mit schwacher Batterie', () {
     final log = DemoTunnel().simulate(steps: 4000);
     final rf = RfDeviceStats.of(DemoTunnel.rfDevice, log);

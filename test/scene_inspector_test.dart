@@ -321,6 +321,83 @@ void main() {
     expect(merged.single.count, 2);
     expect(merged.single.max, const Duration(milliseconds: 300));
   });
+
+  group('Befunde Dezember 2026', () {
+    test('Eine fremde Meldung eines lauschenden Aktors bei einem Aufruf kippt das Urteil nicht', () {
+      final log = [
+        for (var i = 0; i < 4; i++) ..._recall(i * 60000, 1),
+        // Ein Bewegungsmelder schaltet einen anderen Kanal desselben Aktors, 1 s nach dem dritten Aufruf.
+        _t(2 * 60000 + 1000, '1.1.10', '1/4/7', 1),
+      ]..sort((a, b) => a.time.compareTo(b.time));
+      final profile = SceneInspector.profiles(SceneInspector.calls(_ga('0/0/1'), log, _catalog)).single;
+      expect(profile.reactions.firstWhere((r) => r.address == _ga('1/4/7')).count, 1);
+      expect(profile.steady, isTrue);
+    });
+
+    test('Messwerte sind keine Reaktion', () {
+      final power = GroupInfo(
+        address: _ga('1/6/0'),
+        name: 'WZ L00 Leistung',
+        dpt: const Dpt(14, 56),
+        links: [_send('1.1.10')],
+      );
+      final catalog = GroupCatalog({..._catalog.groups, power.address: power});
+      final log = [
+        for (var i = 0; i < 3; i++) ...[
+          ..._recall(i * 60000, 1),
+          _t(i * 60000 + 600, '1.1.10', '1/6/0', i, small: false),
+        ],
+      ];
+      final profile = SceneInspector.profiles(SceneInspector.calls(_ga('0/0/1'), log, catalog)).single;
+      expect(profile.reactions.map((r) => r.address), isNot(contains(_ga('1/6/0'))));
+      expect(profile.steady, isTrue);
+    });
+
+    test('Ein zweiter Aufruf binnen 2 s beendet das Fenster des ersten', () {
+      final log = [
+        for (var i = 0; i < 3; i++) ...[
+          ..._recall(i * 60000, 1),
+          // Nach 1 s korrigiert auf Szene 2 (vom Aktor 1.1.10 selbst, der auf die Szene hört).
+          _t(i * 60000 + 1000, '1.1.10', '0/0/1', 1, small: false),
+          for (final a in [0, 1, 2]) _t(i * 60000 + 1120 + 40 * a, '1.1.${10 + a}', '1/4/$a', 0),
+        ],
+      ];
+      final calls = SceneInspector.calls(_ga('0/0/1'), log, _catalog);
+      final profiles = SceneInspector.profiles(calls);
+      final first = profiles.firstWhere((p) => p.scene == 1);
+      for (final r in first.reactions) {
+        expect(r.values.map((t) => t.data.single), [1], reason: formatGroup(r.address));
+      }
+      expect(first.steady, isTrue);
+      for (final c in calls) {
+        expect(c.reactions.map((l) => l.telegram.destination), isNot(contains(_ga('0/0/1'))));
+      }
+    });
+
+    test('Auslöser: weder die eigene Adresse noch ein Messwert', () {
+      final temp = GroupInfo(
+        address: _ga('7/0/0'),
+        name: 'Außentemperatur',
+        dpt: const Dpt(9, 1),
+        links: [_send('1.1.60'), _hear('1.1.150')],
+      );
+      final light = GroupInfo(
+        address: _ga('1/1/9'),
+        name: 'Flur Licht',
+        dpt: const Dpt(1, 1),
+        links: [_send('1.1.150'), _hear('1.1.19'), _hear('1.1.150')],
+      );
+      final catalog = GroupCatalog({..._catalog.groups, temp.address: temp, light.address: light});
+      // Zyklischer Messwert 0,8 s vorher.
+      final focus = _t(1000, '1.1.150', '1/1/9', 1);
+      expect(CauseChain.of(focus, [_t(200, '1.1.60', '7/0/0', 1, small: false), focus], catalog).cause, isNull);
+      // Dieselbe Adresse kurz vorher, von einem anderen Gerät geschaltet.
+      final again = _t(1000, '1.1.150', '1/1/9', 0);
+      expect(CauseChain.of(again, [_t(200, '1.1.19', '1/1/9', 1), again], catalog).cause, isNull);
+      // Ein echter Auslöser bleibt einer.
+      expect(CauseChain.of(focus, [_t(200, '1.1.60', '8/0/0', 1), focus], catalog).cause, isNotNull);
+    });
+  });
 }
 
 /// History in memory: one list of telegrams per day.

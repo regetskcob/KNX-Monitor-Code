@@ -112,7 +112,7 @@ Future<Object?> addonDelete(String path) async => _decode(await http.delete(_api
 // In the browser the files already live on the server via AppStorage.
 Future<Uint8List?> addonGetFile(String path, {String base = 'api/files/'}) async => null;
 
-Future<void> addonPutFile(String path, List<int> bytes) async {}
+Future<void> addonPutFile(String path, List<int> bytes, {String? basedOn}) async {}
 
 // The box backup is managed from the app (box settings); the browser has the page /pair.
 Future<void> addonDownloadToFile(

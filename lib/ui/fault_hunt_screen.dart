@@ -88,10 +88,10 @@ class _FaultHuntScreenState extends State<FaultHuntScreen> {
   }
 
   /// Watchers the server can check (text datapoint types are only checked by
-  /// the app).
+  /// the app). Not the new-sender rule: it has no telegram condition a hunt could record on.
   List<WatchRule> get _candidates => [
     for (final r in WatchRules.instance.value)
-      if (r.serverCheck() != null) r,
+      if (!r.watchesSenders && r.serverCheck() != null) r,
   ];
 
   Future<void> _start() async {

@@ -137,13 +137,13 @@ pricing:
         - { label: "Alarm notifications", free: false, plus: true, pro: true }
         - { label: "Telegrams as CSV and simple PDF", free: true, plus: true, pro: true }
         - { label: "Full exports: PDF, ETS file, ZIP", free: false, plus: true, pro: true }
+        - { label: "Project check", free: false, plus: true, pro: true }
     - title: "Commissioning & troubleshooting"
       rows:
         - { label: "Bus monitor with acknowledgements and bus load", free: false, plus: false, pro: true }
         - { label: "Topology and communication map", free: false, plus: false, pro: true }
         - { label: "Diagnostics: read status, programming mode, scan lines", free: false, plus: false, pro: true }
         - { label: "Commissioning with PDF report", free: false, plus: false, pro: true }
-        - { label: "Project check", free: false, plus: false, pro: true }
         - { label: "Project comparison old/new as PDF proof of work", free: false, plus: false, pro: true }
         - { label: "Trigger recording", free: false, plus: false, pro: true }
         - { label: "Delayed and cyclic sending", free: false, plus: false, pro: true }

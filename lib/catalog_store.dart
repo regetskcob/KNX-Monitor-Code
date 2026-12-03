@@ -396,6 +396,7 @@ class CatalogStore extends ChangeNotifier {
   /// Load the project of the (just switched) active installation.
   Future<void> reload() async {
     _learned = GroupCatalog.empty;
+    _learnedOf = null;
     catalog = GroupCatalog.empty;
     fileName = null;
     overrides = {};
@@ -431,7 +432,12 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The installation [_learned] was loaded for; `null` while another one is being loaded, so a
+  /// share in between does not hand the box an empty or foreign state.
+  String? _learnedOf;
+
   Future<void> _loadLearned() async {
+    final installation = InstallationStore.instance.active.id;
     _learned =
         await readStored(
           _storage,
@@ -439,6 +445,7 @@ class CatalogStore extends ChangeNotifier {
           (text) => GroupCatalog.fromJson(jsonDecode(text) as Map<String, Object?>),
         ) ??
         GroupCatalog.empty;
+    _learnedOf = installation;
     _merge();
   }
 
@@ -471,6 +478,10 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
     // Demo: persist nothing.
     if (_beforeDemo != null || DemoTunnel.active) return;
+    if (kIsWeb || debugStorageOnServer) {
+      await _queueLearnedWrite(changed);
+      return;
+    }
     final text = jsonEncode(_learned.toJson());
     // Lives in the installation's storage: natively on the device, in the add-on (browser) in the
     // data folder of the user's own Home Assistant – never in a cloud. Via a Busclear Box it goes there
@@ -480,6 +491,42 @@ class CatalogStore extends ChangeNotifier {
     final installation = InstallationStore.instance.active.id;
     await LearnedShare.markChanged(installation, groups: changed.groups, devices: changed.devices);
     _shareLearnedWithBox();
+  }
+
+  /// Whether [AppStorage] is the server's data folder as in the browser (tests only).
+  @visibleForTesting
+  static bool debugStorageOnServer = false;
+
+  /// The write of learned names in progress in the browser: one after the other.
+  Future<void> _learnedWriting = Future.value();
+
+  Future<void> _queueLearnedWrite(LearnedChanges changed) {
+    final run = _learnedWriting.then((_) => _writeLearnedOnServer(changed));
+    _learnedWriting = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  /// In the browser the storage is the data folder of the add-on or the box, where phones put
+  /// their names too: merged with what is there now ([mergeLearnedWithBox]), so names they put
+  /// there since this page loaded are not written over.
+  Future<void> _writeLearnedOnServer(LearnedChanges changed) async {
+    final installation = InstallationStore.instance.active.id;
+    GroupCatalog? onServer;
+    try {
+      if (await _storage.read(_learnedPath) case final text?) {
+        onServer = GroupCatalog.fromJson((jsonDecode(text) as Map).cast<String, Object?>());
+      }
+    } on Object catch (e) {
+      debugPrint('$_learnedPath nicht lesbar, wird ersetzt: $e');
+    }
+    if (InstallationStore.instance.active.id != installation || _learnedOf != installation) return;
+    final merged = onServer == null ? _learned : mergeLearnedWithBox(_learned, onServer, changed);
+    if (!identical(merged, _learned)) {
+      _learned = merged;
+      _merge();
+      notifyListeners();
+    }
+    await _storage.write(_learnedPath, jsonEncode(merged.toJson()));
   }
 
   /// The share of learned names in progress: one after the other, so a quick second name does not
@@ -505,36 +552,46 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Runs [_syncLearned] after the share in progress; a failure does not stop later ones.
-  Future<BoxShareOutcome> _queueLearnedSync() {
-    final run = _learnedSharing.then((_) => _syncLearned());
+  Future<BoxShareOutcome> _queueLearnedSync({bool replace = false}) {
+    final run = _learnedSharing.then((_) => _syncLearned(replace: replace));
     _learnedSharing = run.then((_) {}, onError: (Object _) {});
     return run;
   }
 
   /// Shares the learned names with the box and takes over what other devices learned there.
   /// Throws if the box does not respond.
-  Future<BoxShareOutcome> _syncLearned() async {
+  Future<BoxShareOutcome> _syncLearned({bool replace = false}) async {
     final installation = InstallationStore.instance.active.id;
+    // In the demo house [_learned] is the demo's, and while an installation is loaded it is not
+    // (yet) this one's: neither goes to the box. The next share catches up.
+    if (_beforeDemo != null || DemoTunnel.active || _learnedOf != installation) return BoxShareOutcome.same;
     final before = _learned;
     final result = await LearnedShare.sync(
       installation,
       local: before,
       readBox: () => Addon.getFile(_learnedPath),
-      writeBox: (bytes) => Addon.putFile(_learnedPath, bytes),
+      writeBox: (bytes, basedOn) => Addon.putFile(_learnedPath, bytes, basedOn: basedOn),
+      replace: replace,
     );
     // Switched to another installation: its names are not these.
-    if (InstallationStore.instance.active.id != installation) return result.outcome;
+    if (InstallationStore.instance.active.id != installation || _learnedOf != installation) return result.outcome;
     // Changed here meanwhile: take over the box's names anyway (the box already has them and
     // remembers this share), with what changed here since on top; the queued share sends that.
-    final now = _learned;
+    // A demo begun meanwhile holds the own names aside: they are updated there.
+    final demo = _beforeDemo;
+    final now = demo?.learned ?? _learned;
     final merged = identical(before, now)
         ? result.learned
         : mergeLearnedWithBox(now, result.learned, learnedChangesBetween(before, now));
     final text = jsonEncode(merged.toJson());
     if (text == jsonEncode(now.toJson())) return result.outcome;
-    _learned = merged;
-    _merge();
-    notifyListeners();
+    if (demo != null) {
+      _beforeDemo = (project: demo.project, learned: merged, names: demo.names);
+    } else {
+      _learned = merged;
+      _merge();
+      notifyListeners();
+    }
     await _storage.write(_learnedPath, text);
     return result.outcome;
   }
@@ -754,8 +811,9 @@ class CatalogStore extends ChangeNotifier {
         await BoxShare.remember(InstallationStore.instance.active.id, path, text);
       }
     }
-    // Learned names are merged with those other devices put there, never replaced.
-    if (Addon.box != null && await _storage.read(_learnedPath) != null) await _queueLearnedSync();
+    // Learned names are merged with those other devices put there, never replaced; but the user
+    // chose this state, so it goes there even where a plain HTTP box would otherwise be kept.
+    if (Addon.box != null && await _storage.read(_learnedPath) != null) await _queueLearnedSync(replace: true);
   }
 
   /// Syncs the project, user-chosen types, corrected names and learned addresses ([BoxShare]); `true` if the box has a

@@ -289,7 +289,7 @@ void main() {
 
           final after = tester.widget<Text>(find.textContaining(RegExp(r'^\d+ Abweichung'))).data!;
           expect(after, isNot(before));
-          expect(find.textContaining(s.ackCount(1)), findsOneWidget);
+          expect(find.textContaining(s.ackHintsCount(1)), findsOneWidget);
           expect(find.text(s.ackGroupTitle), findsOneWidget);
           await tester.scrollUntilVisible(find.text(s.ackGroupTitle), 300, scrollable: find.byType(Scrollable).first);
           await tester.pumpAndSettle();

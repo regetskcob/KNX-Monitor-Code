@@ -1,5 +1,7 @@
+import '../knx/demo_tunnel.dart';
 import '../knx/telegram.dart';
 import 'history_store.dart';
+import 'telegram_log.dart';
 
 /// How far back an analysis of the cause chain reaches.
 enum CauseRange {
@@ -40,6 +42,22 @@ class StoreHistoryReader implements HistoryReader {
   @override
   Future<List<Telegram>> telegrams(HistoryDay day) async => (await HistoryStore.instance.open(day, name: '')).telegrams;
 }
+
+/// No long-term history: for a log the history does not belong to.
+class NoHistoryReader implements HistoryReader {
+  const NoHistoryReader();
+
+  @override
+  Future<List<HistoryDay>> days() async => const [];
+
+  @override
+  Future<List<Telegram>> telegrams(HistoryDay day) async => const [];
+}
+
+/// Whether the long-term history of the active installation belongs to [log]:
+/// only for the live capture, not for a recording (another time) or the demo
+/// house (another catalog; the history is still the user's own installation).
+bool historyBelongsTo(TelegramLog log) => log.live && !DemoTunnel.active;
 
 /// What [walkRange] read.
 typedef WalkResult = ({int days, bool cancelled});

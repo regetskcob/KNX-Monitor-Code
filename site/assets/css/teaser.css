@@ -150,14 +150,6 @@ body.tz { overflow-x: clip; }
 .tz-section > div > .tz-prices-note { margin-top: var(--s-12); font-size: 0.8125rem; }
 .tz-plans-wrap { grid-column: 2 / -1; min-width: 0; overflow-x: auto; }
 .tz-plans-short { display: none; }
-@media (max-width: 720px) {
-  .tz-plans-wrap { grid-column: auto; margin-top: var(--s-12); }
-  .tz-plans { font-size: 0.8125rem; }
-  .tz-plans th, .tz-plans td { padding: var(--s-8) var(--s-4); }
-  .tz-plans th[scope="row"] { padding-inline-start: 0; }
-  .tz-plans-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .tz-plans-short { display: inline; }
-}
 .tz-plans { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .tz-plans th, .tz-plans td { padding: var(--s-8) var(--s-12); border-bottom: var(--line-hairline) solid var(--line); text-align: center; vertical-align: top; }
 .tz-plans th[scope="row"] { text-align: start; font-weight: 400; color: var(--text); }
@@ -167,6 +159,15 @@ body.tz { overflow-x: clip; }
 .tz-plans-no { color: var(--text-muted); }
 .tz-plans-value { font-family: var(--font-mono); font-size: 0.8125rem; }
 .tz-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* After the base rules of the table: same specificity, the later rule wins. */
+@media (max-width: 720px) {
+  .tz-plans-wrap { grid-column: auto; margin-top: var(--s-12); }
+  .tz-plans { font-size: 0.8125rem; }
+  .tz-plans th, .tz-plans td { padding-inline: var(--s-4); }
+  .tz-plans th[scope="row"] { padding-inline-start: 0; }
+  .tz-plans-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tz-plans-short { display: inline; }
+}
 
 /* Features and expert mode in detail: the screens in their devices under
    the words, phones in one row, tablets in the next, each swiped sideways

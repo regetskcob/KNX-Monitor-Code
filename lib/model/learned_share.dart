@@ -112,11 +112,36 @@ abstract final class LearnedShare {
 
   /// Shares [local] with the box and returns what this device should hold afterwards (with the
   /// names other devices put on the box). Throws if the box does not respond.
+  ///
+  /// [writeBox] gets the hash of the file it read ([BoxShare.hashOf], or `none` if there was
+  /// none): the box refuses the write with 409 if another device wrote meanwhile, and the share
+  /// reads and merges again. [replace] (the user chose to replace the box's state) skips the rule
+  /// that keeps a box over plain HTTP whose shared file disappeared.
   static Future<({GroupCatalog learned, BoxShareOutcome outcome})> sync(
     String installation, {
     required GroupCatalog local,
     required Future<List<int>?> Function() readBox,
-    required Future<void> Function(List<int> bytes) writeBox,
+    required Future<void> Function(List<int> bytes, String basedOn) writeBox,
+    bool replace = false,
+  }) async {
+    for (var attempt = 1; ; attempt++) {
+      try {
+        return await _syncOnce(installation, local: local, readBox: readBox, writeBox: writeBox, replace: replace);
+      } on AddonException catch (e) {
+        if (e.status != _conflict || attempt >= 3) rethrow;
+      }
+    }
+  }
+
+  /// HTTP 409: the box's file changed since it was read.
+  static const _conflict = 409;
+
+  static Future<({GroupCatalog learned, BoxShareOutcome outcome})> _syncOnce(
+    String installation, {
+    required GroupCatalog local,
+    required Future<List<int>?> Function() readBox,
+    required Future<void> Function(List<int> bytes, String basedOn) writeBox,
+    required bool replace,
   }) async {
     final changed = await changes(installation);
     final shared = await BoxShare.sharedHash(installation, path);
@@ -125,7 +150,7 @@ abstract final class LearnedShare {
     final boxHash = box == null ? null : BoxShare.hashOf(box);
 
     Future<({GroupCatalog learned, BoxShareOutcome outcome})> put(GroupCatalog learned, String text) async {
-      if (boxHash != BoxShare.hashOf(utf8.encode(text))) await writeBox(utf8.encode(text));
+      if (boxHash != BoxShare.hashOf(utf8.encode(text))) await writeBox(utf8.encode(text), boxHash ?? 'none');
       await BoxShare.remember(installation, path, text);
       await _clear(installation, changed);
       return (
@@ -141,7 +166,7 @@ abstract final class LearnedShare {
       }
       // The same rule as [BoxShare.sync]: over plain HTTP a box that had the file and now has none
       // may be another device under the same address.
-      if (shared != null && (Addon.box?.plainOverNetwork ?? false)) {
+      if (!replace && shared != null && (Addon.box?.plainOverNetwork ?? false)) {
         return (learned: local, outcome: BoxShareOutcome.boxDiffers);
       }
       return put(local, localText);
@@ -156,11 +181,13 @@ abstract final class LearnedShare {
       debugPrint('Box: $path nicht lesbar, wird ersetzt: $e');
       return put(local, localText);
     }
-    // Never shared from here: everything learned here is new to the box.
+    // Never shared from here (or the box is reached under another address, so the remembered
+    // state is missing): what is here may be old. It only adds addresses the box lacks; for those
+    // the box has, its names stay unless they were changed here.
     final effective = shared == null
         ? LearnedChanges(
-            groups: {...changed.groups, ...local.groups.keys},
-            devices: {...changed.devices, ...local.devices.keys},
+            groups: {...changed.groups, ...local.groups.keys.where((a) => !onBox.groups.containsKey(a))},
+            devices: {...changed.devices, ...local.devices.keys.where((a) => !onBox.devices.containsKey(a))},
           )
         : changed;
     final merged = mergeLearnedWithBox(local, onBox, effective);

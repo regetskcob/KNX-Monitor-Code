@@ -7,11 +7,18 @@ slug: "changelog"
 ---
 What the latest versions of Busclear brought, newest first. App, Home Assistant add-on and Busclear Box share one version number. Every version is on [GitHub](https://github.com/regetskcob/KNX-Monitor/releases); in Home Assistant the add-on shows the same notes before an update.
 
+## 1.14.1 – 3 Dec 2026
+
+- Learned names: the app now writes them to the add-on or Box only if nobody changed them in between, and merges otherwise, so two devices teaching in at once no longer lose names.
+- Watcher on new senders: known senders are kept per installation, and the add-on or Box keeps checking the rules while no app is connected.
+- Switching cycles count by data point type (also channels without "switch" in the name, no blinds or dimmers), skip days that cannot be read and treat long silence on the bus as not observed.
+- Fixes in the scene inspector, "Who switched?", acknowledging hints, the distribution board documentation and the team features (roles, approvals, safe mode stops repeated sends).
+
 ## 1.14.0 – 2 Dec 2026
 
 - Project comparison (Pro): compare any two imported project states and see which group addresses and devices were added, removed or changed, with filters, search and a PDF for the customer on your letterhead.
-- Switching cycles (Plus): how often each relay channel switches, from up to 30 days of history, with a projection per year, the remaining life based on 100,000 cycles, and warnings for flapping channels and heavy wear.
-- Watcher on new senders (Plus): alerts once per individual address on the bus that is not in the project, with a list of known senders, "mark as known" and "learn current senders". The app, the add-on and the Box check it.
+- Switching cycles (Plus): how often each relay channel switches, from up to 30 days of history, with a projection per year, how long an assumed life of 100,000 cycles lasts at this rate, and warnings for flapping channels and heavy wear.
+- Watcher on new senders (Plus): alerts once per individual address on the bus that is not in the project, with a list of known senders, "mark as known" and "take current senders". The app, the add-on and the Box check it.
 - Acknowledge hints as intended: any hint in the analysis, the project check or a diagnostics package can be marked as OK with a reason. It leaves the counts but stays visible and is listed in the reports.
 - Cause chain tools (Plus): a scene inspector (who reacts to which scene number, with which value and delay, and what changed after a teach-in), "Who switched?" for one address over the recording, 24 hours or 7 days, and response times over the long-term history.
 - Learned names count everywhere: watchers, events, MQTT and InfluxDB export, reports and the MCP tools in the add-on and on the Box show them. Several devices teaching in the same installation merge their names instead of overwriting each other.

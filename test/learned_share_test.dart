@@ -23,7 +23,7 @@ void main() {
     'a',
     local: local,
     readBox: () async => onBox,
-    writeBox: (bytes) async {
+    writeBox: (bytes, _) async {
       onBox = bytes;
       writes++;
     },
@@ -103,11 +103,47 @@ void main() {
     expect(writes, 1);
   });
 
-  test('nie geteilt und die Box hat schon Namen: zusammenführen, die von hier gewinnen', () async {
-    onBox = utf8.encode(jsonEncode(learned([ga(1, 'Küche'), ga(2, 'Bad')]).toJson()));
-    final r = await sync(learned([ga(2, 'Badezimmer'), ga(3, 'Flur')]));
-    expect(names(box()), {1: 'Küche', 2: 'Badezimmer', 3: 'Flur'});
+  test('nie geteilt und die Box hat schon Namen: Fehlendes kommt dazu, nur hier Geändertes gewinnt', () async {
+    onBox = utf8.encode(jsonEncode(learned([ga(1, 'Küche'), ga(2, 'Bad'), ga(4, 'Keller')]).toJson()));
+    await LearnedShare.markChanged('a', groups: [4]);
+    final r = await sync(learned([ga(1, 'Küche alt'), ga(2, 'Badezimmer'), ga(3, 'Flur'), ga(4, 'Kellerraum')]));
+    expect(names(box()), {1: 'Küche', 2: 'Bad', 3: 'Flur', 4: 'Kellerraum'});
     expect(names(r.learned), names(box()));
+  });
+
+  test('gemerkter Stand fehlt (Box unter anderer Adresse): alter Stand setzt nichts zurück', () async {
+    // Elsewhere 1 was renamed and 2 forgotten; this device still has the old names, nothing changed here.
+    onBox = utf8.encode(jsonEncode(learned([ga(1, 'Küche Decke')]).toJson()));
+    final r = await sync(learned([ga(1, 'Küche')]));
+    expect(names(box()), {1: 'Küche Decke'});
+    expect(names(r.learned), {1: 'Küche Decke'});
+  });
+
+  test('ein anderes Gerät schreibt zwischen Lesen und Schreiben: neu lesen, beide Namen bleiben', () async {
+    await LearnedShare.markChanged('a', groups: [1]);
+    await sync(learned([ga(1, 'Küche')]));
+    await LearnedShare.markChanged('a', groups: [2]);
+    final based = <String>[];
+    var raced = false;
+    final r = await LearnedShare.sync(
+      'a',
+      local: learned([ga(1, 'Küche'), ga(2, 'Bad')]),
+      readBox: () async => onBox,
+      writeBox: (bytes, basedOn) async {
+        based.add(basedOn);
+        if (!raced) {
+          // The tablet wrote address 3 after this read the box: the box refuses.
+          raced = true;
+          onBox = utf8.encode(jsonEncode(learned([ga(1, 'Küche'), ga(3, 'Flur')]).toJson()));
+          throw const AddonException('geändert', status: 409);
+        }
+        onBox = bytes;
+      },
+    );
+    expect(names(box()), {1: 'Küche', 2: 'Bad', 3: 'Flur'});
+    expect(names(r.learned), names(box()));
+    expect(based.last, BoxShare.hashOf(utf8.encode(jsonEncode(learned([ga(1, 'Küche'), ga(3, 'Flur')]).toJson()))));
+    expect((await LearnedShare.changes('a')).isEmpty, isTrue);
   });
 
   test('unlesbare Datei auf der Box wird ersetzt', () async {
@@ -126,7 +162,7 @@ void main() {
         await LearnedShare.markChanged('a', groups: [2]);
         return null;
       },
-      writeBox: (bytes) async => onBox = bytes,
+      writeBox: (bytes, _) async => onBox = bytes,
     );
     expect((await LearnedShare.changes('a')).groups, {2});
   });
@@ -142,6 +178,23 @@ void main() {
       expect(r.outcome, BoxShareOutcome.boxDiffers);
       expect(writes, 0);
       expect((await LearnedShare.changes('a')).groups, {1}, reason: 'bleibt offen');
+    });
+
+    test('„Ersetzen“ gewählt: die Namen gehen trotzdem hin', () async {
+      await BoxShare.remember('a', LearnedShare.path, 'x');
+      await LearnedShare.markChanged('a', groups: [1]);
+      final r = await LearnedShare.sync(
+        'a',
+        local: learned([ga(1, 'Küche')]),
+        readBox: () async => onBox,
+        writeBox: (bytes, basedOn) async {
+          expect(basedOn, 'none');
+          onBox = bytes;
+        },
+        replace: true,
+      );
+      expect(r.outcome, BoxShareOutcome.pushed);
+      expect(names(box()), {1: 'Küche'});
     });
   });
 }

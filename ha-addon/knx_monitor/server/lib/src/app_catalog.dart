@@ -158,22 +158,43 @@ String? invalidAppFile(String relative, List<int> bytes) {
     }
     return null;
   }
+  // Every field the readers convert (the app's `GroupCatalog.fromJson`, `LintCatalog`,
+  // `AlarmWatch`) has the type they expect, so none of them fails on the file.
+  bool text(Object? t) => t == null || t is String;
+  bool number(Object? n) => n == null || n is int;
   final groups = json['groups'];
   if (groups is! List) return '"groups" fehlt';
   for (final g in groups) {
     if (g is! Map || !address(g['a']) || !name(g['n'])) return 'ungültige Gruppenadresse';
-    if (g['p'] != null && g['p'] is! String) return 'ungültiger Raum';
+    if (!text(g['p'])) return 'ungültiger Raum';
+    if (!text(g['ds'])) return 'ungültige Beschreibung';
     final d = g['d'];
-    if (d != null &&
-        (d is! List || d.isEmpty || d.length > 2 || d[0] is! int || (d.length > 1 && d[1] != null && d[1] is! int))) {
-      return 'ungültiger Datenpunkttyp';
+    // Always main and sub type, as the app writes it (sub may be null).
+    if (d != null && (d is! List || d.length != 2 || d[0] is! int || !number(d[1]))) return 'ungültiger Datenpunkttyp';
+    final links = g['l'];
+    if (links != null && links is! List) return 'ungültige Verknüpfungen';
+    for (final l in links as List? ?? const []) {
+      if (l is! Map || l['d'] is! int || !number(l['o']) || !text(l['t']) || !text(l['f']) || !text(l['r'])) {
+        return 'ungültige Verknüpfung';
+      }
     }
   }
   final devices = json['devices'];
   if (devices != null && devices is! List) return '"devices" ist keine Liste';
   for (final d in devices as List? ?? const []) {
     if (d is! Map || !address(d['a']) || !name(d['n'])) return 'ungültiges Gerät';
+    if (!['p', 'm', 'mi', 'on', 'l', 'ds', 'sn'].every((k) => text(d[k])) || !number(d['tu']) || d['pd'] is! List?) {
+      return 'ungültiges Gerät';
+    }
   }
+  if (!text(json['project'])) return 'ungültiger Projektname';
+  final manufacturers = json['manufacturers'];
+  if (manufacturers != null &&
+      (manufacturers is! Map ||
+          manufacturers.entries.any((e) => int.tryParse(e.key as String) == null || e.value is! String))) {
+    return 'ungültige Hersteller';
+  }
+  if (json['xs'] is! List?) return 'ungültige Absender';
   if (json['style'] case final s? when !const {'threeLevel', 'twoLevel', 'free'}.contains(s)) return 'ungültiger Stil';
   return null;
 }

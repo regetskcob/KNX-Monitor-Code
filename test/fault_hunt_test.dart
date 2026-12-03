@@ -8,6 +8,7 @@ import 'package:knx_monitor/knx/telegram.dart';
 import 'package:knx_monitor/model/fault_hunt.dart';
 import 'package:knx_monitor/model/installation.dart';
 import 'package:knx_monitor/model/recording.dart';
+import 'package:knx_monitor/model/server_features.dart';
 import 'package:knx_monitor/model/watch_rules.dart';
 import 'package:knx_monitor/platform/storage.dart';
 import 'package:knx_monitor/platform/storage_io.dart';
@@ -31,8 +32,16 @@ void main() {
   });
 
   test('Aus Wächtern: nur prüfbare Regeln, Zeitfenster, JSON und Beenden', () {
+    // A server that checks new senders: the hunt still leaves that rule out, it never matches.
+    ServerFeatures.instance.update({
+      'features': ['sendersCheck'],
+    });
+    addTearDown(ServerFeatures.instance.debugReset);
     final hunt = FaultHuntDef.fromWatchers(
-      [WatchRule(id: 'w1', address: blind)],
+      [
+        WatchRule(id: 'w1', address: blind),
+        WatchRule.newSenders(id: 'neu', known: const {0x1105}, title: 'Neue Sender'),
+      ],
       name: 'Rollladen nachts',
       duration: const Duration(days: 7),
       from: 22 * 60,

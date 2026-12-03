@@ -309,7 +309,11 @@ abstract final class Addon {
 
   /// Files in the box's data folder (project, keyring, history).
   static Future<Uint8List?> getFile(String path) => impl.addonGetFile(path);
-  static Future<void> putFile(String path, List<int> bytes) => impl.addonPutFile(path, bytes);
+
+  /// With [basedOn] (hash of the file read, or `none`) the box refuses the write with 409 if the
+  /// file changed since; an older box ignores it and writes.
+  static Future<void> putFile(String path, List<int> bytes, {String? basedOn}) =>
+      impl.addonPutFile(path, bytes, basedOn: basedOn);
   static Future<List<Object?>> listFiles(String dir) => impl.addonGetList('api/files/$dir/');
 
   // --- Installations (box; exactly one in the add-on) -----------------------------

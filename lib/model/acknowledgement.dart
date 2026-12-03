@@ -124,8 +124,9 @@ String ackKey(String kind, {int? group, int? device}) =>
 /// package have neither and live in the package ([packageAcknowledgements]).
 ///
 /// Stored in `annotations.json` next to the comments, as a comment entry with an extra `ack`
-/// object (docs/backup-format.md): older app versions read it as a plain comment with the reason
-/// as its text, so the file stays readable for them.
+/// object (docs/diagnostics-package.md): older app versions read it as a plain comment with the
+/// reason as its text, so the file stays readable for them. When such a version saves the file it
+/// drops `ack`; the [id] repeats kind and address, so the entry is still recognised ([isEntry]).
 @immutable
 class Acknowledgement {
   const Acknowledgement({
@@ -142,8 +143,10 @@ class Acknowledgement {
   factory Acknowledgement.now(HintKind kind, {int? group, int? device, required String reason, DateTime? now}) {
     final time = now ?? DateTime.now();
     final technician = CompanyStore.instance.company.technician.trim();
+    final g = kind.onDevice ? null : group;
+    final d = kind.onDevice ? device : null;
     return Acknowledgement(
-      id: time.microsecondsSinceEpoch.toRadixString(36),
+      id: '${time.microsecondsSinceEpoch.toRadixString(36)}.ack.${kind.name}.${g != null ? 'g$g' : (d != null ? 'd$d' : '-')}',
       kindName: kind.name,
       group: kind.onDevice ? null : group,
       device: kind.onDevice ? device : null,
@@ -187,10 +190,16 @@ class Acknowledgement {
   };
 
   /// Whether a stored entry is an acknowledgement rather than a comment.
-  static bool isEntry(Map<String, Object?> j) => j['ack'] is Map;
+  /// Id of an entry made by [Acknowledgement.now]: time, kind and address (`g`/`d` or `-`).
+  static final _idForm = RegExp(r'^[0-9a-z]+\.ack\.([A-Za-z0-9]+)\.(?:g(\d{1,5})|d(\d{1,5})|-)$');
+
+  /// Whether [j] is an acknowledgement: with its `ack` object, or without it (an older app saved the
+  /// file) but with an id that names kind and address.
+  static bool isEntry(Map<String, Object?> j) =>
+      j['ack'] is Map || (j['id'] is String && _idForm.hasMatch(j['id']! as String));
 
   factory Acknowledgement.fromJson(Map<String, Object?> j) {
-    final ack = (j['ack'] as Map? ?? const {}).cast<String, Object?>();
+    final ack = (j['ack'] as Map? ?? _ackOfId(j['id'])).cast<String, Object?>();
     return Acknowledgement(
       id: j['id'] as String? ?? '',
       kindName: ack['kind'] as String? ?? '',
@@ -200,6 +209,13 @@ class Acknowledgement {
       reason: j['note'] as String? ?? '',
       time: DateTime.fromMicrosecondsSinceEpoch((j['t'] as num?)?.toInt() ?? 0),
     );
+  }
+
+  /// The `ack` object read back from an id of the [_idForm] (without author); empty otherwise.
+  static Map<String, Object?> _ackOfId(Object? id) {
+    final m = id is String ? _idForm.firstMatch(id) : null;
+    if (m == null) return const {};
+    return {'kind': m[1], 'g': ?int.tryParse(m[2] ?? ''), 'd': ?int.tryParse(m[3] ?? '')};
   }
 
   @override

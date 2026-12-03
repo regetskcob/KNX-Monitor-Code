@@ -6737,6 +6737,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ackCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count telegrams', one: '1 telegram');
+    return '$_temp0';
+  }
+
+  @override
+  String ackHintsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -13733,7 +13739,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scExplain(int days, int hours) {
-    return 'Counts how often each channel of a switch actuator turns on and off: from the long-term history (up to $days days) and the running capture. The status feedback counts, without one the switching commands; equal values in a row do not count. If the whole bus is silent for more than $hours hours, that time does not count as observed. The app requests nothing.';
+    return 'Counts how often each channel of a switch actuator turns on and off: from the long-term history (up to $days days) and the running capture. The status feedback counts, without one the switching commands; equal values in a row do not count. If the whole bus is silent much longer than usual (at least half an hour, at the latest after $hours hours), that time does not count as observed. The app requests nothing.';
   }
 
   @override
@@ -13828,6 +13834,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String scReading(int done, int total) {
     return 'Reading history: $done of $total days';
+  }
+
+  @override
+  String scUnreadableDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days of the history could not be read and are missing from the count.',
+      one: 'One day of the history could not be read and is missing from the count.',
+    );
+    return '$_temp0';
   }
 
   @override

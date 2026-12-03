@@ -66,6 +66,7 @@ void main() {
     gate = null;
     reading = null;
     Addon.box = null;
+    CatalogStore.debugStorageOnServer = false;
     await server.close(force: true);
     await dir.delete(recursive: true);
   });
@@ -139,5 +140,37 @@ void main() {
     await store.clearLearned();
     await store.syncWithBox();
     expect(onBox(), {3: 'Flur'});
+  });
+
+  test('im Demohaus geht der leere Demo-Stand nicht auf die Box', () async {
+    final store = CatalogStore.instance;
+    await store.learn([const GroupInfo(address: 1, name: 'Küche')]);
+    await store.syncWithBox();
+    store.beginDemo(GroupCatalog.empty);
+    await store.syncWithBox();
+    expect(onBox(), {1: 'Küche'});
+    store.endDemo();
+    expect(here(), {1: 'Küche'});
+  });
+
+  test('im Browser: Namen, die ein Handy inzwischen auf die Box gebracht hat, bleiben', () async {
+    final store = CatalogStore.instance;
+    Addon.box = null;
+    CatalogStore.debugStorageOnServer = true;
+    await store.learn([const GroupInfo(address: 1, name: 'Küche')]);
+    // A phone shares address 2 with the box while the page is open.
+    await InstallationStore.instance.storage.write(
+      'learned.json',
+      jsonEncode(
+        GroupCatalog({1: const GroupInfo(address: 1, name: 'Küche'), 2: const GroupInfo(address: 2, name: 'Bad')})
+            .toJson(),
+      ),
+    );
+    await store.learn([const GroupInfo(address: 3, name: 'Flur')]);
+    final stored = GroupCatalog.fromJson(
+      jsonDecode((await InstallationStore.instance.storage.read('learned.json'))!) as Map<String, Object?>,
+    );
+    expect({for (final g in stored.groups.values) g.address: g.name}, {1: 'Küche', 2: 'Bad', 3: 'Flur'});
+    expect(here(), {1: 'Küche', 2: 'Bad', 3: 'Flur'});
   });
 }

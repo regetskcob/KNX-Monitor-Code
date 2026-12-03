@@ -247,8 +247,11 @@ class InstallationStore extends ChangeNotifier {
   bool get switchable => !kIsWeb;
 
   /// File storage of the active installation.
-  AppStorage get storage =>
-      kIsWeb ? AppStorage.instance : ScopedStorage(AppStorage.instance, 'installations/${active.id}/');
+  AppStorage get storage => storageOf(active.id);
+
+  /// File storage of the installation [id] (for writes that must not follow a switch).
+  AppStorage storageOf(String id) =>
+      kIsWeb ? AppStorage.instance : ScopedStorage(AppStorage.instance, 'installations/$id/');
 
   /// Settings key of the active installation.
   String key(String k) => kIsWeb ? k : scopedKey(active.id, k);

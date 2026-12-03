@@ -32,12 +32,17 @@ String causeAddressName(int address) {
 }
 
 /// Period choice: capture, 24 hours, 7 days. The history periods carry a lock
-/// without the long-term history (Plus) and open the paywall instead.
+/// without the long-term history (Plus) and open the paywall instead. Without
+/// [available] (demo house, recording: [historyBelongsTo]) there is only the
+/// capture and no choice.
 class CauseRangeChips extends StatelessWidget {
-  const CauseRangeChips({super.key, required this.value, required this.onChanged});
+  const CauseRangeChips({super.key, required this.value, required this.onChanged, required this.available});
 
   final CauseRange value;
   final ValueChanged<CauseRange> onChanged;
+
+  /// Whether the long-term history belongs to the log the tool looks at.
+  final bool available;
 
   static String label(CauseRange r) => switch (r) {
     CauseRange.capture => s.causeRangeCapture,
@@ -46,34 +51,36 @@ class CauseRangeChips extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Plan.instance,
-    builder: (context, _) {
-      final history = Plan.instance.allows(Feature.longHistory);
-      return Semantics(
-        label: s.causeRangeLabel,
-        container: true,
-        // Chips instead of a segmented bar: they wrap on the phone instead of being cut off.
-        child: Wrap(
-          spacing: HzSpace.s8,
-          runSpacing: HzSpace.s8,
-          children: [
-            for (final r in CauseRange.values)
-              ChoiceChip(
-                showCheckmark: false,
-                label: Text(label(r)),
-                avatar: r.fromHistory && !history ? const Icon(AppIcons.locked, size: HzIconSize.inline) : null,
-                selected: value == r,
-                onSelected: (_) async {
-                  if (r.fromHistory && !await unlock(context, Feature.longHistory)) return;
-                  if (r != value) onChanged(r);
-                },
+  Widget build(BuildContext context) => !available
+      ? const SizedBox.shrink()
+      : ListenableBuilder(
+          listenable: Plan.instance,
+          builder: (context, _) {
+            final history = Plan.instance.allows(Feature.longHistory);
+            return Semantics(
+              label: s.causeRangeLabel,
+              container: true,
+              // Chips instead of a segmented bar: they wrap on the phone instead of being cut off.
+              child: Wrap(
+                spacing: HzSpace.s8,
+                runSpacing: HzSpace.s8,
+                children: [
+                  for (final r in CauseRange.values)
+                    ChoiceChip(
+                      showCheckmark: false,
+                      label: Text(label(r)),
+                      avatar: r.fromHistory && !history ? const Icon(AppIcons.locked, size: HzIconSize.inline) : null,
+                      selected: value == r,
+                      onSelected: (_) async {
+                        if (r.fromHistory && !await unlock(context, Feature.longHistory)) return;
+                        if (r != value) onChanged(r);
+                      },
+                    ),
+                ],
               ),
-          ],
-        ),
-      );
-    },
-  );
+            );
+          },
+        );
 }
 
 /// Reads a history period chunk by chunk and keeps the state of the reading

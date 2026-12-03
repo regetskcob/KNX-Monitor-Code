@@ -9461,8 +9461,17 @@
   "@ackRunning": {
     "description": "Klangquittung: läuft gerade"
   },
-  "ackCount": "{count, plural, =1{1 Hinweis als i.O. quittiert} other{{count} Hinweise als i.O. quittiert}}",
+  "ackCount": "{count, plural, =1{1 Telegramm} other{{count} Telegramme}}",
   "@ackCount": {
+    "description": "Klangquittung: Zahl der empfangenen Telegramme im Banner",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ackHintsCount": "{count, plural, =1{1 Hinweis als i.O. quittiert} other{{count} Hinweise als i.O. quittiert}}",
+  "@ackHintsCount": {
     "description": "Summary: number of acknowledged hints",
     "placeholders": {
       "count": {
@@ -18925,7 +18934,7 @@
   "@scTool": {
     "description": "Schaltspiele je Relaiskanal"
   },
-  "scExplain": "Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus länger als {hours} Stunden still, zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.",
+  "scExplain": "Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus viel länger still als sonst üblich (mindestens eine halbe Stunde, spätestens nach {hours} Stunden), zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.",
   "@scExplain": {
     "description": "Schaltspiele je Relaiskanal",
     "placeholders": {
@@ -19118,6 +19127,15 @@
         "type": "int"
       },
       "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scUnreadableDays": "{count, plural, =1{Ein Tag des Verlaufs ließ sich nicht lesen und fehlt in der Zählung.} other{{count} Tage des Verlaufs ließen sich nicht lesen und fehlen in der Zählung.}}",
+  "@scUnreadableDays": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }

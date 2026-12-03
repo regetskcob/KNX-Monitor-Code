@@ -122,14 +122,18 @@ backup, cloud sync and the server's data folder like the comments do. An entry i
 comment with an extra `ack` object:
 
 ```json
-{"id": "m3k2", "t": 1764500000000000, "note": "time comes from knxd through a tunnel",
+{"id": "m3k2.ack.unusualHop.d4353", "t": 1764500000000000,
+ "note": "time comes from knxd through a tunnel",
  "ack": {"kind": "unusualHop", "d": 4353, "by": "Daniel"}}
 ```
 
 `g` (group address) or `d` (individual address) as 16-bit integers, `by` only when known.
 Older app versions read the entry as a plain comment with the reason as its text; if
-such a version saves the file, the `ack` object is dropped and the entry stays a
-comment. Unknown kinds from a newer version are kept unchanged.
+such a version saves the file, the `ack` object is dropped. The id repeats kind and
+address (`<time>.ack.<kind>.g<address>`, `.d<address>` or `.-`), so the app still reads
+such an entry as an acknowledgement, only without `by`. Entries from 1.14.0 have a plain
+id and stay comments in that case. Unknown kinds from a newer version are kept
+unchanged. Acknowledgements made in the sample house stay in memory and are not stored.
 
 ## Report a problem
 

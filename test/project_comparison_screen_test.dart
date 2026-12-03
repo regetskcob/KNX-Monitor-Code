@@ -6,6 +6,7 @@ import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/group_catalog.dart';
 import 'package:knx_monitor/l10n/locale_controller.dart';
 import 'package:knx_monitor/model/plan.dart';
+import 'package:knx_monitor/model/project_states.dart';
 import 'package:knx_monitor/platform/storage.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/project_comparison_screen.dart';
@@ -229,5 +230,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ProjectComparisonScreen), findsOneWidget);
     expect(find.text(l.pcTotal), findsOneWidget);
+  });
+
+  test('Zwei Stände vom selben Tag tragen die Uhrzeit, sonst nur das Datum', () {
+    final morning = ProjectState(from: DateTime(2026, 12, 2, 8, 15), name: 'Haus.knxproj');
+    final afternoon = ProjectState(from: DateTime(2026, 12, 2, 16, 40), name: 'Haus.knxproj');
+    final other = ProjectState(from: DateTime(2026, 11, 20, 10), name: 'Haus.knxproj');
+    final all = [other, morning, afternoon];
+    final a = projectStateLabel(morning, all: all);
+    final b = projectStateLabel(afternoon, all: all);
+    expect(a, isNot(b));
+    expect(a, contains('08:15'));
+    expect(projectStateLabel(other, all: all), isNot(contains('10:00')));
   });
 }

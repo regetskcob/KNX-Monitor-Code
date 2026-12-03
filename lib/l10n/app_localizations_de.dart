@@ -6750,6 +6750,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String ackCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count Telegramme', one: '1 Telegramm');
+    return '$_temp0';
+  }
+
+  @override
+  String ackHintsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -13761,7 +13767,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String scExplain(int days, int hours) {
-    return 'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis $days Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus länger als $hours Stunden still, zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.';
+    return 'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis $days Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus viel länger still als sonst üblich (mindestens eine halbe Stunde, spätestens nach $hours Stunden), zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.';
   }
 
   @override
@@ -13856,6 +13862,17 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String scReading(int done, int total) {
     return 'Verlauf wird gelesen: $done von $total Tagen';
+  }
+
+  @override
+  String scUnreadableDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage des Verlaufs ließen sich nicht lesen und fehlen in der Zählung.',
+      one: 'Ein Tag des Verlaufs ließ sich nicht lesen und fehlt in der Zählung.',
+    );
+    return '$_temp0';
   }
 
   @override

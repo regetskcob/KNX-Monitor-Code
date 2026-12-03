@@ -104,10 +104,14 @@ class AlarmWatch {
         a: _Group(
           name: g['n'] as String? ?? '',
           path: g['p'] as String?,
-          main: (g['d'] as List?)?[0] as int?,
-          sub: (g['d'] as List?)?[1] as int?,
+          main: _dptPart(g['d'], 0),
+          sub: _dptPart(g['d'], 1),
         ),
   };
+
+  /// Main ([i] 0) or sub type ([i] 1) of a datapoint type `[main, sub]`; `null` if missing. A type
+  /// with the main type only (`[1]`) is valid in learned.json.
+  static int? _dptPart(Object? d, int i) => d is List && d.length > i && d[i] is int ? d[i] as int : null;
 
   /// Reads the catalog if it has changed (also used by the box clock).
   Future<void> loadCatalog() => _reloadCatalog();

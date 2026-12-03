@@ -91,7 +91,12 @@ class _ChannelTestScreenState extends State<ChannelTestScreen> {
     final tunnel = _tunnel;
     if (control == null || tunnel == null) return false;
     // `false` = rejected, `null` = no confirmation in time: neither was sent.
-    return await tunnel.write(control.address, small: value) == true;
+    try {
+      return await tunnel.write(control.address, small: value) == true;
+    } on KnxException {
+      // E.g. the company approval ran out during the check: not sent.
+      return false;
+    }
   }
 
   String _name(ChannelCheck i) => [i.label, ?i.title].join(' ');
@@ -121,7 +126,10 @@ class _ChannelTestScreenState extends State<ChannelTestScreen> {
   Future<void> _rate(ChannelResult result) async {
     final item = _current;
     if (item == null) return;
-    if (_on) await _send(item, 0);
+    // Switching off may fail (offline, approval ran out): rate anyway, but say the channel is still on.
+    if (_on && !await _send(item, 0) && mounted) {
+      _say(_tunnel == null ? s.operateOffline : s.operateNotSent(_name(item)));
+    }
     _test.rate(item, result, note: _note.text);
     // The commissioning list ticks the same address off, where it has it.
     if (item.control?.status case final status? when result != ChannelResult.skipped) {

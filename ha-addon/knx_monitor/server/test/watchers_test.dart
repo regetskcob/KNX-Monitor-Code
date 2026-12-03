@@ -206,8 +206,8 @@ void main() {
     test('ein älteres Format ohne `senders` trifft nichts: Adresse 0/0/0 mit Wert senders', () async {
       // So sieht die Regel für einen Server ohne sendersCheck aus: die App gibt ihm keine Prüfung.
       expect(parseServerRule({'id': 'neu', 'address': 0, 'label': 'Neue Sender'}), isNull);
-      final rule = parseServerRule(senderRule())!;
-      expect(rule.matches(from(0x1201)), isFalse, reason: 'Fehlerjagd: nie ein Treffer');
+      // Die Fehlerjagd nimmt keine Sender-Regel an: sie hätte nie einen Treffer.
+      expect(parseServerRule(senderRule()), isNull);
     });
 
     test('Server meldet die Prüfart', () {

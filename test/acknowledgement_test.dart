@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
+import 'package:knx_monitor/knx/demo_tunnel.dart';
 import 'package:knx_monitor/knx/group_catalog.dart';
 import 'package:knx_monitor/knx/telegram.dart';
 import 'package:knx_monitor/model/acknowledgement.dart';
@@ -154,6 +155,40 @@ void main() {
         'kind': 'somethingNew',
         'g': status,
       });
+    });
+
+    test('an older app that saved the file without `ack` keeps the acknowledgement', () async {
+      final store = AnnotationStore.instance;
+      await store.acknowledge(ack(HintKind.neverSeen, group: light, reason: 'Reserve'));
+      await store.acknowledge(ack(HintKind.unknownDevice, device: aktor, reason: 'Testgerät'));
+      await store.acknowledge(ack(HintKind.connectionError));
+      // What an older app writes back: only the comment fields.
+      final saved = jsonDecode(storage.files['annotations.json']!) as List;
+      storage.files['annotations.json'] = jsonEncode([
+        for (final e in saved.cast<Map<String, Object?>>()) Annotation.fromJson(e).toJson(),
+        {'id': 'c1', 't': when.microsecondsSinceEpoch, 'note': 'Kommentar vom alten Gerät'},
+      ]);
+      store.debugReset();
+      await store.load();
+      expect(store.all.map((a) => a.note), ['Kommentar vom alten Gerät']);
+      expect(store.acknowledgements.of(HintKind.neverSeen, group: light)!.reason, 'Reserve');
+      expect(store.acknowledgements.of(HintKind.unknownDevice, device: aktor)!.reason, 'Testgerät');
+      expect(store.acknowledgementList, hasLength(3));
+    });
+
+    test('in the sample house acknowledgements stay in memory', () async {
+      final store = AnnotationStore.instance;
+      await store.acknowledge(ack(HintKind.withoutSender, group: status, reason: 'echt'));
+      final before = storage.files['annotations.json'];
+      DemoTunnel.active = true;
+      addTearDown(() => DemoTunnel.active = false);
+      expect(store.acknowledgementList, isEmpty, reason: 'die Anlage gilt nicht für das Demo-Haus');
+      await store.acknowledge(ack(HintKind.neverSeen, group: light, reason: 'Demo'));
+      expect(store.acknowledgements.covers(HintKind.neverSeen, group: light), isTrue);
+      expect(storage.files['annotations.json'], before);
+      DemoTunnel.active = false;
+      expect(store.acknowledgements.covers(HintKind.neverSeen, group: light), isFalse);
+      expect(store.acknowledgementList.single.reason, 'echt');
     });
 
     test('notifies listeners', () async {

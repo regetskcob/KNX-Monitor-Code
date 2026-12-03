@@ -1,16 +1,31 @@
 # Changelog
 
+## 1.14.1
+
+- Learned names: the app now writes them to the add-on or Box only if
+  nobody changed them in between, and merges otherwise, so two devices
+  teaching in at once no longer lose names.
+- Watcher on new senders: known senders are kept per installation, and
+  rules stay checked on the add-on or Box while no app is connected.
+- Switching cycles count by data point type (also channels without
+  "switch" in the name, no blinds or dimmers), skip days that cannot be
+  read and treat long silence on the bus as not observed.
+- Fixes in the scene inspector, "Who switched?", acknowledged hints, the
+  distribution board documentation and the team features (roles,
+  approvals, safe mode stops repeated sends).
+
 ## 1.14.0
 
 - Project comparison (Pro): compare any two imported project states and see
   which group addresses and devices were added, removed or changed, with
   filters, search and a PDF for the customer on your letterhead.
 - Switching cycles (Plus): how often each relay channel switches, from up to
-  30 days of history, with a projection per year, the remaining life based on
-  100,000 cycles, and warnings for flapping channels and heavy wear.
+  30 days of history, with a projection per year, how long an assumed life of
+  100,000 cycles lasts at this rate, and warnings for flapping channels and
+  heavy wear.
 - Watcher on new senders (Plus): alerts once per individual address on the bus
   that is not in the project, with a list of known senders, "mark as known"
-  and "learn current senders". The app, the add-on and the Box check it.
+  and "take current senders". The app, the add-on and the Box check it.
 - Acknowledge hints as intended: any hint in the analysis, the project check
   or a diagnostics package can be marked as OK with a reason. It leaves the
   counts but stays visible and is listed in the reports.

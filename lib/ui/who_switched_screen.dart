@@ -126,7 +126,7 @@ class _WhoSwitchedScreenState extends State<WhoSwitchedScreen> with CauseRangeSc
           children: [
             CauseAddressHeader(address: address, onChange: _pick),
             const SizedBox(height: Gap.inner),
-            CauseRangeChips(value: range, onChanged: _setRange),
+            CauseRangeChips(value: range, onChanged: _setRange, available: historyBelongsTo(widget.log)),
             CauseScanStatus(
               scanning: scanning,
               done: scanDone,

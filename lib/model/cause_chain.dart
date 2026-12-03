@@ -122,7 +122,14 @@ class CauseChain {
       final offset = t.time.difference(focus.time);
       if (-offset > causeWindow) break;
       if (identical(t, focus) || t.type == TelegramType.read) continue;
-      final role = focusIsMeasurement || before.any((l) => l.role == ChainRole.cause)
+      // The address itself (an earlier switching of the same light) and measured
+      // values sent cyclically (outside temperature) are no trigger, even when
+      // the sender listens to them (a visualization listens to almost everything).
+      final role =
+          focusIsMeasurement ||
+              t.destination == focus.destination ||
+              isMeasurement(catalog[t.destination]?.dpt) ||
+              before.any((l) => l.role == ChainRole.cause)
           ? ChainRole.coincident
           : _causeRole(t, focus, object, listeners, focusIsFeedback: focusIsFeedback);
       before.add(ChainLink(t, role, offset));
@@ -281,13 +288,21 @@ class ReactionStats {
     final missing = <ObjectGroup, int>{};
     final scenes = <int, bool>{};
 
+    // Objects with open commands right now: only those can expire, so a day of
+    // history costs telegrams × open commands, not telegrams × all channels.
+    final waiting = <ObjectGroup>{};
     void expire(DateTime now) {
-      for (final MapEntry(key: o, value: pending) in open.entries) {
+      if (waiting.isEmpty) return;
+      final done = <ObjectGroup>[];
+      for (final o in waiting) {
+        final pending = open[o]!;
         while (pending.isNotEmpty && now.difference(pending.first.time) > window) {
           pending.removeAt(0);
           missing[o] = (missing[o] ?? 0) + 1;
         }
+        if (pending.isEmpty) done.add(o);
       }
+      waiting.removeAll(done);
     }
 
     for (final t in log) {
@@ -301,6 +316,7 @@ class ReactionStats {
       final member = o.members.firstWhere((m) => m.address == t.destination);
       if (!member.feedback && t.type == TelegramType.write) {
         (open[o] ??= []).add(t);
+        waiting.add(o);
       } else if (member.feedback) {
         final pending = open[o];
         if (pending == null || pending.isEmpty) continue;
@@ -309,6 +325,7 @@ class ReactionStats {
           if (c.source != t.source) (samples[o] ??= []).add(t.time.difference(c.time));
         }
         pending.clear();
+        waiting.remove(o);
       }
     }
     // Commands shortly before the end of the capture do not yet count as "without feedback".

@@ -7,10 +7,17 @@ slug: "changelog"
 ---
 Was die letzten Versionen von Busclear gebracht haben, neueste zuerst. App, Home-Assistant-Add-on und Busclear Box haben eine gemeinsame Versionsnummer. Jede Version liegt auf [GitHub](https://github.com/regetskcob/KNX-Monitor/releases); in Home Assistant zeigt das Add-on dieselben Hinweise vor einem Update (auf Englisch).
 
+## 1.14.1 – 03.12.2026
+
+- Angelernte Namen: Die App schreibt sie nur noch auf Add-on oder Box, wenn sie dort niemand inzwischen geändert hat, und führt sie sonst zusammen. Zwei Geräte, die gleichzeitig anlernen, verlieren so keine Namen mehr.
+- Wächter auf neue Sender: Bekannte Sender gelten je Anlage, und Add-on oder Box prüfen die Regeln weiter, auch wenn gerade keine App verbunden ist.
+- Schaltspiele zählen nach Datenpunkttyp (auch Kanäle ohne „schalten“ im Namen, keine Jalousien und Dimmer), lassen unlesbare Tage aus und werten lange Stille auf dem Bus als nicht beobachtet.
+- Korrekturen im Szenen-Inspektor, bei „Wer hat geschaltet?“, beim Quittieren von Hinweisen, in der Verteilerdoku und bei den Team-Funktionen (Rollen, Freigaben, der sichere Modus stoppt wiederholtes Senden).
+
 ## 1.14.0 – 02.12.2026
 
 - Projektvergleich (Pro): zwei beliebige Projektstände vergleichen und sehen, welche Gruppenadressen und Geräte dazugekommen, weggefallen oder geändert sind, mit Filter, Suche und einem PDF für den Kunden auf deinem Briefkopf.
-- Schaltspiele (Plus): wie oft jeder Relaiskanal schaltet, aus bis zu 30 Tagen Verlauf, mit Hochrechnung aufs Jahr, Restlebensdauer bei 100.000 Schaltspielen und Warnungen bei flatternden und stark beanspruchten Kanälen.
+- Schaltspiele (Plus): wie oft jeder Relaiskanal schaltet, aus bis zu 30 Tagen Verlauf, mit Hochrechnung aufs Jahr, wie lange eine angenommene Lebensdauer von 100.000 Schaltspielen bei diesem Tempo reicht und Warnungen bei flatternden und stark beanspruchten Kanälen.
 - Wächter auf neue Sender (Plus): meldet jede physikalische Adresse auf dem Bus einmal, die nicht im Projekt steht, mit einer Liste bekannter Sender, „als bekannt markieren“ und „aktuelle Sender übernehmen“. App, Add-on und Box prüfen ihn.
 - Hinweise als beabsichtigt quittieren: Jeder Hinweis in der Analyse, der Projektprüfung oder einem Diagnosepaket lässt sich mit Begründung als in Ordnung markieren. Er zählt dann nicht mehr mit, bleibt aber sichtbar und steht in den Berichten.
 - Werkzeuge zur Ursachenkette (Plus): ein Szenen-Inspektor (wer auf welche Szenennummer mit welchem Wert und welcher Verzögerung reagiert und was sich nach einem Einlernen geändert hat), „Wer hat geschaltet?“ für eine Adresse über die Aufnahme, 24 Stunden oder 7 Tage und Reaktionszeiten über den Langzeitverlauf.

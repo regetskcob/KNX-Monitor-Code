@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../knx/knx_tunnel.dart';
+import 'betrieb/send_guard.dart';
+import 'betrieb_mode.dart';
 import 'installation.dart';
 
 /// A scheduled write job (delayed and/or cyclic, as in the ETS group monitor).
@@ -31,6 +33,10 @@ class SendJob {
   String? lastError;
   Timer? _timer;
 }
+
+/// Whether safe mode (company edition) is on: then every write needs its own
+/// confirmation, and scheduled repeats are not allowed.
+bool get safeModeAsksEachWrite => Betrieb.enabled && SafeMode.instance.on;
 
 /// Executes scheduled write jobs over the current tunnel. Ends with the monitor
 /// (all jobs are then stopped).
@@ -63,6 +69,9 @@ class SendScheduler extends ChangeNotifier {
   Future<void> _run(SendJob job) async {
     final tunnel = _tunnel;
     if (tunnel == null || !jobs.contains(job)) return;
+    // Safe mode asks before every write; a job was confirmed once, when it was added. So
+    // repeats stop as soon as safe mode applies instead of writing unasked.
+    if (job.sent > 0 && safeModeAsksEachWrite) return stop(job);
     try {
       await tunnel.write(job.address, small: job.small, data: job.data);
       job.lastError = null;

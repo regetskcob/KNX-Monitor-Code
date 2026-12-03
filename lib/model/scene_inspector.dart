@@ -123,10 +123,18 @@ class SceneProfile {
     return since == null ? calls.length : calls.where((c) => c.telegram.time.isAfter(since)).length;
   }
 
-  /// Every reaction came on every compared call and always ended in the same value.
+  /// Every regular reaction came on every compared call and always ended in
+  /// the same value. An address that answered fewer than half of the calls is
+  /// no part of the scene (a motion detector switched another channel of the
+  /// same actuator at the same time) and does not tip the verdict.
   bool get steady {
     final since = learnedAt;
-    return reactions.every((r) => r.countSince(since) == comparedCalls && r.valuesSince(since).length == 1);
+    final compared = comparedCalls;
+    return reactions.every((r) {
+      final count = r.countSince(since);
+      if (count * 2 < compared) return true;
+      return count == compared && r.valuesSince(since).length == 1;
+    });
   }
 
   /// End values of [r] before [learnedAt] that differ from those after: what
@@ -175,12 +183,31 @@ abstract final class SceneInspector {
         result.add(SceneCall(t, scene: scene, learn: true, reactions: const []));
         continue;
       }
+      // The window of a call ends at the next call of the address: what follows
+      // answers that one.
+      DateTime? next;
+      for (var j = i + 1; j < log.length && !log[j].time.isAfter(t.time.add(CauseChain.window)); j++) {
+        if (log[j].destination == address && log[j].type == TelegramType.write) {
+          next = log[j].time;
+          break;
+        }
+      }
       final chain = CauseChain.of(t, chainWindow(log, i), catalog);
+      bool answers(ChainLink l) {
+        final r = l.telegram;
+        // Answers to read requests and measured values (power after switching)
+        // are no end state of the scene.
+        return r.destination != address &&
+            r.type != TelegramType.response &&
+            !CauseChain.isMeasurement(catalog[r.destination]?.dpt) &&
+            (next == null || r.time.isBefore(next));
+      }
+
       final reactions = listened
-          ? chain.reactions
+          ? chain.reactions.where(answers).toList()
           : [
               for (final l in chain.after)
-                if (l.telegram.source != t.source && l.telegram.destination != address) l,
+                if (l.telegram.source != t.source && answers(l)) l,
             ];
       result.add(SceneCall(t, scene: scene, learn: false, reactions: reactions, byTime: !listened));
     }

@@ -11102,11 +11102,17 @@ abstract class AppLocalizations {
   /// **'Läuft'**
   String get ackRunning;
 
+  /// Klangquittung: Zahl der empfangenen Telegramme im Banner
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Telegramm} other{{count} Telegramme}}'**
+  String ackCount(int count);
+
   /// Summary: number of acknowledged hints
   ///
   /// In de, this message translates to:
   /// **'{count, plural, =1{1 Hinweis als i.O. quittiert} other{{count} Hinweise als i.O. quittiert}}'**
-  String ackCount(int count);
+  String ackHintsCount(int count);
 
   /// Klangquittung beenden
   ///
@@ -22667,7 +22673,7 @@ abstract class AppLocalizations {
   /// Schaltspiele je Relaiskanal
   ///
   /// In de, this message translates to:
-  /// **'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus länger als {hours} Stunden still, zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.'**
+  /// **'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus viel länger still als sonst üblich (mindestens eine halbe Stunde, spätestens nach {hours} Stunden), zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.'**
   String scExplain(int days, int hours);
 
   /// Schaltspiele je Relaiskanal
@@ -22807,6 +22813,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Verlauf wird gelesen: {done} von {total} Tagen'**
   String scReading(int done, int total);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{Ein Tag des Verlaufs ließ sich nicht lesen und fehlt in der Zählung.} other{{count} Tage des Verlaufs ließen sich nicht lesen und fehlen in der Zählung.}}'**
+  String scUnreadableDays(int count);
 
   /// Schaltspiele je Relaiskanal
   ///

@@ -653,7 +653,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
             [
               s.groupAddressCount(store.catalog.groups.length),
               s.checkEvaluatedTelegrams(check.total),
-              if (acknowledged.isNotEmpty) s.ackCount(acknowledged.length),
+              if (acknowledged.isNotEmpty) s.ackHintsCount(acknowledged.length),
             ].join(metaSeparator),
             style: context.figures(theme.textTheme.bodySmall).copyWith(color: hz.accentText),
           ),

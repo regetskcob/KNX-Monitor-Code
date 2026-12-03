@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' as crypto;
+
 import 'app_catalog.dart';
 import 'atomic_file.dart';
 import 'dali.dart' show emergencyLogMaxBytes;
@@ -16,6 +18,11 @@ final _safePath = RegExp(r'^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*/?$');
 /// points into the active installation, so its `server.json` is locked as well.
 /// Likewise the settings of notifications and data export: they contain
 /// credentials for third-party services (`/api/report`, `/api/export`).
+/// Header of a conditional PUT: the SHA-256 (hex) of the file the client read, or `none` if there
+/// was none. If the file changed since, the write is refused with 409 and the client reads again
+/// (the app's learned names, which it merges with what other devices put there).
+const basedOnHeader = 'x-busclear-based-on';
+
 const _private = {
   'access.json',
   // Failed attempts and lockouts (BoxAccess): deleting it would hand out fresh attempts.
@@ -322,6 +329,16 @@ Future<void> serveFile(
         break;
       }
       if (request.method == 'PUT') {
+        if (request.headers.value(basedOnHeader) case final basedOn?) {
+          // Compare and write without another request in between.
+          response.statusCode = await serialized(file, () async {
+            final current = await file.exists() ? crypto.sha256.convert(await file.readAsBytes()).toString() : 'none';
+            if (current != basedOn) return HttpStatus.conflict;
+            await writeAtomicNow(file, bytes: bytes);
+            return HttpStatus.noContent;
+          });
+          break;
+        }
         await writeAtomic(file, bytes: bytes);
       } else {
         await file.writeAsBytes(bytes, mode: FileMode.append, flush: true);

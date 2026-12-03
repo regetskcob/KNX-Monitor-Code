@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';
+import '../knx/demo_tunnel.dart';
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
 import '../model/cause_chain.dart';
@@ -40,6 +41,42 @@ class _SceneInspectorScreenState extends State<SceneInspectorScreen> with CauseR
 
   /// Calls from the history period; `null` while none was read.
   List<SceneCall>? _historyCalls;
+
+  /// Rebuilds the page once the latest call of the capture is complete.
+  Timer? _settle;
+
+  @override
+  void dispose() {
+    _settle?.cancel();
+    super.dispose();
+  }
+
+  /// Now, in the time of the telegrams (the demo house runs on its own clock).
+  DateTime get _now => DemoTunnel.active ? DemoTunnel.clock() : widget.log.clock;
+
+  /// The recalls of the capture whose answers are all in: a call younger than
+  /// [CauseChain.window] is left out until its window has passed, otherwise
+  /// every new call would look incomplete for up to two seconds.
+  List<SceneCall> _completed(List<SceneCall> calls) {
+    final now = _now;
+    Duration? wait;
+    final done = <SceneCall>[];
+    for (final c in calls) {
+      final left = c.telegram.time.add(CauseChain.window).difference(now);
+      if (c.learn || left <= Duration.zero) {
+        done.add(c);
+      } else if (wait == null || left > wait) {
+        wait = left;
+      }
+    }
+    if (wait != null && _settle == null) {
+      _settle = Timer(wait + const Duration(milliseconds: 50), () {
+        _settle = null;
+        if (mounted) setState(() {});
+      });
+    }
+    return done;
+  }
 
   Future<void> _scan() async {
     final address = _address;
@@ -100,13 +137,13 @@ class _SceneInspectorScreenState extends State<SceneInspectorScreen> with CauseR
         if (address == null) return _addressList(context);
         final calls = range.fromHistory
             ? _historyCalls ?? const <SceneCall>[]
-            : SceneInspector.calls(address, widget.log.log, CatalogStore.instance.catalog);
+            : _completed(SceneInspector.calls(address, widget.log.log, CatalogStore.instance.catalog));
         final profiles = SceneInspector.profiles(calls);
         return CauseColumn(
           children: [
             CauseAddressHeader(address: address, onChange: _pick),
             const SizedBox(height: Gap.inner),
-            CauseRangeChips(value: range, onChanged: _setRange),
+            CauseRangeChips(value: range, onChanged: _setRange, available: historyBelongsTo(widget.log)),
             CauseScanStatus(
               scanning: scanning,
               done: scanDone,

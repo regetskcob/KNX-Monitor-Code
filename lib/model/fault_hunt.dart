@@ -29,7 +29,8 @@ class FaultHuntDef {
     this.to,
   });
 
-  /// From watcher rules that the server can check ([WatchRule.serverCheck]).
+  /// From watcher rules that the server can check ([WatchRule.serverCheck]). New-sender rules
+  /// are left out: they fire per sender in the watcher, not on a matching telegram.
   factory FaultHuntDef.fromWatchers(
     List<WatchRule> watchers, {
     required String name,
@@ -48,8 +49,9 @@ class FaultHuntDef {
       to: to,
       rules: [
         for (final w in watchers)
-          if (w.serverCheck() case final check?)
-            {'id': w.id, 'address': w.address, 'label': w.describe(), 'check': check},
+          if (!w.watchesSenders)
+            if (w.serverCheck() case final check?)
+              {'id': w.id, 'address': w.address, 'label': w.describe(), 'check': check},
       ],
     );
   }

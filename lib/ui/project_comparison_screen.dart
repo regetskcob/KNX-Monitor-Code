@@ -14,14 +14,21 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
 import 'figure_box.dart';
-import 'telegram_row.dart' show formatDate;
+import 'telegram_row.dart' show formatDate, formatTime;
 
 /// Which entries the list shows.
 enum _Target { all, groups, devices }
 
-/// Name of a project state for pickers and the PDF: since when, and which project or file.
-String projectStateLabel(ProjectState state) {
-  final date = state.from == null ? s.projectStateFromStart : s.projectStateSince(formatDate(state.from!));
+/// Name of a project state for pickers and the PDF: since when, and which project or file. When
+/// another state of [all] starts on the same day, the time tells them apart.
+String projectStateLabel(ProjectState state, {Iterable<ProjectState> all = const []}) {
+  final from = state.from;
+  final sameDay =
+      from != null && all.any((o) => !identical(o, state) && o.from != null && DateUtils.isSameDay(o.from, from));
+  final since = from == null
+      ? null
+      : (sameDay ? '${formatDate(from)} ${formatTime(from, seconds: false)}' : formatDate(from));
+  final date = since == null ? s.projectStateFromStart : s.projectStateSince(since);
   final names = {
     for (final n in [state.project, state.name])
       if (n != null && n.trim().isNotEmpty) n.trim(),
@@ -107,8 +114,8 @@ class _ProjectComparisonScreenState extends State<ProjectComparisonScreen> {
       button,
       () async => ProjectComparisonPdf(
         c,
-        before: projectStateLabel(states[c.older]),
-        after: projectStateLabel(states[c.newer]),
+        before: projectStateLabel(states[c.older], all: states),
+        after: projectStateLabel(states[c.newer], all: states),
         customer: record.customer,
         site: record.site,
         project: InstallationStore.instance.active.name,
@@ -216,7 +223,7 @@ class _ProjectComparisonScreenState extends State<ProjectComparisonScreen> {
         // One line in the field, the full name in the menu.
         selectedItemBuilder: (context) => [
           for (var i = states.length - 1; i >= 0; i--)
-            Text(projectStateLabel(states[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(projectStateLabel(states[i], all: states), maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
         items: [
           // Newest first, as on the list of states.
@@ -225,8 +232,8 @@ class _ProjectComparisonScreenState extends State<ProjectComparisonScreen> {
               value: i,
               child: Text(
                 i == states.length - 1
-                    ? '${projectStateLabel(states[i])}$metaSeparator${s.projectStateCurrent}'
-                    : projectStateLabel(states[i]),
+                    ? '${projectStateLabel(states[i], all: states)}$metaSeparator${s.projectStateCurrent}'
+                    : projectStateLabel(states[i], all: states),
               ),
             ),
         ],

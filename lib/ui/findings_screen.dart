@@ -132,7 +132,10 @@ class _FindingsScreenState extends State<FindingsScreen> {
             Kennung(s.findingsHints),
             const SizedBox(height: HzSpace.s8),
             if (split.open.isEmpty)
-              Text(split.acknowledged.isEmpty ? s.findingsNoHints : s.ackCount(split.acknowledged.length), style: muted)
+              Text(
+                split.acknowledged.isEmpty ? s.findingsNoHints : s.ackHintsCount(split.acknowledged.length),
+                style: muted,
+              )
             else
               for (final f in split.open)
                 Padding(

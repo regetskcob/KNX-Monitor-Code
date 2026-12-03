@@ -24,7 +24,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    ServerFeatures.instance.update(null);
+    ServerFeatures.instance.debugReset();
     CatalogStore.instance.catalog = GroupCatalog(
       const {},
       devices: const {0x1101: DeviceInfo(address: 0x1101, name: 'Aktor')},
@@ -136,6 +136,53 @@ void main() {
         'known': [0x1101, 0x1105],
       },
     });
+  });
+
+  test('nach dem Trennen und nach einem Neustart behält die Box die Prüfung', () async {
+    final rule = senders();
+    ServerFeatures.instance.update({
+      'features': ['sendersCheck'],
+    });
+    ServerFeatures.instance.update(null);
+    expect(ServerFeatures.instance.sendersCheck, isFalse);
+    expect(rule.serverCheck(), isNotNull, reason: 'sonst lädt die App die Regel ohne Prüfung hoch');
+    await pumpEventQueue();
+    ServerFeatures.instance.debugReset();
+    await ServerFeatures.instance.loadLast();
+    expect(rule.serverCheck(), isNotNull);
+    // Ein älterer Server meldet sich: ab dann prüft wieder die App.
+    ServerFeatures.instance.update({'features': <String>[]});
+    expect(rule.serverCheck(), isNull);
+  });
+
+  test('bekannte Sender und Meldungen gelten je Anlage', () async {
+    var installation = 'a';
+    rules.installationId = () => installation;
+    addTearDown(() async {
+      rules.installationId = () => 'default';
+      await rules.followInstallation();
+    });
+    await rules.load();
+    await rules.add(senders());
+    await rules.markKnown([0x1201]);
+    final hits = <WatchHit>[];
+    final sub = rules.hits.listen(hits.add);
+    addTearDown(sub.cancel);
+    rules.check(from(0x1301), TelegramLog());
+    await pumpEventQueue();
+    expect(hits, hasLength(1));
+
+    installation = 'b';
+    await rules.followInstallation();
+    expect(rules.senderRule!.known, isEmpty);
+    expect(rules.isNewSender(0x1201), isTrue);
+    rules.check(from(0x1301), TelegramLog());
+    await pumpEventQueue();
+    expect(hits, hasLength(2), reason: 'in Anlage A gemeldet, in B wieder neu');
+
+    installation = 'a';
+    await rules.followInstallation();
+    expect(rules.senderRule!.known, {0x1105, 0x1201});
   });
 
   test('ausgeschaltet: kein Treffer', () {

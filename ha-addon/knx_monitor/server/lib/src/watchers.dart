@@ -183,11 +183,12 @@ class WatchHit {
 }
 
 /// Checkable rule in the watcher format (`id`, `address`, `label`, `check`),
-/// e.g. for the fault hunt. `null` if it cannot be checked.
+/// e.g. for the fault hunt. `null` if it cannot be checked, and for new-sender rules: they fire
+/// per sender in [WatchRuleSet.check], never on a matching telegram.
 ({String label, bool Function(Map<String, Object?> t) matches, double? Function(Map<String, Object?> t) number})?
 parseServerRule(Map<String, Object?> j) => switch (_Rule.parse({...j, 'enabled': true})) {
-  final r? => (label: r.label, matches: r.matches, number: r.number),
-  null => null,
+  final r? when r.known == null => (label: r.label, matches: r.matches, number: r.number),
+  _ => null,
 };
 
 class _Rule {
