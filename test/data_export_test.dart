@@ -1,9 +1,15 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
 import 'package:knx_monitor/model/data_export.dart';
+import 'package:knx_monitor/platform/addon.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/data_export_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 class _FakeClient extends DataExportClient {
   _FakeClient(this.settings, {this.generated, this.mqtt, this.health});
@@ -35,12 +41,49 @@ class _FakeClient extends DataExportClient {
         : {...?mqtt, ...changes, 'source': 'app', 'connected': true, 'seq': 0};
     return DataExportState({'settings': settings, 'mqttTelegrams': mqttNow});
   }
+
+  final templates = <String>[];
+
+  /// Answer of the server for a template kind; by default the matching template.
+  Future<Map<String, Object?>> Function(String kind) template = (kind) async => {
+    'title': 'Busclear',
+    'uid': 'knx-monitor-$kind',
+  };
+
+  @override
+  Future<Map<String, Object?>> grafana(String kind) {
+    templates.add(kind);
+    return template(kind);
+  }
+}
+
+/// Save dialog that keeps the file names and contents instead of asking.
+class _FakePicker extends FilePickerPlatform {
+  final names = <String>[];
+  final contents = <Map<String, Object?>>[];
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    void Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    names.add(fileName);
+    contents.add(jsonDecode(utf8.decode(bytes)) as Map<String, Object?>);
+    return null;
+  }
 }
 
 void main() {
   Widget app(Widget child) => MaterialApp(
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('de'),
     home: child,
@@ -114,6 +157,73 @@ void main() {
     }
   });
 
+  _FakePicker fakePicker() {
+    final picker = _FakePicker();
+    final before = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = picker;
+    addTearDown(() => FilePickerPlatform.instance = before);
+    return picker;
+  }
+
+  testWidgets('Grafana: je eine Vorlage für Prometheus, InfluxDB 2 (Flux) und InfluxDB 1 (InfluxQL)', (tester) async {
+    tall(tester);
+    final picker = fakePicker();
+    final client = _FakeClient(const {});
+    await tester.pumpWidget(app(DataExportScreen(client: client)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Dashboards › Importieren'), findsOneWidget);
+    for (final (title, meta) in [
+      ('Prometheus', 'Abruf über /metrics'),
+      ('InfluxDB 2 (Flux)', 'InfluxDB 2, oder 1.8 mit eingeschaltetem Flux'),
+      ('InfluxDB 1 (InfluxQL)', 'InfluxDB 1, oder 2 mit Datenbank-Zuordnung (DBRP)'),
+    ]) {
+      expect(find.text(meta), findsOneWidget);
+      await tester.tap(find.widgetWithText(ListTile, title));
+      await tester.pumpAndSettle();
+    }
+    expect(client.templates, ['prometheus', 'influxdb', 'influxql']);
+    expect(picker.names, [for (final k in client.templates) 'knx-monitor-grafana-$k.json']);
+    // The file holds exactly what the server sent for that kind.
+    expect(picker.contents.map((c) => c['uid']), [for (final k in client.templates) 'knx-monitor-$k']);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Grafana: älterer Server ohne InfluxQL schickt Prometheus, nichts wird gespeichert', (tester) async {
+    tall(tester);
+    final picker = fakePicker();
+    // Servers up to 1.13 fall back to the Prometheus template for an unknown kind.
+    final client = _FakeClient(const {})..template = (kind) async => {'uid': 'knx-monitor-prometheus'};
+    await tester.pumpWidget(app(DataExportScreen(client: client)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'InfluxDB 1 (InfluxQL)'));
+    await tester.pumpAndSettle();
+    expect(client.templates, ['influxql']);
+    expect(picker.names, isEmpty);
+    expect(
+      find.widgetWithText(
+        SnackBar,
+        'Diese Vorlage kennt der Server noch nicht. Bitte Add-on, Docker-Server oder Box aktualisieren.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Grafana: Fehler beim Laden als Meldung unten, nichts gespeichert, Einleitung unverändert', (
+    tester,
+  ) async {
+    tall(tester);
+    final picker = fakePicker();
+    final client = _FakeClient(const {})..template = (kind) async => throw const AddonException('nicht erreichbar');
+    await tester.pumpWidget(app(DataExportScreen(client: client)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Prometheus'));
+    await tester.pumpAndSettle();
+    expect(picker.names, isEmpty);
+    expect(find.widgetWithText(SnackBar, 'Vorlage nicht geladen: nicht erreichbar'), findsOneWidget);
+    expect(find.text('Vorlage nicht geladen: nicht erreichbar'), findsOneWidget, reason: 'nicht zusätzlich oben');
+  });
+
   testWidgets('leeres Token wird nicht mitgeschickt, gespeichertes nicht angezeigt', (tester) async {
     tall(tester);
     final client = _FakeClient(const {
@@ -149,7 +259,7 @@ void main() {
     tall(tester);
     await tester.pumpWidget(app(DataExportScreen(client: _FakeClient(const {}))));
     await tester.pumpAndSettle();
-    expect(find.text('MQTT: jedes Telegramm (Vorschau)'), findsNothing);
+    expect(find.text('MQTT: jedes Telegramm'), findsNothing);
 
     await tester.pumpWidget(
       app(
@@ -264,13 +374,19 @@ void main() {
     testWidgets('1400 pt: drei Kartenspalten, jede beginnt oben', (tester) async {
       await pump(tester, const Size(1400, 900), mqtt: mqtt);
       expect(left(tester, 'Zähler und Werte'), lessThan(100));
-      expect(left(tester, 'MQTT: jedes Telegramm (Vorschau)'), inInclusiveRange(400, 700));
-      expect(left(tester, 'Grafana-Vorlage'), greaterThan(900));
-      for (final head in ['MQTT: jedes Telegramm (Vorschau)', 'Grafana-Vorlage', 'Home Assistant']) {
-        expect(top(tester, head), lessThan(450), reason: head);
+      expect(left(tester, 'MQTT: jedes Telegramm'), inInclusiveRange(400, 700));
+      expect(left(tester, 'Grafana-Vorlagen'), greaterThan(900));
+      // Every column starts at the top; Home Assistant follows the three templates in the
+      // third and still fits the window.
+      for (final (head, below) in [
+        ('MQTT: jedes Telegramm', 450),
+        ('Grafana-Vorlagen', 450),
+        ('Home Assistant', 600),
+      ]) {
+        expect(top(tester, head), lessThan(below), reason: head);
       }
-      expect(top(tester, 'Grafana-Vorlage'), top(tester, 'Zähler und Werte'));
-      expect(top(tester, 'MQTT: jedes Telegramm (Vorschau)'), top(tester, 'Zähler und Werte'));
+      expect(top(tester, 'Grafana-Vorlagen'), top(tester, 'Zähler und Werte'));
+      expect(top(tester, 'MQTT: jedes Telegramm'), top(tester, 'Zähler und Werte'));
       // The fields keep their order: port, then InfluxDB, then the MQTT filter.
       expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, '9464');
       expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text, 'http://192.168.1.10:8086');
@@ -279,28 +395,22 @@ void main() {
 
     testWidgets('1000 pt: zwei Spalten, MQTT rechts oben, Grafana unter den Zählern', (tester) async {
       await pump(tester, const Size(1000, 3000), mqtt: mqtt);
-      expect(left(tester, 'MQTT: jedes Telegramm (Vorschau)'), greaterThan(500));
-      expect(top(tester, 'MQTT: jedes Telegramm (Vorschau)'), top(tester, 'Zähler und Werte'));
-      expect(left(tester, 'Grafana-Vorlage'), lessThan(100));
-      expect(top(tester, 'Grafana-Vorlage'), greaterThan(top(tester, 'Speichern')));
+      expect(left(tester, 'MQTT: jedes Telegramm'), greaterThan(500));
+      expect(top(tester, 'MQTT: jedes Telegramm'), top(tester, 'Zähler und Werte'));
+      expect(left(tester, 'Grafana-Vorlagen'), lessThan(100));
+      expect(top(tester, 'Grafana-Vorlagen'), greaterThan(top(tester, 'Speichern')));
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('ohne MQTT: Grafana füllt die rechte Spalte', (tester) async {
       await pump(tester, const Size(1400, 900));
-      expect(left(tester, 'Grafana-Vorlage'), greaterThan(700));
-      expect(top(tester, 'Grafana-Vorlage'), top(tester, 'Zähler und Werte'));
+      expect(left(tester, 'Grafana-Vorlagen'), greaterThan(700));
+      expect(top(tester, 'Grafana-Vorlagen'), top(tester, 'Zähler und Werte'));
     });
 
     testWidgets('Telefon: eine Spalte in der gewohnten Reihenfolge', (tester) async {
       await pump(tester, const Size(375, 5000), mqtt: mqtt);
-      final order = [
-        'Zähler und Werte',
-        'Speichern',
-        'Grafana-Vorlage',
-        'MQTT: jedes Telegramm (Vorschau)',
-        'Home Assistant',
-      ];
+      final order = ['Zähler und Werte', 'Speichern', 'Grafana-Vorlagen', 'MQTT: jedes Telegramm', 'Home Assistant'];
       for (final text in order) {
         expect(left(tester, text), lessThan(100), reason: text);
       }
@@ -409,7 +519,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: const Locale('de'),
           builder: (context, child) => MediaQuery(

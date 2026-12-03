@@ -17,7 +17,10 @@ import 'l10n/locale_controller.dart';
 import 'knx/demo_tunnel.dart';
 import 'model/box_keyring_consent.dart';
 import 'model/box_share.dart';
+import 'model/home_plan/home_plan_store.dart';
 import 'model/installation.dart';
+import 'model/learned_share.dart';
+import 'model/project_comparison.dart' as comparison;
 import 'model/project_states.dart';
 import 'model/teach_in.dart';
 import 'platform/addon.dart';
@@ -42,7 +45,7 @@ enum ImportPhase {
   saving,
 }
 
-/// A handover package or a fault report was picked in the project import.
+/// A handover package, a fault report or a home plan package was picked in the project import.
 class PackageFileChosen implements Exception {
   const PackageFileChosen(this.bytes);
   final Uint8List bytes;
@@ -112,6 +115,11 @@ class CatalogStore extends ChangeNotifier {
 
   /// What state [index] of [projectStates] changed against the one before.
   ProjectChanges projectChanges(int index) => _states.changesOf(index, _project);
+
+  /// Group addresses and devices that differ between states [a] and [b] of [projectStates], in
+  /// either order (the earlier one is the older side).
+  comparison.ProjectComparison compareProjectStates(int a, int b) =>
+      comparison.compareProjectStates(_states, _project, a, b);
 
   /// Earliest and latest start of state [index]; `null` for the oldest (from the beginning).
   ({DateTime? after, DateTime? before})? projectStateDateRange(int index) => _states.dateRange(index);
@@ -436,26 +444,29 @@ class CatalogStore extends ChangeNotifier {
 
   /// Adopts learned addresses and devices (replaces equal addresses).
   Future<void> learn(Iterable<GroupInfo> groups, {Iterable<DeviceInfo> devices = const []}) async {
+    final g = groups.toList();
+    final d = devices.toList();
     _learned = GroupCatalog(
-      {..._learned.groups, for (final g in groups) g.address: g},
-      devices: {..._learned.devices, for (final d in devices) d.address: d},
+      {..._learned.groups, for (final x in g) x.address: x},
+      devices: {..._learned.devices, for (final x in d) x.address: x},
     );
-    await _saveLearned();
+    await _saveLearned(LearnedChanges(groups: {for (final x in g) x.address}, devices: {for (final x in d) x.address}));
   }
 
   /// Forgets a learned group address.
   Future<void> forget(int address) async {
     _learned = GroupCatalog({..._learned.groups}..remove(address), devices: _learned.devices);
-    await _saveLearned();
+    await _saveLearned(LearnedChanges(groups: {address}));
   }
 
   /// Forgets everything learned (the project stays).
   Future<void> clearLearned() async {
+    final changed = LearnedChanges(groups: {..._learned.groups.keys}, devices: {..._learned.devices.keys});
     _learned = GroupCatalog.empty;
-    await _saveLearned();
+    await _saveLearned(changed);
   }
 
-  Future<void> _saveLearned() async {
+  Future<void> _saveLearned(LearnedChanges changed) async {
     _merge();
     notifyListeners();
     // Demo: persist nothing.
@@ -463,9 +474,69 @@ class CatalogStore extends ChangeNotifier {
     final text = jsonEncode(_learned.toJson());
     // Lives in the installation's storage: natively on the device, in the add-on (browser) in the
     // data folder of the user's own Home Assistant – never in a cloud. Via a Busclear Box it goes there
-    // too, so its alarms use the learned names like the app.
+    // too, merged with what other devices learned ([LearnedShare]), so its notifications, watchers,
+    // export and Home Assistant use the learned names like the app.
     await _storage.write(_learnedPath, text);
-    _shareWithBox(_learnedPath, text);
+    final installation = InstallationStore.instance.active.id;
+    await LearnedShare.markChanged(installation, groups: changed.groups, devices: changed.devices);
+    _shareLearnedWithBox();
+  }
+
+  /// The share of learned names in progress: one after the other, so a quick second name does not
+  /// overtake the first.
+  Future<void> _learnedSharing = Future.value();
+
+  /// Like [_shareWithBox], but merged with the names on the box ([LearnedShare]).
+  void _shareLearnedWithBox() {
+    final installations = InstallationStore.instance;
+    if (Addon.box == null || (installations.boxActive != null && installations.boxActive != installations.active.id)) {
+      return;
+    }
+    final box = Addon.box!;
+    // If it fails, [syncWithBox] catches up as soon as the box is back.
+    unawaited(() async {
+      try {
+        if (!await BoxProjectConsent.allowed(box)) return;
+        await _queueLearnedSync();
+      } on Object catch (e) {
+        debugPrint('Box: $e');
+      }
+    }());
+  }
+
+  /// Runs [_syncLearned] after the share in progress; a failure does not stop later ones.
+  Future<BoxShareOutcome> _queueLearnedSync() {
+    final run = _learnedSharing.then((_) => _syncLearned());
+    _learnedSharing = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  /// Shares the learned names with the box and takes over what other devices learned there.
+  /// Throws if the box does not respond.
+  Future<BoxShareOutcome> _syncLearned() async {
+    final installation = InstallationStore.instance.active.id;
+    final before = _learned;
+    final result = await LearnedShare.sync(
+      installation,
+      local: before,
+      readBox: () => Addon.getFile(_learnedPath),
+      writeBox: (bytes) => Addon.putFile(_learnedPath, bytes),
+    );
+    // Switched to another installation: its names are not these.
+    if (InstallationStore.instance.active.id != installation) return result.outcome;
+    // Changed here meanwhile: take over the box's names anyway (the box already has them and
+    // remembers this share), with what changed here since on top; the queued share sends that.
+    final now = _learned;
+    final merged = identical(before, now)
+        ? result.learned
+        : mergeLearnedWithBox(now, result.learned, learnedChangesBetween(before, now));
+    final text = jsonEncode(merged.toJson());
+    if (text == jsonEncode(now.toJson())) return result.outcome;
+    _learned = merged;
+    _merge();
+    notifyListeners();
+    await _storage.write(_learnedPath, text);
+    return result.outcome;
   }
 
   /// Opens the file picker and imports a .knxproj, an XKNX Editor project (.xknx) or ETS CSV. Returns `false` when cancelled;
@@ -540,7 +611,7 @@ class CatalogStore extends ChangeNotifier {
       if (parsed == null) return false;
     } else if (RegExp(r'\.(csv|txt)$', caseSensitive: false).hasMatch(name)) {
       parsed = GroupCatalog.parseCsv(GroupCatalog.decodeBytes(bytes));
-    } else if (packageKindOf(bytes) != null) {
+    } else if (packageKindOf(bytes) != null || HomePlanStore.isPlanPackage(bytes)) {
       // A package from the electrician instead of a project: does not belong here, but the customer
       // should not have to search.
       throw PackageFileChosen(bytes);
@@ -676,13 +747,15 @@ class CatalogStore extends ChangeNotifier {
   Future<void> shareWithBox() async {
     final box = Addon.box;
     if (box == null || !await BoxProjectConsent.allowed(box)) return;
-    for (final path in [_path, _overridesPath, _namesPath, _learnedPath]) {
+    for (final path in [_path, _overridesPath, _namesPath]) {
       final text = await _storage.read(path);
       if (text != null && Addon.box != null) {
         await Addon.putFile(path, utf8.encode(text));
         await BoxShare.remember(InstallationStore.instance.active.id, path, text);
       }
     }
+    // Learned names are merged with those other devices put there, never replaced.
+    if (Addon.box != null && await _storage.read(_learnedPath) != null) await _queueLearnedSync();
   }
 
   /// Syncs the project, user-chosen types, corrected names and learned addresses ([BoxShare]); `true` if the box has a
@@ -691,7 +764,7 @@ class CatalogStore extends ChangeNotifier {
     final box = Addon.box;
     if (box == null || !await BoxProjectConsent.allowed(box)) return false;
     var differs = false;
-    for (final path in [_path, _overridesPath, _namesPath, _learnedPath]) {
+    for (final path in [_path, _overridesPath, _namesPath]) {
       final outcome = await BoxShare.sync(
         InstallationStore.instance.active.id,
         path,
@@ -701,7 +774,9 @@ class CatalogStore extends ChangeNotifier {
       );
       differs = differs || outcome == BoxShareOutcome.boxDiffers;
     }
-    return differs;
+    // Learned names: merged both ways, including what other devices taught in meanwhile.
+    final learned = await _queueLearnedSync();
+    return differs || learned == BoxShareOutcome.boxDiffers;
   }
 
   Future<void> clear() async {

@@ -86,8 +86,11 @@ class CauseChain {
 
   factory CauseChain.of(Telegram focus, List<Telegram> log, GroupCatalog catalog) {
     final index = ObjectIndex.forCatalog(catalog);
-    final object = index.objectOf(focus.destination);
     final info = catalog[focus.destination];
+    // A scene named after its room ("EG WZ Szene") lands in the room's object
+    // with temperature and valve; those are no answers to it. Who reacts to a
+    // scene is said by who listens to it.
+    final object = isScene(info) ? null : index.objectOf(focus.destination);
 
     // Devices that listen to an address (association without sending).
     Set<int> listeners(int ga) => {
@@ -136,7 +139,9 @@ class CauseChain {
           t.source != focus.source &&
           (focusListeners.contains(t.source) ||
               (object != null && index.objectOf(t.destination) == object && t.destination != focus.destination));
-      final role = !related || focusIsFeedback
+      // After a status nothing answers, except a device that listens to it in
+      // the project (logic after a presence detector or a window contact).
+      final role = !related || (focusIsFeedback && !focusListeners.contains(t.source))
           ? ChainRole.coincident
           : (isFeedbackGa(t.destination) || t.type == TelegramType.response)
           ? ChainRole.feedback
@@ -166,15 +171,24 @@ class CauseChain {
   /// Main groups of measured values: counter, floating point, energy, power.
   static const _measurementDpts = {7, 8, 9, 12, 13, 14};
 
+  /// Whether [dpt] carries a measured value, sent cyclically or on change
+  /// rather than switched by someone.
+  static bool isMeasurement(Dpt? dpt) => _measurementDpts.contains(dpt?.main);
+
   static final _sceneWords = RegExp(r'szene|scene', caseSensitive: false);
   static final _centralWords = RegExp(
     r'zentral|central|\balle?s?\b|\ball\b|global|haus aus|panik|panic',
     caseSensitive: false,
   );
 
-  static ChainKind _kindOf(GroupInfo? info, int listeners, {required bool feedback}) {
+  /// Whether an address carries scenes: DPT 17/18, or a name that says so.
+  static bool isScene(GroupInfo? info) {
     final d = info?.dpt;
-    if (d != null && (d.main == 17 || d.main == 18) || _sceneWords.hasMatch(info?.name ?? '')) return ChainKind.scene;
+    return d != null && (d.main == 17 || d.main == 18) || _sceneWords.hasMatch(info?.name ?? '');
+  }
+
+  static ChainKind _kindOf(GroupInfo? info, int listeners, {required bool feedback}) {
+    if (isScene(info)) return ChainKind.scene;
     if (_centralWords.hasMatch(info?.name ?? '') || listeners >= 4) return ChainKind.central;
     return feedback ? ChainKind.feedback : ChainKind.command;
   }
@@ -205,6 +219,23 @@ class CauseChain {
     ];
     return '${parts.join(', ')}.';
   }
+}
+
+/// The part of [log] (sorted by time) that [CauseChain.of] looks at for the
+/// telegram at [index]: from [CauseChain.causeWindow] before to
+/// [CauseChain.window] after. Searching long logs event by event stays linear
+/// in the size of the window instead of the whole log.
+List<Telegram> chainWindow(List<Telegram> log, int index) {
+  final at = log[index].time;
+  var from = index;
+  while (from > 0 && at.difference(log[from - 1].time) <= CauseChain.causeWindow) {
+    from--;
+  }
+  var to = index + 1;
+  while (to < log.length && log[to].time.difference(at) <= CauseChain.window) {
+    to++;
+  }
+  return log.sublist(from, to);
 }
 
 /// "180 ms" or "1.2 s".
@@ -248,6 +279,7 @@ class ReactionStats {
     final open = <ObjectGroup, List<Telegram>>{};
     final samples = <ObjectGroup, List<Duration>>{};
     final missing = <ObjectGroup, int>{};
+    final scenes = <int, bool>{};
 
     void expire(DateTime now) {
       for (final MapEntry(key: o, value: pending) in open.entries) {
@@ -263,6 +295,9 @@ class ReactionStats {
       if (t.type == TelegramType.read) continue;
       final o = index.objectOf(t.destination);
       if (o == null || o.feedbacks.isEmpty || o.commands.isEmpty) continue;
+      // A scene has no status of its own: grouped with the room by its name
+      // ("EG WZ Szene"), it would wait for the room's feedback in vain.
+      if (scenes[t.destination] ??= CauseChain.isScene(catalog[t.destination])) continue;
       final member = o.members.firstWhere((m) => m.address == t.destination);
       if (!member.feedback && t.type == TelegramType.write) {
         (open[o] ??= []).add(t);
@@ -281,10 +316,27 @@ class ReactionStats {
     return [
       for (final o in {...samples.keys, ...missing.keys})
         ReactionStats(o, (samples[o] ?? <Duration>[])..sort(), missing[o] ?? 0),
-    ]..sort((a, b) {
-      if (a.measured != b.measured) return a.measured ? 1 : -1;
-      if (!a.measured) return b.missing.compareTo(a.missing);
-      return b.median!.compareTo(a.median!);
-    });
+    ]..sort(_byUrgency);
+  }
+
+  /// Combines the results of several parts of a period (one per day of the
+  /// long-term history) into one ranking, as if measured in one go.
+  static List<ReactionStats> merge(Iterable<List<ReactionStats>> parts) {
+    final samples = <ObjectGroup, List<Duration>>{};
+    final missing = <ObjectGroup, int>{};
+    for (final part in parts) {
+      for (final r in part) {
+        (samples[r.object] ??= []).addAll(r.samples);
+        missing[r.object] = (missing[r.object] ?? 0) + r.missing;
+      }
+    }
+    return [for (final o in samples.keys) ReactionStats(o, samples[o]!..sort(), missing[o]!)]..sort(_byUrgency);
+  }
+
+  /// Channels that never answered first (most misses on top), then the slowest.
+  static int _byUrgency(ReactionStats a, ReactionStats b) {
+    if (a.measured != b.measured) return a.measured ? 1 : -1;
+    if (!a.measured) return b.missing.compareTo(a.missing);
+    return b.median!.compareTo(a.median!);
   }
 }

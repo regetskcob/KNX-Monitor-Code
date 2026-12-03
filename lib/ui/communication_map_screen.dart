@@ -1,6 +1,6 @@
 import 'device_graph.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';

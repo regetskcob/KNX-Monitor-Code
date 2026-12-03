@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';
@@ -6,15 +8,18 @@ import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
 import '../model/cause_chain.dart';
 import '../model/expert_mode.dart';
+import '../model/history_window.dart';
 import '../model/plain_text.dart';
 import '../model/plan.dart';
 import '../model/telegram_log.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import 'cause_tools.dart';
 import 'plan_screen.dart';
+import 'scene_inspector_screen.dart';
+import 'who_switched_screen.dart';
 import 'figure_box.dart';
-import 'telegram_row.dart' show formatDate, formatTime;
 
 /// Cause chain of a telegram in the inspector: one sentence, below it the
 /// telegrams before and after with their time offset. When locked (Plus), only
@@ -79,6 +84,42 @@ class CauseChainView extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Ways from the cause chain of one telegram to the tools that look at the
+/// whole address: every write with its trigger, and for a scene address the
+/// scene inspector.
+class CauseToolLinks extends StatelessWidget {
+  const CauseToolLinks({super.key, required this.address, required this.log});
+
+  final int address;
+  final TelegramLog log;
+
+  @override
+  Widget build(BuildContext context) {
+    final scene = CauseChain.isScene(CatalogStore.instance.catalog[address]);
+    void open(Widget page) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)));
+    return Padding(
+      padding: const EdgeInsets.only(top: HzSpace.s8),
+      child: Wrap(
+        spacing: HzSpace.s8,
+        runSpacing: HzSpace.s4,
+        children: [
+          TextButton.icon(
+            onPressed: () => open(WhoSwitchedScreen(log: log, address: address)),
+            icon: const Icon(AppIcons.whoSwitched, size: HzIconSize.row),
+            label: Text(s.whoSwOpen),
+          ),
+          if (scene)
+            TextButton.icon(
+              onPressed: () => open(SceneInspectorScreen(log: log, address: address)),
+              icon: const Icon(AppIcons.scene, size: HzIconSize.row),
+              label: Text(s.sceneInspOpen),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -152,8 +193,8 @@ class _RowContent extends StatelessWidget {
   final String? detail;
   final bool strong;
 
-  /// Arrival of the telegram itself on the right (with the date if it is not
-  /// today); the other rows have their offset instead.
+  /// Arrival of the telegram itself below its title (with the date if it is
+  /// not today); the other rows have their offset instead.
   final DateTime? time;
 
   @override
@@ -174,31 +215,56 @@ class _RowContent extends StatelessWidget {
             children: [
               Text(title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: strong ? FontWeight.w600 : null)),
               if (detail != null) Text(detail!, style: theme.textTheme.bodySmall?.copyWith(color: hz.textMuted)),
+              // Below the title instead of a third column: on the phone a
+              // column with the date would squeeze the sentence to a few words.
+              if (time case final t?)
+                Text(causeWhen(t, exact: true), style: data.copyWith(color: hz.textMuted, fontSize: 12)),
             ],
           ),
         ),
-        // Same quiet style as the offsets on the left.
-        if (time case final t?) ...[
-          const SizedBox(width: HzSpace.s12),
-          Text(
-            DateUtils.isSameDay(t, DateTime.now()) ? formatTime(t) : '${formatDate(t)} ${formatTime(t)}',
-            style: data.copyWith(color: hz.textMuted, fontSize: 12),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// Response times command → feedback per channel, slowest first.
-class ReactionTimesScreen extends StatelessWidget {
-  const ReactionTimesScreen({super.key, required this.log});
+/// Response times command → feedback per channel, slowest first, over the
+/// capture or a period of the long-term history.
+class ReactionTimesScreen extends StatefulWidget {
+  const ReactionTimesScreen({super.key, required this.log, this.history = const StoreHistoryReader()});
 
   final TelegramLog log;
+  final HistoryReader history;
+
+  @override
+  State<ReactionTimesScreen> createState() => _ReactionTimesScreenState();
+}
+
+class _ReactionTimesScreenState extends State<ReactionTimesScreen> with CauseRangeScan {
+  /// Ranking of the history period; `null` while none was read.
+  List<ReactionStats>? _historyStats;
+
+  Future<void> _scan() async {
+    if (!range.fromHistory) return;
+    final catalog = CatalogStore.instance.catalog;
+    final parts = await scanRange(
+      history: widget.history,
+      capture: widget.log.log,
+      perChunk: (chunk) => ReactionStats.of(chunk, catalog),
+    );
+    if (parts != null && mounted) setState(() => _historyStats = ReactionStats.merge(parts));
+  }
+
+  void _setRange(CauseRange r) {
+    setState(() {
+      range = r;
+      _historyStats = null;
+      if (!r.fromHistory) stopScan();
+    });
+    unawaited(_scan());
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(s.reactTitle),
@@ -207,12 +273,16 @@ class ReactionTimesScreen extends StatelessWidget {
       // The ranking runs in two or three columns up to [Widths.wide]; a single column (phone, large
       // text) and the hints of an empty page stay a reading column.
       body: ListenableBuilder(
-        listenable: log,
+        listenable: Listenable.merge([widget.log, Plan.instance]),
         builder: (context, _) {
-          final stats = ReactionStats.of(log.log, CatalogStore.instance.catalog);
+          if (!Plan.instance.allows(Feature.causeChain)) return const CauseLockedView();
+          final stats = range.fromHistory
+              ? _historyStats ?? const <ReactionStats>[]
+              : ReactionStats.of(widget.log.log, CatalogStore.instance.catalog);
           // Median over all measured commands, not over the channels.
           final all = [for (final r in stats) ...r.samples]..sort();
           final slowest = all.lastOrNull;
+          final busy = scanning || scanFailed;
           return LayoutBuilder(
             builder: (context, box) {
               final columns = RowColumns.columnsFor(
@@ -223,16 +293,33 @@ class ReactionTimesScreen extends StatelessWidget {
               return Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: stats.isEmpty || columns == 1 ? Widths.reading : Widths.wide),
+                  constraints: BoxConstraints(
+                    maxWidth: busy || stats.isEmpty || columns == 1 ? Widths.reading : Widths.wide,
+                  ),
                   child: ListView(
                     padding: Gap.page,
                     children: [
-                      if (stats.isEmpty)
-                        Text(
-                          CatalogStore.instance.catalog.isEmpty ? s.reactNoProject : s.reactEmpty,
-                          style: theme.textTheme.bodyMedium,
+                      CauseRangeChips(value: range, onChanged: _setRange),
+                      CauseScanStatus(
+                        scanning: scanning,
+                        done: scanDone,
+                        total: scanTotal,
+                        failed: scanFailed,
+                        noHistory: noHistory,
+                        onRetry: () => unawaited(_scan()),
+                      ),
+                      if (busy)
+                        const SizedBox.shrink()
+                      else if (stats.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: Gap.bottom),
+                          child: HorizontEmptyHint(
+                            icon: AppIcons.statistics,
+                            text: CatalogStore.instance.catalog.isEmpty ? s.reactNoProject : s.reactEmpty,
+                          ),
                         )
                       else ...[
+                        const SizedBox(height: Gap.section),
                         if (slowest != null)
                           FigureBox(
                             figures: [
@@ -299,7 +386,9 @@ class _StatsRow extends StatelessWidget {
                     Expanded(child: Text(name, style: theme.textTheme.bodyLarge)),
                   ],
                 ),
-                if (o.commands.firstOrNull case final command?)
+                // Not a scene named after the room ("EG WZ Szene"): it never counts here.
+                if (o.commands.where((c) => !CauseChain.isScene(CatalogStore.instance.catalog[c.address])).firstOrNull
+                    case final command?)
                   Text(
                     [
                       formatGroup(command.address),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../model/expert_mode.dart';
@@ -485,7 +485,10 @@ class _Hop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hz = context.hz;
-    final unusual = telegram.unusualHop;
+    // Acknowledged as intended (e.g. a tunnel that sends the time): no warning any more.
+    final unusual =
+        telegram.unusualHop &&
+        TelegramIssue.unusualHop.acknowledgementOn(telegram, AnnotationStore.instance.acknowledgements) == null;
     final text = Text(
       '${telegram.hopCount}',
       style: context.hzTheme.data.copyWith(color: unusual ? hz.warning : hz.textMuted),

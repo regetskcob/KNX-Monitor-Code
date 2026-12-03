@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizont/horizont.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -16,6 +16,7 @@ import 'package:knx_monitor/ui/diagnostics_screen.dart';
 import 'package:knx_monitor/ui/log_view.dart';
 import 'package:knx_monitor/ui/topology_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Tapping a line (device sheet, topology, line scan) filters the monitor by its senders
 /// (`von:1.1.*`) and opens the live list with it.
@@ -23,7 +24,7 @@ void main() {
   Widget app(Widget home) => MaterialApp(
     theme: AppTheme.light(),
     locale: const Locale('de'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: home,
   );

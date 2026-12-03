@@ -1,7 +1,7 @@
 # Compile the server (the web app is prebuilt in ./web, see tool/build_ha_addon.sh).
 # Fixed Dart version (like the app's Flutter), pinned by digest: a moved tag
 # changes nothing. Dependabot bumps both monthly.
-FROM dart:3.13.7@sha256:854f3c50b1cbd4a5a54c9fa67d4f5b6702ac49b4a26d21a80e7712a72528b215 AS build
+FROM dart:3.14.0@sha256:c78970229c8944bd6076caf4e5977ef569ba66750d301a2149f63b41a6725cec AS build
 # Time zones: Supervisor sets TZ, the history's day change should be local.
 RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*
 # KNX packages (knx, knx_io) come from pub.dev, pinned by pubspec.lock.

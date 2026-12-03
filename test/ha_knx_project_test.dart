@@ -174,6 +174,8 @@ void main() {
     expect(aktor.name, 'Schaltaktor 4-fach');
     expect(aktor.location, 'EG › Küche');
     expect(aktor.serial, '008379A205C6');
+    expect(aktor.manufacturerId, 'M-0083');
+    expect(aktor.orderNumber, 'AKS-0416');
     expect(aktor.pendingDownload, [DownloadPart.groups]);
     expect(c.devices[parseIndividual('1.1.50')]!.neverProgrammed, isTrue);
     expect(c.manufacturers[0x83], 'MDT technologies');

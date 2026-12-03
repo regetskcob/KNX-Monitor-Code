@@ -1,5 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'app_catalog.dart';
 
 /// Alarm checking in the add-on – the same rules as in the app
 /// (`lib/model/alarms.dart`), so notifications arrive even without an open
@@ -64,9 +65,9 @@ class AlarmWatch {
   Future<void>? _reloading;
 
   Future<void> _readCatalogFiles() async {
-    final file = File('${data.path}/catalog.json');
-    final learnedFile = File('${data.path}/learned.json');
-    final namesFile = File('${data.path}/name_overrides.json');
+    final file = File('${data.path}/$appCatalogFile');
+    final learnedFile = File('${data.path}/$appLearnedFile');
+    final namesFile = File('${data.path}/$appNameOverridesFile');
     try {
       final modified = await _modified(file);
       final learnedModified = await _modified(learnedFile);
@@ -78,33 +79,14 @@ class AlarmWatch {
       _catalogTime = modified;
       _learnedTime = learnedModified;
       _namesTime = namesModified;
-      final project = await _readCatalog(file);
-      final learned = await _readCatalog(learnedFile);
+      final project = await readCatalogFile(file);
+      final learned = await readCatalogFile(learnedFile);
       // Unreadable (perhaps still being written): use what is there, read again next time.
       if ((modified != null && project == null) || (learnedModified != null && learned == null)) _loaded = false;
-      final names = await _readNames(namesFile);
-      _style = project?['style'] as String? ?? learned?['style'] as String? ?? 'threeLevel';
-      final groups = <int, _Group>{..._groupsOf(learned)};
-      for (final MapEntry(key: a, value: g) in _groupsOf(project).entries) {
-        final fallback = groups[a];
-        // Like the app: a learned name also fills in for an address the project left without one.
-        final unnamed = fallback != null && _isDefaultName(g.name, a);
-        groups[a] = fallback != null && (unnamed || (g.main == null && fallback.main != null))
-            ? _Group(
-                name: unnamed ? fallback.name : g.name,
-                path: g.path,
-                main: g.main ?? fallback.main,
-                sub: g.main == null ? fallback.sub : g.sub,
-              )
-            : g;
-      }
-      _groups = {
-        for (final MapEntry(key: a, value: g) in groups.entries)
-          a: switch (names[a]) {
-            final name? => _Group(name: name, path: g.path, main: g.main, sub: g.sub),
-            null => g,
-          },
-      };
+      // The same merge as everywhere else on the server, mirroring the app.
+      final merged = mergeAppCatalog(project, learned, await readNameOverrides(namesFile));
+      _style = merged['style'] as String? ?? 'threeLevel';
+      _groups = _groupsOf(merged);
     } on Object {
       _groups = const {};
       _loaded = false;
@@ -114,27 +96,7 @@ class AlarmWatch {
     }
   }
 
-  /// Name the ETS or the import assigns when none is maintained (the app's `isDefaultGroupName`):
-  /// empty, the address itself in the project's style or "Neue Gruppenadresse".
-  bool _isDefaultName(String name, int address) {
-    final n = name.trim().toLowerCase();
-    return n.isEmpty ||
-        n == _formatGroup(address) ||
-        const {'gruppenadresse', 'group address', 'neue gruppenadresse', 'new group address'}.contains(n);
-  }
-
   static Future<DateTime?> _modified(File file) async => await file.exists() ? await file.lastModified() : null;
-
-  /// A catalog file (`catalog.json` or `learned.json`, same format); missing or
-  /// unreadable gives `null`.
-  static Future<Map<String, Object?>?> _readCatalog(File file) async {
-    try {
-      if (!await file.exists()) return null;
-      return jsonDecode(await file.readAsString()) as Map<String, Object?>;
-    } on Object {
-      return null;
-    }
-  }
 
   static Map<int, _Group> _groupsOf(Map<String, Object?>? json) => {
     for (final g in (json?['groups'] as List? ?? const []).whereType<Map<String, Object?>>())
@@ -146,19 +108,6 @@ class AlarmWatch {
           sub: (g['d'] as List?)?[1] as int?,
         ),
   };
-
-  /// Corrected names by address; a missing or unreadable file corrects nothing.
-  static Future<Map<int, String>> _readNames(File file) async {
-    try {
-      if (!await file.exists()) return const {};
-      return {
-        for (final MapEntry(:key, :value) in (jsonDecode(await file.readAsString()) as Map<String, Object?>).entries)
-          if (int.tryParse(key) case final a? when value is String) a: value,
-      };
-    } on Object {
-      return const {};
-    }
-  }
 
   /// Reads the catalog if it has changed (also used by the box clock).
   Future<void> loadCatalog() => _reloadCatalog();

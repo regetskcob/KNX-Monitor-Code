@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/knx/busmon.dart';
 import 'package:knx_monitor/knx/knx_tunnel.dart';
@@ -9,6 +9,7 @@ import 'package:knx_monitor/knx/shared_tunnel.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/busmonitor_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Box with the KNX HAT in bus monitor mode: the server delivers the raw frames.
 class _HatTunnel extends SharedTunnel {
@@ -43,7 +44,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         home: BusMonitorScreen(monitor: tunnel),
@@ -75,7 +76,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         home: BusMonitorScreen(monitor: tunnel),

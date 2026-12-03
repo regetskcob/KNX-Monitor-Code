@@ -18,7 +18,7 @@
 <!doctype html>
 <html lang="{{ site.Language.LanguageCode }}" data-product="knx">
 {{ partial "head.html" (dict "page" . "title" $title "description" (index $d.description $beta)) }}
-<body class="hz tz">
+<body class="hz tz tz-home">
 {{- /* The sections as marks on the horizon, by their words. */}}
 {{- $marks := slice }}
 {{- range $i, $m := $d.marks }}{{ $marks = $marks | append (dict "id" $m.id "label" $m.label "short" $m.label "title" $m.label) }}{{ end }}
@@ -81,7 +81,6 @@
       <p>{{ $d.lead }}</p>
       <div class="hz-feld-actions">
         <a class="hz-button hz-button--primary" href="{{ site.Params.haUrl }}">{{ $d.primary }}{{ partial "horizont/symbol.html" "arrow_forward" }}</a>
-        <a class="hz-button hz-button--secondary" href="{{ site.Params.codeUrl }}">{{ partial "horizont/symbol.html" "data_object" }}{{ $d.source }}</a>
         {{- /* The quick start as PDF: three pages, also for people new to KNX. */}}
         <a class="hz-button hz-button--secondary" href="{{ $d.quickstart_file | relURL }}">{{ $d.quickstart }}{{ partial "horizont/symbol.html" "arrow_forward" }}</a>
       </div>
@@ -93,7 +92,6 @@
         <li><span class="tz-platform-name">{{ .name }}</span> <span class="hz-badge hz-badge--{{ index $look 0 }}">{{ partial "horizont/symbol.html" (index $look 1) }}{{ index $d.platforms.states $st }}</span></li>
         {{- end }}
       </ul>
-      <p class="tz-note t-caption">{{ $d.local }}</p>
     </div>
     <div class="tz-aside">
       {{- /* Top right, apart from the two actions: to the beta page
@@ -221,7 +219,7 @@
     </div>
   </section>
 </main>
-{{- $links := slice (dict "name" (i18n "imprint") "url" site.Params.legalUrl) (dict "name" (i18n "privacy") "url" site.Params.privacyUrl) (dict "name" (i18n "beta") "url" ("beta/" | relLangURL)) (dict "name" (i18n "feedback") "url" ("feedback/" | relLangURL)) (dict "name" (i18n "changelog") "url" ("changelog/" | relLangURL)) (dict "name" (i18n "github") "url" site.Params.githubUrl) (dict "name" (i18n "instagram") "url" site.Params.instagramUrl) }}
+{{- $links := slice (dict "name" $d.source "url" site.Params.codeUrl) (dict "name" (i18n "imprint") "url" site.Params.legalUrl) (dict "name" (i18n "privacy") "url" site.Params.privacyUrl) (dict "name" (i18n "beta") "url" ("beta/" | relLangURL)) (dict "name" (i18n "feedback") "url" ("feedback/" | relLangURL)) (dict "name" (i18n "changelog") "url" ("changelog/" | relLangURL)) (dict "name" (i18n "github") "url" site.Params.githubUrl) (dict "name" (i18n "instagram") "url" site.Params.instagramUrl) }}
 {{- with site.GetPage "/nutzungsbedingungen" }}{{ $links = $links | append (dict "name" (i18n "terms") "url" .RelPermalink) }}{{ end }}
 {{ partial "horizont/feld/foot.html" (dict "links" $links "sender" (i18n "footer_sender")) }}
 <p class="tz-mark t-caption">{{ i18n "footer_note" }}</p>

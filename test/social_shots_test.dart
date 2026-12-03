@@ -4,7 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -18,6 +18,7 @@ import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/actuator_view.dart';
 import 'package:knx_monitor/ui/device_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // Bilder für Instagram (store/social/): der Schaltaktor 1.1.10 des
 // Demo-Hauses, wie die App ihn zeichnet. Die Kanäle schalten nacheinander
@@ -98,7 +99,7 @@ void main() {
           theme: AppTheme.light(),
           locale: const Locale('de'),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(body: home(log)),
         ),
       ),

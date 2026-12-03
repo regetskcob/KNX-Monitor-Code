@@ -10,12 +10,12 @@
 # never from the working tree – Home Assistant offers whatever version
 # config.yaml names, so it must only ever see versions whose images exist.
 # Without --push the commit stays local in the checkout for review.
-# Checkout: $PUBLIC_REPO_DIR (default ~/dev/knx-monitor/KNX-Monitor), cloned if missing.
+# Checkout: $PUBLIC_REPO_DIR (default ~/dev/kalkar-it/knx-monitor/KNX-Monitor), cloned if missing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PUBLIC_REPO=regetskcob/KNX-Monitor
-DIR=${PUBLIC_REPO_DIR:-$HOME/dev/knx-monitor/KNX-Monitor}
+DIR=${PUBLIC_REPO_DIR:-$HOME/dev/kalkar-it/knx-monitor/KNX-Monitor}
 ADDON_FILES=(config.yaml DOCS.md CHANGELOG.md README.md icon.png logo.png translations)
 
 tag='' push=0

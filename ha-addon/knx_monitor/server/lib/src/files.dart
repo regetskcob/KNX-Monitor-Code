@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'app_catalog.dart';
 import 'atomic_file.dart';
 import 'dali.dart' show emergencyLogMaxBytes;
 import 'http.dart';
@@ -67,6 +68,7 @@ const knownAppFiles = {
   'annotations.json',
   'assets',
   'betrieb_standards.json',
+  'boards.json',
   'catalog.json',
   'channel_tests.json',
   'charts.json',
@@ -302,6 +304,21 @@ Future<void> serveFile(
           await writeAtomicNow(file, bytes: encoded);
           return HttpStatus.noContent;
         });
+        break;
+      }
+      if (request.method == 'POST' && (relative == appLearnedFile || relative == appNameOverridesFile)) {
+        // Appending would make the JSON invalid.
+        response.statusCode = HttpStatus.methodNotAllowed;
+        break;
+      }
+      // The names learned by teach-in and corrected in the app feed every name on the server
+      // (app_catalog.dart): a broken file is refused instead of leaving it without names.
+      if (invalidAppFile(relative, bytes) case final reason?) {
+        stderr.writeln('Datei-API: $relative abgewiesen ($reason)');
+        response
+          ..statusCode = HttpStatus.badRequest
+          ..headers.contentType = ContentType.text
+          ..write('Ungültige Datei: $reason');
         break;
       }
       if (request.method == 'PUT') {

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizont/horizont.dart';
 import 'package:knx_monitor/export/diagnostics_bundle.dart';
@@ -15,6 +15,7 @@ import 'package:knx_monitor/platform/storage_io.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/customers_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 Visit _visit(DateTime t, VisitKind k, {String id = ''}) =>
     Visit(id: id.isEmpty ? '${t.millisecondsSinceEpoch}' : id, time: t, kind: k);
@@ -218,7 +219,7 @@ void main() {
       theme: AppTheme.light(),
       locale: const Locale('de'),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       home: home,
     );
 

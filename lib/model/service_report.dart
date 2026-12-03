@@ -10,6 +10,7 @@ import '../knx/demo_tunnel.dart';
 import '../knx/group_catalog.dart';
 import '../l10n/locale_controller.dart';
 import 'acceptance.dart';
+import 'acknowledgement.dart';
 import 'annotation.dart';
 import 'dali_service.dart';
 import 'findings.dart';
@@ -465,11 +466,16 @@ typedef ServiceEvidence = ({List<ServiceLine> findings, List<ServiceLine> health
 /// the lighting findings of the health check, which only count per gateway and may be older.
 ServiceEvidence buildServiceEvidence(Recording? recording, HealthRun? run, [List<DaliIssue> dali = const []]) => (
   // Only what concerns the customer; app version and log are a matter for support.
+  // Findings acknowledged as intended in the package stay in the report, as information with the
+  // reason.
   findings: [
     if (recording != null)
       for (final f in findingsOf(recording))
         if (f.level != FindingLevel.info)
-          ServiceLine(f.level == FindingLevel.critical ? ServiceLevel.fix : ServiceLevel.watch, f.text),
+          if (packageAcknowledgements(recording).of(f.kind) case final a?)
+            ServiceLine(ServiceLevel.info, f.text, s.ackReportLine(a.reason))
+          else
+            ServiceLine(f.level == FindingLevel.critical ? ServiceLevel.fix : ServiceLevel.watch, f.text),
   ],
   health: [
     if (run != null)

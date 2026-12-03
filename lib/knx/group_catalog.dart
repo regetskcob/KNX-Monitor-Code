@@ -143,6 +143,8 @@ class DeviceInfo {
     required this.name,
     this.product,
     this.manufacturer,
+    this.manufacturerId,
+    this.orderNumber,
     this.location,
     this.description,
     this.serial,
@@ -179,6 +181,14 @@ class DeviceInfo {
   final String? product;
   final String? manufacturer;
 
+  /// KNX manufacturer id as the ETS writes it ("M-0083"); with [orderNumber] the key of the
+  /// manufacturer artwork (`DeviceArtCatalog`). `null` when the source does not tell (older
+  /// catalogs, ETS CSV, demo).
+  final String? manufacturerId;
+
+  /// Order number of the product as printed on the device ("AKD-0401.02"); `null` when unknown.
+  final String? orderNumber;
+
   /// Location from the building structure, e.g. „EG › Küche“.
   final String? location;
   final String? description;
@@ -191,6 +201,8 @@ class DeviceInfo {
     'n': name,
     'p': product,
     'm': manufacturer,
+    if (manufacturerId != null) 'mi': manufacturerId,
+    if (orderNumber != null) 'on': orderNumber,
     'l': location,
     'ds': description,
     if (serial != null) 'sn': serial,
@@ -205,6 +217,8 @@ class DeviceInfo {
     name: j['n']! as String,
     product: j['p'] as String?,
     manufacturer: j['m'] as String?,
+    manufacturerId: j['mi'] as String?,
+    orderNumber: j['on'] as String?,
     location: j['l'] as String?,
     description: j['ds'] as String?,
     serial: j['sn'] as String?,
@@ -219,6 +233,8 @@ class DeviceInfo {
     name: name,
     product: product,
     manufacturer: manufacturer,
+    manufacturerId: manufacturerId,
+    orderNumber: orderNumber,
     location: location,
     description: description,
     serial: serial,

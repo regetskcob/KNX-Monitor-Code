@@ -102,7 +102,7 @@ customer (`handoverCatalog`):
 | `style` | Optional: `twoLevel` or `free` when the project does not use three-level group addresses. |
 | `groups` | List of group addresses: `a` address (16-bit number), `n` name, `p` path of the group ranges, `d` datapoint type `[main, sub]` (optional), `ds` description (always `null` here), `l` links to devices (optional). |
 | `l` (in a group) | List of `d` device (individual address as a number), `o` object number, `t` object text, `s` `true` if the object sends, `f` flags as letters out of `CRWTU`, `r` reference of the object in the project. |
-| `devices` | List of devices: `a` individual address, `n` name, `p` product, `m` manufacturer, `l` location in the building, `ds` description (always `null` here), `tu` address of the device a tunnel belongs to, `np` never programmed, `pd` parts with a pending download, `rf` radio device. A serial number would be `sn`; a handover package never has it. |
+| `devices` | List of devices: `a` individual address, `n` name, `p` product, `m` manufacturer, `mi` KNX manufacturer id (`M-0083`, optional), `on` order number (optional; with `mi` it selects the manufacturer artwork of the device), `l` location in the building, `ds` description (always `null` here), `tu` address of the device a tunnel belongs to, `np` never programmed, `pd` parts with a pending download, `rf` radio device. A serial number would be `sn`; a handover package never has it. |
 | `manufacturers` | KNX manufacturer id (as text) to name. |
 | `xs` | Optional: individual addresses that send from outside the project. |
 

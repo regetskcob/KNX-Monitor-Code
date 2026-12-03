@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/demo_tunnel.dart';
@@ -13,6 +13,7 @@ import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/common.dart';
 import 'package:knx_monitor/ui/communication_map_screen.dart';
 import 'package:knx_monitor/ui/topology_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// What the tour (`integration_test/tour_test.dart`) taps on a Mac (1512 × 982) in the demo house:
 /// the topology shows the devices in its tree without a fold and opens one beside the lines, the
@@ -39,7 +40,7 @@ void main() {
   Widget app(Widget home) => MaterialApp(
     theme: AppTheme.light(),
     locale: const Locale('de'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: home,
   );

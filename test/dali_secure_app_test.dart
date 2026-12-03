@@ -2,7 +2,7 @@
 // result that arrived that way, as the add-on and the box do (issue #6).
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx/secure.dart';
 import 'package:knx_monitor/catalog_store.dart';

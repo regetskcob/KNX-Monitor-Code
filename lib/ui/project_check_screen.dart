@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';
@@ -6,8 +6,11 @@ import '../knx/demo_tunnel.dart';
 import '../knx/group_catalog.dart';
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
+import '../model/acknowledgement.dart';
+import '../model/annotation.dart';
 import '../model/coupler_filter.dart';
 import '../model/project_check.dart';
+import '../model/switch_cycles.dart';
 import '../model/telegram_log.dart';
 import '../model/xknx_editor_handover.dart';
 import '../platform/addon.dart';
@@ -15,11 +18,13 @@ import '../theme/app_icons.dart';
 import '../theme/tokens.dart';
 import '../theme/palette.dart';
 import '../model/filter.dart';
+import 'acknowledge.dart';
 import 'common.dart';
 import 'ets_tasks_export.dart';
 import 'xknx_editor_sheet.dart';
 import 'group_names.dart';
 import 'filter_observations.dart';
+import 'switch_cycles_screen.dart' show cycleChannelName, formatRate;
 
 /// Comparison of the bus traffic with the ETS project, plus checks on the
 /// project itself (flags, links). Tapping an entry closes the view and filters
@@ -53,9 +58,21 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
   @override
   void initState() {
     super.initState();
+    // Acknowledging or withdrawing a hint moves it between its check and the acknowledged group.
+    AnnotationStore.instance.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _ready = true);
     });
+  }
+
+  @override
+  void dispose() {
+    AnnotationStore.instance.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
   }
 
   ProjectCheck? _check;
@@ -87,9 +104,12 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
 
     // Finding row: address in monospace, name, small meta below; on the right
     // the count in bold and, if tappable, a chevron.
-    Widget row({required String title, required String subtitle, String? trailing, String? query}) {
+    final acks = AnnotationStore.instance.acknowledgements;
+    // Hints marked as OK, collected from all checks for the group at the end.
+    final acknowledged = <Widget>[];
+    Widget row({required String title, required String subtitle, String? trailing, String? query, _Ack? ack}) {
       final split = title.indexOf('  ');
-      return InkWell(
+      final content = InkWell(
         onTap: query == null ? null : () => filter(query),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: HzSpace.s48),
@@ -134,6 +154,21 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
           ),
         ),
       );
+      if (ack == null) return content;
+      return _AckableRow(
+        ack: ack,
+        subject: title.trim(),
+        child: Row(
+          children: [
+            Expanded(child: content),
+            HintAckButton(
+              subject: title.trim(),
+              onPressed: () =>
+                  acknowledgeHint(context, kind: ack.kind, group: ack.group, device: ack.device, subject: title.trim()),
+            ),
+          ],
+        ),
+      );
     }
 
     // Check with findings: section title with count, hint, the rows.
@@ -143,12 +178,28 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
     var findings = 0;
     Widget section(
       String title,
-      int count,
-      List<Widget> rows, {
+      int total,
+      List<Widget> all, {
       String? hint,
       bool warning = true,
       bool available = true,
     }) {
+      // Acknowledged rows leave the check (and its count) for the acknowledged group.
+      var count = total;
+      final rows = <Widget>[];
+      for (final r in all) {
+        final a = r is _AckableRow ? acks.of(r.ack.kind, group: r.ack.group, device: r.ack.device) : null;
+        if (r is _AckableRow && a != null) {
+          if (r.ack.first) {
+            acknowledged.add(
+              HintAckTile(ack: a, title: title, subject: r.subject, onWithdraw: () => withdrawAck(context, a)),
+            );
+          }
+          count--;
+        } else {
+          rows.add(r);
+        }
+      }
       final status = !available
           ? HorizontStatus.info
           : (count == 0 ? HorizontStatus.positive : (warning ? HorizontStatus.warning : HorizontStatus.info));
@@ -203,8 +254,12 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
       l.text ?? store.device(l.device)?.name ?? '',
       if (l.flags != null) formatFlags(l.flags!),
     ].where((t) => t.isNotEmpty).join(' ');
-    Widget groupRow(GroupInfo g, Iterable<GroupLink> links) =>
-        row(title: groupTitle(g), subtitle: links.map(object).join(metaSeparator), query: formatGroup(g.address));
+    Widget groupRow(GroupInfo g, Iterable<GroupLink> links, HintKind kind, {bool first = true}) => row(
+      title: groupTitle(g),
+      subtitle: links.map(object).join(metaSeparator),
+      query: formatGroup(g.address),
+      ack: _Ack(kind, group: g.address, first: first),
+    );
     // Checks on the project itself: independent of the observation period, only
     // with devices from the .knxproj.
     // Data types changed in the app: update them in ETS.
@@ -240,6 +295,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                   title: groupTitle(i.group),
                   subtitle: [if (i.noName) s.checkNoName, if (i.noDpt) s.checkDptNone].join(metaSeparator),
                   query: formatGroup(i.group.address),
+                  ack: _Ack(HintKind.incomplete, group: i.group.address),
                 ),
             ],
             hint: s.checkIncompleteHint,
@@ -351,14 +407,14 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
               section(
                 s.checkStatusNoTransmit,
                 lint.statusWithoutTransmit.length,
-                [for (final g in lint.statusWithoutTransmit) groupRow(g, g.links)],
+                [for (final g in lint.statusWithoutTransmit) groupRow(g, g.links, HintKind.statusWithoutTransmit)],
                 hint: s.checkStatusNoTransmitHint,
                 available: lint.hasFlags,
               ),
               section(
                 s.checkReadNoReadFlag,
                 lint.readWithoutReadFlag.length,
-                [for (final g in lint.readWithoutReadFlag) groupRow(g, g.links)],
+                [for (final g in lint.readWithoutReadFlag) groupRow(g, g.links, HintKind.readWithoutReadFlag)],
                 hint: s.checkReadNoReadFlagHint,
                 available: lint.hasFlags,
               ),
@@ -366,7 +422,14 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                 s.checkObjectsNoComm,
                 lint.objectsWithoutCommunication.length,
                 [
-                  for (final (g, l) in lint.objectsWithoutCommunication) groupRow(g, [l]),
+                  for (final (i, (g, l)) in lint.objectsWithoutCommunication.indexed)
+                    groupRow(
+                      g,
+                      [l],
+                      HintKind.objectWithoutCommunication,
+                      // One acknowledged entry per address, however many objects it has.
+                      first: i == 0 || lint.objectsWithoutCommunication[i - 1].$1.address != g.address,
+                    ),
                 ],
                 hint: s.checkObjectsNoCommHint,
                 available: lint.hasFlags,
@@ -375,6 +438,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                 for (final d in lint.devicesWithoutLinks)
                   row(
                     title: '${formatIndividual(d.address)}  ${d.name}',
+                    ack: _Ack(HintKind.deviceWithoutLinks, device: d.address),
                     subtitle: [?d.product, ?d.location].join(metaSeparator),
                     query: senderQuery(formatIndividual(d.address)),
                   ),
@@ -383,6 +447,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                 for (final d in lint.devicesNeverProgrammed)
                   row(
                     title: '${formatIndividual(d.address)}  ${d.name}',
+                    ack: _Ack(HintKind.deviceNeverProgrammed, device: d.address),
                     subtitle: [?d.product, ?d.location].join(metaSeparator),
                     query: senderQuery(formatIndividual(d.address)),
                   ),
@@ -391,6 +456,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                 for (final d in lint.devicesPendingDownload)
                   row(
                     title: '${formatIndividual(d.address)}  ${d.name}',
+                    ack: _Ack(HintKind.devicePendingDownload, device: d.address),
                     subtitle: [d.pendingDownload.map(downloadPartName).join(', '), ?d.location].join(metaSeparator),
                     query: senderQuery(formatIndividual(d.address)),
                   ),
@@ -398,7 +464,10 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
               section(
                 s.checkMultipleSenders,
                 lint.multipleSenders.length,
-                [for (final g in lint.multipleSenders) groupRow(g, g.links.where((l) => l.sends))],
+                [
+                  for (final g in lint.multipleSenders)
+                    groupRow(g, g.links.where((l) => l.sends), HintKind.multipleSenders),
+                ],
                 hint: s.checkMultipleSendersHint,
                 warning: false,
                 available: lint.hasFlags,
@@ -408,7 +477,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                 lint.multipleReadAnswers.length,
                 [
                   for (final g in lint.multipleReadAnswers)
-                    groupRow(g, g.links.where((l) => l.flags?.answersReads ?? false)),
+                    groupRow(g, g.links.where((l) => l.flags?.answersReads ?? false), HintKind.multipleReadAnswers),
                 ],
                 hint: s.checkMultipleReadAnswersHint,
                 available: lint.hasFlags,
@@ -416,7 +485,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
               section(
                 s.checkWithoutSender,
                 lint.withoutSender.length,
-                [for (final g in lint.withoutSender) groupRow(g, g.links)],
+                [for (final g in lint.withoutSender) groupRow(g, g.links, HintKind.withoutSender)],
                 hint: s.checkWithoutSenderHint,
                 warning: false,
                 available: lint.hasFlags,
@@ -424,7 +493,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
               section(
                 s.checkWithoutReceiver,
                 lint.withoutReceiver.length,
-                [for (final g in lint.withoutReceiver) groupRow(g, g.links)],
+                [for (final g in lint.withoutReceiver) groupRow(g, g.links, HintKind.withoutReceiver)],
                 hint: s.checkWithoutReceiverHint,
                 warning: false,
                 available: lint.hasFlags,
@@ -438,12 +507,18 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                       title: groupTitle(n.group),
                       subtitle: s.checkFilterMissingRow(formatLine(n.seenOn), n.count, formatLine(n.missingOn)),
                       query: formatGroup(n.group.address),
+                      ack: _Ack(HintKind.filterNotForwarded, group: n.group.address),
                     ),
                   for (final c in open)
                     row(
                       title: groupTitle(c.group),
                       subtitle: s.checkFilterCrossRow(lines(c.senderLines), lines(c.open)),
                       query: formatGroup(c.group.address),
+                      ack: _Ack(
+                        HintKind.filterNotForwarded,
+                        group: c.group.address,
+                        first: !filterCheck.notForwarded.any((n) => n.group.address == c.group.address),
+                      ),
                     ),
                   for (final c in confirmed)
                     row(
@@ -464,6 +539,8 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                     title: '${(l.line >> 4) & 0x0F}.${l.line & 0x0F}',
                     subtitle: s.checkLineDevices(l.devices),
                     trailing: '${l.devices}',
+                    // A line is acknowledged as its coupler address (area.line.0).
+                    ack: _Ack(HintKind.crowdedLine, device: l.line << 8),
                   ),
               ], hint: s.checkCrowdedLinesHint(ProjectLint.lineReserveLimit)),
               if (lint.unfilteredMainGroups.isNotEmpty) ...[
@@ -472,7 +549,12 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                   lint.unfilteredMainGroups.length,
                   [
                     for (final g in lint.unfilteredMainGroups)
-                      row(title: groupTitle(g), subtitle: g.path ?? '', query: formatGroup(g.address)),
+                      row(
+                        title: groupTitle(g),
+                        subtitle: g.path ?? '',
+                        query: formatGroup(g.address),
+                        ack: _Ack(HintKind.mainGroup1415, group: g.address),
+                      ),
                   ],
                   hint: s.checkMainGroup1415Hint,
                   warning: false,
@@ -491,6 +573,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
               if (u.last != null) store.value(u.last!),
             ].join(metaSeparator),
             query: formatGroup(u.address),
+            ack: _Ack(HintKind.unknownAddress, group: u.address),
           ),
       ]),
       if (store.catalog.devices.isNotEmpty) ...[
@@ -500,6 +583,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
               title: formatIndividual(d.address),
               subtitle: [s.telegramCount(d.count), s.checkGroups(d.groups.length)].join(metaSeparator),
               query: senderQuery(formatIndividual(d.address)),
+              ack: _Ack(HintKind.unknownDevice, device: d.address),
             ),
         ]),
       ],
@@ -510,6 +594,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
             subtitle: 'DPT ${m.dpt} · ${s.checkExpected(size(m.expected), m.seen.map(size).join(', '))}',
             trailing: '${m.count}×',
             query: formatGroup(m.address),
+            ack: _Ack(HintKind.sizeMismatch, group: m.address),
           ),
       ]),
       section(s.checkCentralOffOn, check.centralOffOn.length, [
@@ -519,14 +604,32 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
             subtitle: s.telegramCount(c.count),
             trailing: '${c.count}×',
             query: formatGroup(c.address),
+            ack: _Ack(HintKind.centralOffOn, group: c.address),
           ),
       ], hint: s.issueCentralOffOnHint),
+      if (store.catalog.devices.isNotEmpty)
+        section(s.scCheckTitle, check.cycleHints.length, [
+          for (final c in check.cycleHints)
+            row(
+              title: '${formatIndividual(c.source.device)}  ${cycleChannelName(c.source)}',
+              subtitle: switch (c.hint) {
+                CycleHintKind.flapping => s.scCheckFlapping(c.burst!.count, CycleRules.burstWindow.inMinutes),
+                _ => s.scCheckHeavy(formatRate(c.perDay ?? 0)),
+              },
+              trailing: '${formatInt(c.transitions)}×',
+              query: formatGroup(c.source.addresses.first),
+            ),
+        ], hint: s.scCheckHint),
       section(
         s.checkNeverSeen,
         check.neverSeen.length,
         [
           for (final ga in check.neverSeen)
-            row(title: '${formatGroup(ga)}  ${store.info(ga)?.name ?? ''}', subtitle: store.info(ga)?.path ?? ''),
+            row(
+              title: '${formatGroup(ga)}  ${store.info(ga)?.name ?? ''}',
+              subtitle: store.info(ga)?.path ?? '',
+              ack: _Ack(HintKind.neverSeen, group: ga),
+            ),
         ],
         hint: s.checkNeverSeenHint,
         warning: false,
@@ -550,6 +653,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
             [
               s.groupAddressCount(store.catalog.groups.length),
               s.checkEvaluatedTelegrams(check.total),
+              if (acknowledged.isNotEmpty) s.ackCount(acknowledged.length),
             ].join(metaSeparator),
             style: context.figures(theme.textTheme.bodySmall).copyWith(color: hz.accentText),
           ),
@@ -619,6 +723,10 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
                           if (projectCard != null) ...[projectCard, const SizedBox(height: Gap.section)],
                           traffic,
                         ],
+                        if (acknowledged.isNotEmpty) ...[
+                          const SizedBox(height: Gap.section),
+                          HintAckGroup(children: acknowledged),
+                        ],
                         if (Addon.available && store.catalog.devices.isNotEmpty)
                           FutureBuilder(
                             future: _evidence ??= Addon.projectEvidence(_evidenceDays)
@@ -674,4 +782,29 @@ class _QuietCheck extends StatelessWidget {
       ],
     );
   }
+}
+
+/// What a check row can be acknowledged as: kind and address. [first] is false for further rows of
+/// the same address in one check (one object per row), so the acknowledged group lists it once.
+class _Ack {
+  const _Ack(this.kind, {this.group, this.device, this.first = true});
+
+  final HintKind kind;
+  final int? group;
+  final int? device;
+  final bool first;
+}
+
+/// Check row that can be acknowledged; the check sorts it out once it is.
+class _AckableRow extends StatelessWidget {
+  const _AckableRow({required this.ack, required this.subject, required this.child});
+
+  final _Ack ack;
+
+  /// Address and name, as the row shows them.
+  final String subject;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }

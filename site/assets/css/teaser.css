@@ -148,6 +148,25 @@ body.tz { overflow-x: clip; }
 .tz-price b small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--text-muted); }
 .tz-price span { display: block; margin-top: var(--s-4); font-size: 0.8125rem; color: var(--text-muted); }
 .tz-section > div > .tz-prices-note { margin-top: var(--s-12); font-size: 0.8125rem; }
+.tz-plans-wrap { grid-column: 2 / -1; min-width: 0; overflow-x: auto; }
+.tz-plans-short { display: none; }
+@media (max-width: 720px) {
+  .tz-plans-wrap { grid-column: auto; margin-top: var(--s-12); }
+  .tz-plans { font-size: 0.8125rem; }
+  .tz-plans th, .tz-plans td { padding: var(--s-8) var(--s-4); }
+  .tz-plans th[scope="row"] { padding-inline-start: 0; }
+  .tz-plans-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tz-plans-short { display: inline; }
+}
+.tz-plans { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.tz-plans th, .tz-plans td { padding: var(--s-8) var(--s-12); border-bottom: var(--line-hairline) solid var(--line); text-align: center; vertical-align: top; }
+.tz-plans th[scope="row"] { text-align: start; font-weight: 400; color: var(--text); }
+.tz-plans thead th { font: 400 0.75rem/1.4 var(--font-mono); letter-spacing: 0.08em; color: var(--text-muted); border-bottom-color: var(--line-strong); }
+.tz-plans .tz-plans-pro { background: var(--accent-tint); }
+.tz-plans-group th { padding-top: var(--s-24); text-align: start; font-weight: 600; color: var(--text); border-bottom-color: var(--line-strong); }
+.tz-plans-no { color: var(--text-muted); }
+.tz-plans-value { font-family: var(--font-mono); font-size: 0.8125rem; }
+.tz-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Features and expert mode in detail: the screens in their devices under
    the words, phones in one row, tablets in the next, each swiped sideways
@@ -733,3 +752,145 @@ body.tz { overflow-x: clip; }
 .tz-tiles b { font-weight: 600; }
 .tz-tiles span:not(.hz-symbol) { font-size: 0.8125rem; color: var(--text-muted); }
 .tz-platforms + .tz-note { margin-top: var(--s-12); }
+
+/* Redesign (after pelican.clutch.engineering): heavy grotesk headlines, a
+   centred brand, pill buttons and dark stages for the screens.
+   The bus cable, the board, the keys and the windows stay as they are; only
+   their surroundings change. Headlines in Archivo (bundled, see the @font-face below). */
+/* Archivo, bundled (static/fonts/archivo/, OFL): one variable file for every
+   weight and width. */
+@font-face { font-family: "Archivo"; src: url("/fonts/archivo/Archivo.woff2") format("woff2-variations");
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+body.tz { --tz-heavy: "Archivo", "Helvetica Neue", "Inter", system-ui, sans-serif; --tz-ink: #121417; }
+.tz h1, .tz h2, .tz .tz-name {
+  font-family: var(--tz-heavy); font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-stretch: 100%; }
+.tz-hero h1 { font-size: clamp(2.1rem, min(3.9cqw, 5.6svh), 3.25rem); text-wrap: balance; }
+.tz h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); margin-bottom: var(--s-16); text-wrap: balance; }
+.tz-hero > .tz-words > p:not(.tz-note) { font-size: 1.125rem; line-height: 1.5; color: var(--text-muted); max-width: 44ch; }
+
+/* The brand like an app on a home screen: a large tile with a soft shadow,
+   the name set in the same heavy type. */
+.tz-brand { gap: var(--s-16); }
+.tz-brand svg, .tz-brand img { width: 72px; height: 72px; border-radius: 22.5%;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 32px -8px rgb(0 0 0 / 0.28); }
+.tz-name { font-size: 2rem; text-transform: none; }
+
+/* Pill buttons, the primary one ink-black like a store badge. */
+.tz .hz-button { border-radius: 999px; padding-inline: var(--s-16); }
+.tz .hz-button--primary { background: var(--tz-ink); border-color: var(--tz-ink); color: #fff; }
+.tz .hz-button--primary:hover { background: #2a2e33; }
+
+/* The screen rows on a dark stage with a faint lattice of bus dots, like
+   the dark cards there; the single iPad of the add-on stands without one. */
+.tz-section--shots .tz-shots {
+  position: relative; padding: clamp(var(--s-24), 4vw, var(--s-48)); border-radius: 28px; background-color: #15181b;
+  background-image: radial-gradient(rgb(79 154 60 / 0.35) 1.2px, transparent 1.4px); background-size: 22px 22px;
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.5); }
+.tz-section--shots .tz-shots :is(figcaption, small, span) { color: #c9d0d4; }
+
+/* Tiles and questions as soft rounded cards. */
+.tz-tiles > li { padding: var(--s-16); border-top: 0; border-radius: 18px; background: var(--surface); box-shadow: 0 1px 0 var(--line), 0 8px 24px -16px rgb(0 0 0 / 0.25); }
+.tz-faq details, .tz-faq details:last-child { border: 0; border-radius: 16px; background: var(--surface); padding-inline: var(--s-16); margin-bottom: var(--s-8);
+  box-shadow: 0 1px 0 var(--line); border: 0; }
+.tz-faq summary { font-weight: 700; }
+
+/* The sensors and the board keep their drawing; a bit more rounding so they
+   sit with the rest. */
+.tz-sensor-body { border-radius: 14px; }
+.tz-sensor--presence .tz-sensor-body { border-radius: 50%; }
+
+@media (prefers-color-scheme: dark) {
+  body.tz { --tz-ink: #f2f4f5; }
+  .tz .hz-button--primary { color: #121417; }
+  .tz .hz-button--primary:hover { background: #fff; }
+  .tz-section--shots .tz-shots { background-color: #0b0d0e; outline: 1px solid #23272b; }
+}
+
+/* Use the width: the add-on and the features take both content columns
+   (the right one stayed empty), the tiles sit four in a row, the stage
+   spans the section instead of hanging off to the left. */
+@media (min-width: 900px) {
+  .tz-home :is(#add-on, #features) > div { grid-column: 2 / -1; }
+  .tz-home :is(#add-on, #features) > div > :is(h2, p) { max-width: 60ch; }
+  .tz-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tz-section--shots .tz-shots { margin-left: 0; width: auto; }
+  .tz-ipad { display: grid; place-items: center; margin-left: 0; width: auto; }
+  .tz-ipad > a { width: min(100%, 760px); }
+}
+.tz-tiles > li { padding: var(--s-12) var(--s-16); }
+.tz-section--shots .tz-shots { padding: clamp(var(--s-16), 3vw, var(--s-32)); }
+
+/* The screens on the stage: phones in one row, tablets in the next, each
+   row centred with the devices on a common baseline. */
+@media (min-width: 900px) {
+  .tz-section--shots .tz-shots-row { flex-wrap: wrap; justify-content: center; align-items: flex-end; overflow-x: visible; gap: var(--s-32) var(--s-24); }
+  .tz-section--shots .tz-shots-row > .tz-shot { flex-basis: auto; justify-content: stretch; justify-items: start; text-align: start; }
+  .tz-section--shots .tz-shots-row--phone .hz-device { --w: min(210px, 24cqw) !important; }
+  /* The tablets get their own row: one large at a time (the UI must be
+     readable), swiped sideways, the next one peeking in. */
+  .tz-section--shots .tz-shots-row--tablet { flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start;
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 6cqw; padding: var(--s-16) 6cqw var(--s-8);
+    margin: var(--s-16) calc(-1 * clamp(var(--s-16), 3vw, var(--s-32))) 0; scrollbar-width: thin; scrollbar-color: #3a4045 transparent; }
+  .tz-section--shots .tz-shots-row--tablet > .tz-shot { scroll-snap-align: start; }
+  .tz-section--shots .tz-shots-row--tablet .hz-device { --w: min(760px, 78cqw) !important; }
+  .tz-section--shots .tz-shots-row--tablet figcaption { max-width: 60ch; }
+}
+
+/* The platforms quietly, as one line of small text: the state as a coloured
+   word after the name, no badges. */
+.tz .tz-platforms { gap: var(--s-4) var(--s-16); margin-top: var(--s-16); font-size: 0.8125rem; color: var(--text-muted); }
+.tz .tz-platforms li { gap: var(--s-4); }
+.tz .tz-platform-name { color: var(--text-muted); }
+.tz .tz-platforms .hz-badge { padding: 0; background: none; border: 0; font: inherit; }
+.tz .tz-platforms .hz-badge .hz-symbol { display: none; }
+.tz .tz-platforms .hz-badge::before { content: "·"; margin-right: var(--s-4); color: var(--text-faint); }
+.tz .tz-platforms .hz-badge--positive { color: var(--accent-text); }
+.tz .tz-platforms .hz-badge--info, .tz .tz-platforms .hz-badge--warning { color: var(--text-faint); }
+.tz .hz-button { white-space: nowrap; }
+@media (min-width: 900px) { .tz-hero .hz-feld-actions { flex-wrap: nowrap; } }
+/* Room between the platforms (now the last line of the words) and the horizon. */
+.tz .tz-platforms { margin-bottom: var(--s-32); }
+/* The phones start at the stage's left edge, like the tablets below. */
+@media (min-width: 900px) { .tz-section--shots .tz-shots-row--phone { justify-content: flex-start; } }
+
+/* Subpages in the same style. Screens stand on one line: rows align the
+   devices at their top, so a longer caption never lifts its screen. */
+@media (min-width: 900px) {
+  .tz-section--shots .tz-shots-row { align-items: flex-start; }
+}
+/* Long texts (privacy, terms, support) in the sans like the rest; the
+   headings heavy. */
+.tz .t-reading { font-family: var(--font-sans); }
+.tz :is(.knx-prose h2, .bh-moment-title, .hb .hb-card h3, .hb-step-n, .rm-stage-name) {
+  font-family: var(--tz-heavy); font-weight: 900; letter-spacing: -0.03em; }
+.tz .knx-prose h2 { font-size: 1.75rem; }
+/* Roadmap cards and other cards rounded and lifted like the tiles. */
+.tz .rm-line > li > .rm-card, .tz .hb-card, .tz .bh-moment { border-radius: 18px; border-color: transparent;
+  box-shadow: 0 1px 0 var(--line), 0 8px 24px -16px rgb(0 0 0 / 0.25); }
+.tz .rm-line > li.rm-now > .rm-card { border-color: var(--rm-cable); }
+/* Subpages: a section with screens and facts: the words, then the stage
+   across both content columns, then the facts below in two columns, so
+   neither the screens nor the list leave an empty column beside them (the
+   landing page spans its sections instead, .tz-home). */
+@media (min-width: 900px) {
+  body.tz:not(.tz-home) .tz-section--shots:has(> .hz-facts) > div { display: contents; }
+  body.tz:not(.tz-home) .tz-section--shots:has(> .hz-facts) > .hz-kennung { grid-row: 1; }
+  body.tz:not(.tz-home) .tz-section--shots:has(> .hz-facts) > div > :is(h2, p) { grid-column: 2 / -1; max-width: 60ch; }
+  body.tz:not(.tz-home) .tz-section--shots:has(> .hz-facts) .tz-shots { grid-column: 2 / -1; margin-top: var(--s-16); }
+  body.tz:not(.tz-home) .tz-section--shots:has(> .hz-facts) > .hz-facts { grid-column: 2 / -1; margin-top: var(--s-32);
+    grid-template-columns: repeat(2, minmax(7rem, auto) minmax(0, 1fr)); column-gap: var(--s-24); }
+}
+/* Long code (URLs, entity ids) wraps instead of widening the page. */
+.tz main code { overflow-wrap: anywhere; }
+/* Box page: the words, then the facts below in two columns across both
+   content columns, so a long list leaves no empty column beside short
+   words. Sections with a picture (setup, recording) keep words and picture
+   left and the steps beside them in one column, since they are tall
+   anyway. The cable (box.js) follows the first section's facts and runs in
+   the gutter left of the words; the push button sits in the label column. */
+@media (min-width: 900px) {
+  .tz-box .hz-feld-section:has(> .hz-facts):not(:has(figure)) > div { grid-column: 2 / -1; }
+  .tz-box .hz-feld-section:has(> .hz-facts):not(:has(figure)) > div > :is(h2, p) { max-width: 60ch; }
+  .tz-box .hz-feld-section:has(> .hz-facts):not(:has(figure)) > .hz-facts { grid-column: 2 / -1; grid-row: 2; margin-top: var(--s-24);
+    grid-template-columns: repeat(2, minmax(7rem, auto) minmax(0, 1fr)); column-gap: var(--s-24); }
+}

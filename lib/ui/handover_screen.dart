@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:horizont/horizont.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -36,6 +36,7 @@ import 'company_screen.dart';
 import 'customer_transfer_screen.dart';
 import 'customers_screen.dart';
 import 'figure_box.dart';
+import 'home_plan/home_plan_screen.dart' show openHomePlanFile;
 import 'plan_screen.dart';
 import '../platform/secret_clipboard.dart';
 
@@ -448,7 +449,8 @@ Future<bool> openPackageFile(BuildContext context, Uint8List bytes) async {
       await _importCustomerFile(context, bytes);
       return true;
     case null:
-      return false;
+      // The home planner's package (commercial part; always false in the public source).
+      return openHomePlanFile(context, bytes);
   }
 }
 

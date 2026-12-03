@@ -149,6 +149,10 @@ class SharedTunnel extends KnxTunnel {
   /// Whether [status] came over the current socket.
   bool _statusCurrent = false;
 
+  /// Individual addresses of the server's further tap points (status `taps`): our own
+  /// interfaces, never a new sender.
+  Set<int> tapAddresses = const {};
+
   void _onStatus(Map<String, Object?> j) {
     _statusCurrent = true;
     status.value = j;
@@ -189,6 +193,11 @@ class SharedTunnel extends KnxTunnel {
   /// merging of the `0x04` frames. Without the key (older server, single tap point) nothing changes.
   void _followTaps(Map<String, Object?> j) {
     final taps = j['taps'];
+    tapAddresses = {
+      if (taps is List)
+        for (final raw in taps)
+          if (raw is Map && raw['address'] is int) raw['address'] as int,
+    };
     if (taps is! List || taps.isEmpty) {
       if (tapPoints.value.isNotEmpty) {
         tapPoints.value = const [];

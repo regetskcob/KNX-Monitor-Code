@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/export/pdf_export.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
@@ -12,6 +12,8 @@ import 'package:knx_monitor/ui/figure_box.dart';
 import 'package:knx_monitor/ui/plant_report_screen.dart';
 
 import 'window.dart';
+
+import 'package:knx_monitor/l10n/delegates.dart';
 
 final _from = DateTime(2026, 10);
 final _to = DateTime(2026, 11);
@@ -102,7 +104,7 @@ class _FakeClient extends PlantReportClient {
 
 Widget _app(Widget child) => MaterialApp(
   theme: AppTheme.light(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   locale: const Locale('de'),
   home: child,

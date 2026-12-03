@@ -11,7 +11,7 @@ title: "Every telegram in view, at home and on the building site."
 lead: "Made sense of with your ETS project: devices, rooms and values instead of columns of hex. Plus a check of your installation for silent sensors, wrong datapoint types and bus problems."
 primary: "As a Home Assistant add-on"
 source: "Open source · GPLv3"
-quickstart: "Quick start (PDF)"
+quickstart: "Quick start"
 quickstart_file: "schnellstart/busclear-quick-start.pdf"
 beta:
   none: ""
@@ -23,7 +23,6 @@ beta:
 stores:
   app_store: "On the App Store"
   play_store: "On Google Play"
-local: "Your installation data only leaves your network if you share it yourself."
 drawing: "A small distribution board with power supply, IP interface, switch, blind and dimming actuator. Telegrams run as dots of light along the green bus cable, the channel LEDs follow."
 telegrams:
   - { from: "1.1.30", to: "1/1/3", text: "Kitchen light", value: "On", device: 2, channel: 2, on: true }
@@ -123,7 +122,7 @@ sensors:
     name: "Push button, 2 keys"
     kind: "push"
     # In the gap under the feature list (section 03), else above the thread.
-    slot: "gap top"
+    slot: "top"
     section: "features"
     note: "Go ahead and press it: in the app's topology you press the push buttons of your installation the same way and see which actuator switches, to check their assignments."
     # Its blind beside it, moved by the status "Position Wohnen" (2/4/1).

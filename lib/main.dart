@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:horizont/horizont.dart';
 
@@ -48,6 +48,7 @@ import 'model/watch_rules.dart';
 import 'model/account.dart';
 import 'model/app_lock.dart';
 import 'model/betrieb/team.dart';
+import 'l10n/delegates.dart';
 
 Future<void> main([List<String> args = const []]) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -213,7 +214,7 @@ class _KnxMonitorAppState extends State<KnxMonitorApp> {
         themeAnimationStyle: AnimationStyle.noAnimation,
         locale: LocaleController.instance.locale,
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         // The app has no named routes; links open nothing except box pairing.
         initialRoute: '/',
         // Android navigation bar transparent and without contrast scrim, icons matching the

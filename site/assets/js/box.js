@@ -128,17 +128,18 @@
       if (y > yA) geo.log = Math.abs(x0 - xG) + (yA - y0) + (y - yA);
     }
 
-    // The push button under the words of the first section, if it fits.
+    // The push button in the first section, left of the cable: under the
+    // section's label (the words and facts take the columns right of the
+    // cable), if it fits.
     let stub = null;
     if (sensor) {
       sensor.hidden = false;
       const w = sensor.offsetWidth;
       const h = sensor.offsetHeight;
-      // The words stretch to the row; their last paragraph is where they end.
-      const words = sections[0].querySelector(':scope > div');
-      const box = rect(words);
       const sec = rect(sections[0]);
-      const top = Math.max(...[...words.children].map((c) => rect(c).bottom)) + 40;
+      const label = sections[0].querySelector(':scope > .hz-kennung');
+      const box = { left: sec.left };
+      const top = (label ? rect(label).bottom : sec.top) + 40;
       if (sec.bottom - 24 - top > h && xG - box.left > w + 48) {
         const left = box.left + (xG - box.left - w) / 2;
         sensor.style.left = `${left}px`;

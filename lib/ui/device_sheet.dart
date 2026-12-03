@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../model/sound_ack.dart';
@@ -12,6 +12,7 @@ import '../model/communication_map.dart';
 import '../model/annotation.dart';
 import '../model/device_art.dart';
 import '../model/device_channels.dart';
+import '../model/switch_cycles.dart';
 import '../model/telegram_log.dart';
 import '../model/topology.dart';
 import '../theme/app_icons.dart';
@@ -31,6 +32,7 @@ import 'common.dart';
 import 'recording_timeline.dart';
 import 'statistics_screen.dart' show FigureBox;
 import 'communication_map_screen.dart';
+import 'switch_cycles_screen.dart';
 import 'telegram_row.dart';
 import '../model/plan.dart';
 import '../model/device_shapes.dart';
@@ -99,6 +101,16 @@ Future<void> openDeviceMap(BuildContext context, {required int address, required
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => CommunicationMapScreen(log: log, start: MapNode.device(address)),
+    ),
+  );
+}
+
+/// Opens the switching cycles of one actuator (Plus).
+Future<void> openSwitchCycles(BuildContext context, {required int device, required TelegramLog log}) async {
+  if (!await unlock(context, Feature.switchCycles) || !context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SwitchCyclesScreen(log: log, device: device),
     ),
   );
 }
@@ -197,6 +209,9 @@ class _DeviceTrafficState extends State<DeviceTraffic> {
   bool _received = false;
   late List<DeviceChannel> _channels = deviceChannels(widget.address);
 
+  /// Relay channels whose switching cycles can be counted (switch actuators only).
+  late bool _countsCycles = cycleSourcesOfProject(device: widget.address).isNotEmpty;
+
   /// Selected channel in the wide layout; `null` = all channels.
   int? _channel;
 
@@ -206,7 +221,12 @@ class _DeviceTrafficState extends State<DeviceTraffic> {
     // With a manufacturer graphic the layout changes (cards next to the
     // graphic).
     DeviceArtCatalog.instance.load().then((_) {
-      if (mounted) setState(() => _channels = deviceChannels(widget.address));
+      if (mounted) {
+        setState(() {
+          _channels = deviceChannels(widget.address);
+          _countsCycles = cycleSourcesOfProject(device: widget.address).isNotEmpty;
+        });
+      }
     });
   }
 
@@ -408,6 +428,18 @@ class _DeviceTrafficState extends State<DeviceTraffic> {
                       onPressed: () => openDali(context, gateway: widget.address),
                       icon: const Icon(AppIcons.light, size: HzIconSize.row),
                       label: Text(s.daliTitle),
+                    ),
+                  ),
+                ],
+                // Switch actuator: how often its relays switch (Plus).
+                if (device != null && _countsCycles) ...[
+                  const SizedBox(height: Gap.inner),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      onPressed: () => openSwitchCycles(context, device: widget.address, log: widget.log),
+                      icon: const Icon(AppIcons.cycle, size: HzIconSize.row),
+                      label: Text(lockedLabel(s.scTitle, Feature.switchCycles)),
                     ),
                   ),
                 ],

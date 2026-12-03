@@ -75,6 +75,7 @@ features:
     points:
       - { term: "Kommentare", value: "An Telegrammen, Diagrammen und Aufnahmen, mit bis zu drei Bildschirmfotos" }
       - { term: "Exporte", value: "Eine Seite für alles: Telegramme als CSV und einfaches PDF in jeder Stufe, ab Plus volles PDF und ETS-Datei, Berichte und ein ZIP mit allem", value_live: "Eine Seite für alles: Telegramme als PDF, CSV und für die ETS, Berichte und ein ZIP mit allem" }
+      - { term: "Ursachen", value: "**Warum ging das Licht an?** Die Ursachenkette zeigt zu jedem Telegramm Auslöser und Reaktionen; „Wer hat geschaltet?“ listet jedes Schalten einer Adresse nach Auslöser, auf Wunsch nur nachts und mit Langzeitverlauf über sieben Tage. Ab Plus", value_live: "**Warum ging das Licht an?** Die Ursachenkette zeigt zu jedem Telegramm Auslöser und Reaktionen; „Wer hat geschaltet?“ listet jedes Schalten einer Adresse nach Auslöser, auf Wunsch nur nachts und mit Langzeitverlauf über sieben Tage" }
       - { term: "Fehler", value: "**Problem melden:** Fehler nachstellen, jedes Auftreten antippen, das Diagnosepaket geht an den Elektriker; beim Öffnen zeigt es Befunde und Hinweise. Für den Support auf Wunsch ohne Namen" }
       - { term: "Einstieg", value: "**Ohne ETS-Projekt anlernen:** Taster drücken, benennen, fertig. Ohne Expertenmodus zeigt die Live-Liste jedes Telegramm als Satz; dazu Verbindungshilfe, Ampel mit Wochenbericht und „KNX lernen“" }
       - { term: "Sicherung", value: "**Alles in einer Datei** mit eigenem Passwort, in den Apps ab Version 1.9.1" }
@@ -84,7 +85,7 @@ features:
 expert:
   label: "Expertenmodus"
   title: "Ein Schalter, und die ganze Werkstatt ist da."
-  text: "Für Inbetriebnahme, Fehlersuche und Übergabe. Den Expertenmodus schaltest du auf dem Verbindungsbildschirm oder ganz unten im Menü ein; im Home-Assistant-Add-on ist er von Anfang an an. Ohne ihn geht nichts verloren, die Werkzeuge bleiben nur aus dem Weg. Diagramme und Alarm-Mitteilungen gehören zu Plus, Busmonitor, Diagnose, Inbetriebnahme, Topologie und zyklisches Senden zu Pro; im Demo-Haus probierst du alle aus."
+  text: "Für Inbetriebnahme, Fehlersuche und Übergabe. Den Expertenmodus schaltest du auf dem Verbindungsbildschirm oder ganz unten im Menü ein; im Home-Assistant-Add-on ist er von Anfang an an. Ohne ihn geht nichts verloren, die Werkzeuge bleiben nur aus dem Weg. Diagramme, Alarm-Mitteilungen, Szenen-Inspektor und Reaktionszeiten gehören zu Plus, Busmonitor, Diagnose, Inbetriebnahme, Topologie und zyklisches Senden zu Pro; im Demo-Haus probierst du alle aus."
   text_live: "Für Inbetriebnahme, Fehlersuche und Übergabe. Den Expertenmodus schaltest du auf dem Verbindungsbildschirm oder ganz unten im Menü ein; im Home-Assistant-Add-on ist er von Anfang an an. Ohne ihn geht nichts verloren, die Werkzeuge bleiben nur aus dem Weg. Im Demo-Haus probierst du alle Werkzeuge aus."
   points:
     - { term: "Busmonitor", value: "**Rohframes** mit ACK/NAK, Wiederholungen und Buslast" }
@@ -92,12 +93,14 @@ expert:
     - { term: "Diagnose", value: "**Status lesen**, Programmiermodus finden, Adressen prüfen, Linien scannen" }
     - { term: "Topologie", value: "**Karte und Topologie:** wer mit wem spricht, Linien, Koppler und Kopplerverkehr, Tunnel" }
     - { term: "Abgleich", value: "**Busverkehr gegen ETS-Projekt:** was fehlt, was unbekannt ist, was nie sendet; dazu die Flags der Objekte (Ü, L, K) schon ohne Busverkehr" }
+    - { term: "Projektvergleich", value: "**Alter gegen neuen ETS-Stand:** welche Gruppenadressen und Geräte neu, entfernt oder geändert sind, als PDF mit Briefkopf zum Leistungsnachweis für den Kunden" }
     - { term: "Diagramme", value: "**Bis zu acht Adressen**, eine Achse je Einheit, gespeichert je Anlage" }
     - { term: "Trigger", value: "**Trigger-Aufnahme** für sporadische Fehler: startet bei Wert, Störung, Wiederholung oder unbeantworteter Leseanfrage, mit Vorlauf" }
     - { term: "Senden", value: "**Wie im ETS-Gruppenmonitor:** verzögert und zyklisch, mehr Datentypen (Text, Zeit, Datum, Farbe …), Datentyp je Adresse festlegen" }
     - { term: "Wiedergabe", value: "**Aufnahme auf den Bus spielen:** Adressen wählen, Werte ändern, Pausen kürzen, dann ausdrücklich bestätigen" }
     - { term: "Hop-Count", value: "**Eigene Spalte** in der Live-Liste, Hinweis bei ungewöhnlichem Routing-Zähler, Einbauort beim Absender" }
     - { term: "Verbindung", value: "**Port, Tunneladresse,** Verbindungsoptionen und Keyring direkt beim Verbinden" }
+    - { term: "Szenen", value: "**Szenen-Inspektor:** was jede Szene wirklich auslöst, wie schnell und ob jeder Aufruf gleich endet, samt Lernvorgängen; dazu Reaktionszeiten je Kanal über Mitschnitt, Tag oder Woche" }
     - { term: "Alarme", value: "**Alarm-Mitteilungen**, sobald ein Alarm- oder Störungsobjekt auslöst" }
     - { term: "Abnahme", value: "**Durchklingeln mit Klangquittung** und Abnahmeprotokoll mit Unterschrift auf dem Gerät" }
     - { term: "Fehlerjagd", value: "**Sporadische Fehler** über Tage fangen, mit der Busclear Box" }
@@ -125,9 +128,12 @@ pricing:
     - title: "Verstehen"
       rows:
         - { label: "Wächter mit Ton und Mitteilung", free: false, plus: true, pro: true }
+        - { label: "Meldung bei neuen, unbekannten Sendern auf dem Bus", free: false, plus: true, pro: true }
         - { label: "Langzeitverlauf", free: false, plus: true, pro: true }
         - { label: "Diagramme", free: false, plus: true, pro: true }
         - { label: "Statistik mit Aktivitäts-Heatmap", free: false, plus: true, pro: true }
+        - { label: "Schaltspiele je Relaiskanal mit Verschleißhinweis", free: false, plus: true, pro: true }
+        - { label: "Ursachenkette, „Wer hat geschaltet?“, Szenen-Inspektor und Reaktionszeiten", free: false, plus: true, pro: true }
         - { label: "Alarm-Mitteilungen", free: false, plus: true, pro: true }
         - { label: "Telegramme als CSV und einfaches PDF", free: true, plus: true, pro: true }
         - { label: "Volle Exporte: PDF, ETS-Datei, ZIP", free: false, plus: true, pro: true }
@@ -138,6 +144,7 @@ pricing:
         - { label: "Diagnose: Status lesen, Programmiermodus, Linien scannen", free: false, plus: false, pro: true }
         - { label: "Inbetriebnahme mit PDF-Protokoll", free: false, plus: false, pro: true }
         - { label: "Projekt-Abgleich", free: false, plus: false, pro: true }
+        - { label: "Projektvergleich alt/neu als PDF-Leistungsnachweis", free: false, plus: false, pro: true }
         - { label: "Trigger-Aufnahme", free: false, plus: false, pro: true }
         - { label: "Verzögert und zyklisch senden", free: false, plus: false, pro: true }
         - { label: "Wiedergabe auf den Bus", free: false, plus: false, pro: true }
@@ -199,7 +206,7 @@ mitreden:
     - { term: "Abstimmen", value: "[Geplante Funktionen ansehen](https://github.com/regetskcob/KNX-Monitor/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement+sort%3Areactions-%2B1-desc) und mit 👍 zeigen, was du brauchst. Die meistgewünschten kommen zuerst." }
     - { term: "Mitreden", value: "Erzähl im Kommentar, wie du heute arbeitest und welche Geräte du einsetzt. Daraus wird oft der Umfang, manchmal auch ein Test mit deiner Anlage." }
     - { term: "Vorschlagen", value: "Fehlt etwas oder hakt etwas? [Fehler melden oder Wunsch einreichen](https://github.com/regetskcob/KNX-Monitor/issues/new/choose)." }
-    - { term: "Gerade offen", value: "Zum Beispiel [DALI-Beleuchtung über KNX](https://github.com/regetskcob/KNX-Monitor/issues/6), [ein eigener ioBroker-Adapter](https://github.com/regetskcob/KNX-Monitor/issues/3) oder [jedes Telegramm an MQTT](https://github.com/regetskcob/KNX-Monitor/issues/11), das du schon als Vorschau testen kannst." }
+    - { term: "Gerade offen", value: "Zum Beispiel [DALI-Beleuchtung über KNX](https://github.com/regetskcob/KNX-Monitor/issues/6), [ein eigener ioBroker-Adapter](https://github.com/regetskcob/KNX-Monitor/issues/3) oder [Funkstrecken mit KNX RF](https://github.com/regetskcob/KNX-Monitor/issues/13). Zuletzt ist so [jedes Telegramm an MQTT](https://github.com/regetskcob/KNX-Monitor/issues/11) entstanden, heute fester Teil von Add-on, Docker und Box." }
     - { term: "Bitte nicht", value: "ETS-Projekte oder komplette Aufnahmen öffentlich anhängen: Sie können Adressen, Raumnamen und Passwörter enthalten. Ein kurzer Auszug als Text reicht." }
   more: "Alle Issues auf GitHub"
 
@@ -222,6 +229,8 @@ faq:
     - q: "Wird KNX Secure unterstützt?"
       home: true
       a: "Ja: KNX IP Secure für den Tunnel und KNX Data Secure für verschlüsselte Gruppenadressen. Importiere dazu den Keyring (.knxkeys) aus der ETS. Die Schlüssel liegen im Schlüsselbund deines Geräts. Klappt etwas mit deiner Schnittstelle nicht, [melde es gern auf GitHub](https://github.com/regetskcob/KNX-Monitor/issues)."
+    - q: "Wie finde ich heraus, wer das Licht eingeschaltet hat?"
+      a: "Öffne im Menü unter Auswerten „Wer hat geschaltet?“ oder tippe in einem Telegramm unter Ursachenkette auf „Wer hat das geschaltet?“. Busclear listet jedes Schalten der Adresse mit Absender und Auslöser, etwa „Logikmodul nach Flur Präsenz“, auf Wunsch nur nachts und mit Langzeitverlauf über bis zu sieben Tage. Die Auslöser erkennt die App aus den Verknüpfungen im ETS-Projekt: Ein Gerät hat reagiert, wenn es kurz zuvor ein Telegramm an eine Adresse bekam, auf die es hört. Ohne Projekt bleibt der Absender."
     - q: "Wie sichere ich meine Daten, und wer kommt daran?"
       a: "Ab Version 1.9.1 speichert die App auf Wunsch alles von diesem Gerät in eine Datei mit eigenem Passwort (mindestens 12 Zeichen). Sie liegt, wo du sie ablegst, und niemand kann das Passwort zurücksetzen, auch wir nicht. Nicht enthalten sind die App-Sperre und der Verlauf auf einer Box. Einzelheiten stehen in der [Datenschutzerklärung](https://busclear.de/datenschutz/)."
     - q: "Brauche ich ein ETS-Projekt?"

@@ -92,6 +92,45 @@ errors highlighted.
   ticks by telegram type, drag and zoom; the pointer shows the telegram,
   tapping adds a comment, the time axis controls the player.
 
+## Hints marked as OK
+
+A hint that is intended in an installation (a group address without status by design, a
+time sent through a tunnel with a hop count other than 6) can be marked as OK with a
+short reason (`lib/model/acknowledgement.dart`, `lib/ui/acknowledge.dart`). It then no
+longer counts, colours or filters, but stays visible:
+
+- Telegram details: the hint gets "Mark as OK"; acknowledged hints of the address and its
+  sender are listed below the open ones with reason, date and, if the company profile
+  names a technician, who. "Withdraw" makes the hint count again (with undo).
+- Project check: every row of a check on the project or the traffic can be marked; it
+  leaves its check and its count and appears in the closed group "Marked as OK" at the
+  end.
+- Findings of a diagnostic package: marked per package, stored in the package's
+  recording (`diagnostics.acknowledged`), not in the installation.
+- Reports: the ETS task list (PDF) lists them in a section "Marked as OK" instead of as
+  tasks, the XKNX Editor handover writes the reason into the comment, and the service
+  report lists acknowledged findings of its recording as information with the reason.
+
+Scope: one hint kind (`HintKind`) on one group address, or on one device (individual
+address) for hints about the sender or device: unknown device, unusual hop count,
+device without links, never programmed, download pending; a crowded line uses its
+coupler address `area.line.0`. The same kind found in the telegram analysis and in the
+project check is one hint: acknowledging it in one place quiets it in the other.
+
+Storage: next to the comments in `annotations.json`, so it travels with the full
+backup, cloud sync and the server's data folder like the comments do. An entry is a
+comment with an extra `ack` object:
+
+```json
+{"id": "m3k2", "t": 1764500000000000, "note": "time comes from knxd through a tunnel",
+ "ack": {"kind": "unusualHop", "d": 4353, "by": "Daniel"}}
+```
+
+`g` (group address) or `d` (individual address) as 16-bit integers, `by` only when known.
+Older app versions read the entry as a plain comment with the reason as its text; if
+such a version saves the file, the `ack` object is dropped and the entry stays a
+comment. Unknown kinds from a newer version are kept unchanged.
+
 ## Report a problem
 
 Tools › Check › "Report a problem": start a recording, reproduce the problem,

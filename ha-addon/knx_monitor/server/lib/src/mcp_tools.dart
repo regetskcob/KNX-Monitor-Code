@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:knx/knx.dart';
 
 import 'alarms.dart';
+import 'app_catalog.dart';
 import 'dpt_value.dart';
 import 'project_evidence.dart';
 import 'project_lint.dart';
@@ -12,10 +13,8 @@ import 'recorder.dart';
 import 'report.dart';
 
 /// Files the app writes into the installation's data folder (`CatalogStore` in the app); a test
-/// compares them with lib/catalog_store.dart.
+/// compares them with lib/catalog_store.dart. The other ones are in app_catalog.dart.
 const appDptOverridesFile = 'dpt_overrides.json';
-const appNameOverridesFile = 'name_overrides.json';
-const appCatalogFile = 'catalog.json';
 
 /// What the MCP tools read from an installation. An interface so tests run without a bus.
 class McpSource {
@@ -449,7 +448,9 @@ class McpTools {
 
   /// Same format as the app's handover file (`busclear-xknx-editor`, lib/model/xknx_editor_handover.dart).
   Future<Map<String, Object?>> editorHandover() async {
-    final catalog = await LintCatalog.load(source.data);
+    // The project as imported, like the app's handover: corrected names become renames, and
+    // names learned by teach-in are not part of the ETS project.
+    final catalog = await LintCatalog.load(source.data, projectOnly: true);
     if (catalog.isEmpty) return {'project': null, 'message': 'No project imported into Busclear.'};
     String ga(int a) => formatGroupAddress(a, catalog.style);
     final operations = <Map<String, Object?>>[];

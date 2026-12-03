@@ -9,8 +9,8 @@ import '../knx/dpt_codec.dart';
 import '../model/sound_ack.dart';
 import 'sound_ack_screen.dart';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:horizont/horizont.dart';
 
@@ -23,6 +23,7 @@ import '../export/pdf_export.dart';
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
 import '../model/alarms.dart';
+import '../model/acknowledgement.dart';
 import '../model/annotation.dart';
 import '../model/telegram_log.dart';
 import '../model/analysis.dart';
@@ -30,8 +31,10 @@ import '../model/expert_mode.dart';
 import '../model/pinned_sections.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import 'acknowledge.dart';
 import 'annotations.dart';
 import 'cause_chain_view.dart';
+import 'figure_box.dart' show InfoAction;
 import 'common.dart';
 import 'group_names.dart';
 import 'recording_timeline.dart';
@@ -43,6 +46,7 @@ import '../theme/app_icons.dart';
 import '../model/plan.dart';
 import 'plan_screen.dart';
 import '../model/watch_rules.dart';
+import 'sender_watch.dart';
 import 'watch_screen.dart';
 import '../model/commissioning.dart' show isStatusGroup;
 import '../model/learning.dart';
@@ -106,6 +110,7 @@ Future<void> showDetailsSheet(
             onOpenDevice: closeThen(sheetContext, onOpenDevice),
             onOpenMap: closeThen(sheetContext, onOpenMap),
             around: log?.log,
+            aroundLog: log,
           ),
         ),
       ),
@@ -181,11 +186,16 @@ class TelegramDetails extends StatefulWidget {
     this.onOpenDevice,
     this.onOpenMap,
     this.around,
+    this.aroundLog,
   });
 
   /// Capture around the telegram (sorted by time) for the cause chain; without
   /// it the chain is omitted.
   final List<Telegram>? around;
+
+  /// The capture [around] comes from: the cause chain tools opened from here
+  /// ("Who switched?", scene inspector) follow it live. Without it they are not offered.
+  final TelegramLog? aroundLog;
 
   /// Opens the chart of this group address full size (charts view).
   final ValueChanged<int>? onOpenChart;
@@ -224,6 +234,74 @@ class _TelegramDetailsState extends State<TelegramDetails> {
   /// At most this many values in the details history; all of them in full
   /// screen.
 
+  Widget _hintsSection(BuildContext context, Telegram t) {
+    final theme = Theme.of(context);
+    final acks = AnnotationStore.instance.acknowledgements;
+    final canAck = AnnotationScope.foreign == null;
+    final open = [
+      for (final i in widget.issues)
+        if (!canAck || i.acknowledgementOn(t, acks) == null) i,
+    ];
+    final done = canAck
+        ? [
+            for (final a in AnnotationStore.instance.acknowledgementList)
+              if (a.kind case final k? when !k.inPackage && (a.group == t.destination || a.device == t.source)) a,
+          ]
+        : const <Acknowledgement>[];
+    if (open.isEmpty && done.isEmpty) return const SizedBox.shrink();
+    String subject(Acknowledgement a) => a.group != null ? formatGroup(a.group!) : formatIndividual(a.device!);
+    String issueSubject(TelegramIssue i) => i.kind.onDevice ? formatIndividual(t.source) : formatGroup(t.destination);
+    return _Section(
+      title: s.detailsIssues,
+      count: open.length,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final issue in open)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: HzSpace.s4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IssueChips(issues: [issue], telegram: t),
+                  const SizedBox(width: HzSpace.s8),
+                  // Selectable so the hint can be copied into a forum post or note.
+                  Expanded(child: SelectableText(issue.hint, style: theme.textTheme.bodyMedium)),
+                  if (canAck)
+                    HintAckButton(
+                      subject: '${issue.label}, ${issueSubject(issue)}',
+                      onPressed: () => acknowledgeHint(
+                        context,
+                        kind: issue.kind,
+                        group: t.destination,
+                        device: t.source,
+                        hint: issue.label,
+                        subject: issueSubject(issue),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (done.isNotEmpty) ...[
+            if (open.isNotEmpty) const SizedBox(height: Gap.item),
+            HintAckGroup(
+              initiallyOpen: open.isEmpty,
+              children: [
+                for (final a in done)
+                  HintAckTile(
+                    ack: a,
+                    title: a.kind!.label,
+                    subject: subject(a),
+                    onWithdraw: () => withdrawAck(context, a),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Future<void> _exportChart(BuildContext buttonContext, ({ChartKind kind, List<ChartPoint> points}) data) async {
     final store = CatalogStore.instance;
     final address = widget.telegram.destination;
@@ -255,6 +333,35 @@ class _TelegramDetailsState extends State<TelegramDetails> {
       },
       pdfName(s.detailsHistoryPdfName(store.info(address)?.name ?? formatGroup(address))),
       origin: origin,
+    );
+  }
+
+  /// The cause chain section of [t], or `null` when there is nothing to show:
+  /// unlocked without context and without a capture to open the tools on.
+  Widget? _chainSection(Telegram t, List<Telegram> around) {
+    final allowed = Plan.instance.allows(Feature.causeChain);
+    final hasContext = around.length > 1 && CauseChain.of(t, around, CatalogStore.instance.catalog).hasContext;
+    // Alone on the bus, the way to "Who switched?" only for what someone
+    // switches: a measured value or a status was not switched by anybody.
+    final info = CatalogStore.instance.catalog[t.destination];
+    final switched =
+        !CauseChain.isMeasurement(CatalogStore.instance.dptFor(t)) && (info == null || !isStatusGroup(info));
+    final log = allowed && (hasContext || switched) ? widget.aroundLog : null;
+    if (allowed && !hasContext && log == null) return null;
+    if (!allowed && around.length < 2) return null;
+    return _Section(
+      title: s.chainTitle,
+      trailing: InfoAction(title: s.chainInfo, text: s.chainExplain),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!allowed || hasContext)
+            CauseChainView(telegram: t, log: around)
+          else
+            Text(s.chainQuiet, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.hz.textMuted)),
+          if (log != null) CauseToolLinks(address: t.destination, log: log),
+        ],
+      ),
     );
   }
 
@@ -455,6 +562,28 @@ class _TelegramDetailsState extends State<TelegramDetails> {
           '${formatTime(t.time, millis: false)} · $sender',
           style: theme.textTheme.bodySmall?.copyWith(color: hz.textFaint),
         ),
+        // Watcher on new senders: this one would alert (or did); one tap makes it known.
+        if (!ownSource)
+          ValueListenableBuilder(
+            valueListenable: WatchRules.instance,
+            builder: (context, _, _) {
+              if (!WatchRules.instance.isNewSender(t.source, own: {?tunnel?.tunnelAddress})) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: HzSpace.s8),
+                child: HorizontNotice(
+                  HorizontStatus.warning,
+                  icon: AppIcons.topology,
+                  action: TextButton(
+                    onPressed: () => markSenderKnown(ScaffoldMessenger.of(context), context.hz, t.source),
+                    child: Text(s.usMarkKnown),
+                  ),
+                  child: Text(s.usNewSender),
+                ),
+              );
+            },
+          ),
         if (expert)
           Wrap(
             children: [
@@ -581,43 +710,19 @@ class _TelegramDetailsState extends State<TelegramDetails> {
           },
         ),
 
-        // Hinweise
-        if (widget.issues.isNotEmpty)
-          _Section(
-            title: s.detailsIssues,
-            count: widget.issues.length,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final issue in widget.issues)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: HzSpace.s4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        IssueChips(issues: [issue], telegram: t),
-                        const SizedBox(width: HzSpace.s8),
-                        // Selectable so the hint can be copied into a forum post or note.
-                        Expanded(child: SelectableText(issue.hint, style: theme.textTheme.bodyMedium)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        // Hints: open ones with "Mark as OK", below them the acknowledged ones on this address and
+        // its sender, with the user's reason. Not offered for someone else's diagnostic package: its
+        // addresses belong to another installation.
+        ListenableBuilder(listenable: AnnotationStore.instance, builder: (context, _) => _hintsSection(context, t)),
 
         // Cause chain: trigger and reactions around it. Without telegrams
-        // before and after it says nothing; the sender is listed under
-        // "Telegramm" anyway. When locked, the hint about the tier remains.
-        // A DALI report is a state, not a command: nothing is expected to react to it.
-        if (widget.around case final around?
-            when around.length > 1 &&
-                !_isDali(store.dptFor(t)) &&
-                (!Plan.instance.allows(Feature.causeChain) || CauseChain.of(t, around, store.catalog).hasContext))
-          _Section(
-            title: s.chainTitle,
-            child: CauseChainView(telegram: t, log: around),
-          ),
+        // before and after, the chain itself says nothing (the sender is
+        // listed under "Telegramm" anyway): then only that the bus was quiet
+        // and the ways to the tools remain, because a telegram alone on the bus
+        // is exactly the light that "came on by itself". When locked, the hint
+        // about the tier remains. A DALI report is a state, not a command:
+        // nothing is expected to react to it.
+        if (widget.around case final around? when !_isDali(store.dptFor(t))) ?_chainSection(t, around),
 
         // Telegramm
         _Section(

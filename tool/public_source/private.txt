@@ -56,6 +56,7 @@ lib/model/betrieb
 lib/ui/betrieb
 lib/knx/secure/team_crypto.dart
 lib/export/pdf_site_survey.dart
+lib/export/pdf_board.dart
 test/team_crypto_test.dart
 test/team_fake_backend.dart
 test/team_off_test.dart
@@ -67,6 +68,7 @@ test/ga_outputs_test.dart
 test/send_guard_test.dart
 test/site_notes_test.dart
 test/site_survey_test.dart
+test/board_test.dart
 test/standard_check_test.dart
 test/standard_test.dart
 
@@ -77,6 +79,7 @@ lib/export/home_plan_export.dart
 lib/export/pdf_home_plan.dart
 lib/theme/device_icons.dart
 assets/home_plan
+docs/home-plan-format.md
 test/home_plan_exchange_test.dart
 test/home_plan_extras_test.dart
 test/home_plan_live_test.dart
@@ -99,6 +102,7 @@ site/content/unterauftragnehmer.en.md
 tool/social
 # Handover to Streuwerk (template package, media manifest) for the social accounts
 streuwerk
+test/streuwerk_media_test.dart
 tool/store_shots.sh
 tool/store_shots_android.sh
 tool/store_graphics.py

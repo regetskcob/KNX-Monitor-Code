@@ -409,6 +409,8 @@ GroupCatalog handoverCatalog(GroupCatalog c) => GroupCatalog(
         name: d.name,
         product: d.product,
         manufacturer: d.manufacturer,
+        manufacturerId: d.manufacturerId,
+        orderNumber: d.orderNumber,
         location: d.location,
         tunnelOf: d.tunnelOf,
         neverProgrammed: d.neverProgrammed,

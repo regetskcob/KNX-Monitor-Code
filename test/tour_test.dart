@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -11,6 +11,7 @@ import 'package:knx_monitor/model/tour.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/tour_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // Einführung: Kapitel je Stufe, ohne Kaufweg alles; jede Karte rendert am
 // Telefon und am Tablet. Bilder zur Sichtkontrolle nach build/tour-shots/:
@@ -93,7 +94,7 @@ void main() {
           theme: AppTheme.light(),
           locale: const Locale('de'),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: TourScreen(steps: steps),
         ),
       );

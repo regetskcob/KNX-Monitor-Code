@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/group_catalog.dart';
@@ -17,6 +17,8 @@ import 'package:knx_monitor/ui/figure_box.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'window.dart';
+
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Tunnel, dessen Telegramme der Test selbst einspeist.
 class _FakeTunnel extends KnxTunnel {
@@ -75,7 +77,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         home: TeachInScreen(tunnel: tunnel, warmUp: warmUp),

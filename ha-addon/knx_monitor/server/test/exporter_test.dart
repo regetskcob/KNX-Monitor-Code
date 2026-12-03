@@ -435,6 +435,43 @@ void main() {
       }
     });
 
+    test('InfluxDB 1 (InfluxQL): gleiche Felder wie das Line Protocol, Abfragen im Zeitraum', () async {
+      final board = jsonDecode(jsonEncode(grafanaDashboard('influxql'))) as Map<String, Object?>;
+      expect(board['uid'], 'knx-monitor-influxql');
+      expect(
+        board['uid'],
+        isNot(grafanaDashboard('influxdb')['uid']),
+        reason: 'beide Vorlagen nebeneinander importierbar',
+      );
+      expect((board['__inputs']! as List).cast<Map<Object?, Object?>>().single['pluginId'], 'influxdb');
+      final targets = [
+        for (final panel in (board['panels']! as List).cast<Map<Object?, Object?>>())
+          ...(panel['targets'] as List).cast<Map<Object?, Object?>>(),
+      ];
+      // The same panels as the Flux template, so both show the same.
+      expect(targets.length, (grafanaDashboard('influxdb')['panels']! as List).length);
+      const fields = {
+        'knx_monitor_bus': {'connected', 'telegrams_total', 'repeats_total', 'dropped_total'},
+        'knx_monitor_group': {'value'},
+      };
+      for (final target in targets) {
+        final q = target['query'] as String;
+        expect(target['rawQuery'], isTrue, reason: q);
+        expect(q, isNot(contains('from(bucket')), reason: 'kein Flux: $q');
+        expect(q, contains(r'WHERE $timeFilter'), reason: q);
+        final m = RegExp(r'\("(\w+)"\).*FROM "(\w+)"').firstMatch(q)!;
+        expect(fields[m[2]], contains(m[1]), reason: q);
+      }
+      final group = targets.singleWhere((t) => (t['query'] as String).contains('knx_monitor_group'));
+      expect(group['query'], contains(r'GROUP BY time($__interval), "ga", "name"'));
+      // Without an ETS import the series has no name: the legend must still read as the address.
+      final alias = group['alias']! as String;
+      String legend(String ga, String name) => alias.replaceAll(r'$tag_ga', ga).replaceAll(r'$tag_name', name).trim();
+      expect(legend('1/2/3', ''), '1/2/3');
+      expect(legend('1/2/3', 'Licht Küche'), '1/2/3 Licht Küche');
+      expect(jsonEncode(board), isNot(contains('tk_')));
+    });
+
     test('unbekannte Art fällt auf Prometheus zurück, kein Geheimnis in der Vorlage', () async {
       expect(grafanaDashboard('unbekannt')['uid'], 'knx-monitor-prometheus');
       expect(jsonEncode(grafanaDashboard('influxdb')), isNot(contains('tk_')));

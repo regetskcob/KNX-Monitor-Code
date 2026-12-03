@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:knx_monitor/catalog_store.dart';
@@ -26,6 +26,7 @@ import 'package:knx_monitor/ui/customers_screen.dart';
 import 'package:knx_monitor/ui/fault_reply_screen.dart';
 import 'package:knx_monitor/ui/service_report_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 ServiceReport _report({Signature signature = Signature.empty, List<ServiceLine> health = const []}) => ServiceReport(
   created: DateTime(2026, 10, 30, 14),
@@ -269,7 +270,7 @@ void main() {
         theme: AppTheme.light(),
         locale: const Locale('de'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: const ServiceReportScreen(),
       ),
     );
@@ -549,7 +550,7 @@ void main() {
       theme: AppTheme.light(),
       locale: const Locale('de'),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
         child: child!,

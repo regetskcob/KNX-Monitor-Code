@@ -4,7 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/locale_controller.dart';
@@ -13,6 +13,7 @@ import 'package:knx_monitor/model/plan_source.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/plan_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // Prüfungs-Screenshots der Bezahlseite für App Store Connect (je Produkt einer,
 // iPhone 6,9″ = 1320 × 2868) nach store/ios/review/ (nicht im Repo).
@@ -95,7 +96,7 @@ void main() {
             theme: AppTheme.light(),
             locale: Locale(lang),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             home: const PlanScreen(),
           ),
         ),

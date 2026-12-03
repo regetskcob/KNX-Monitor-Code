@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/export/telegram_files.dart';
 import 'package:knx_monitor/knx/knx_tunnel.dart';
@@ -15,6 +15,7 @@ import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/details_sheet.dart';
 import 'package:knx_monitor/ui/live_list.dart';
 import 'package:knx_monitor/ui/telegram_row.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// A recording keeps its tap points (issue #8): labels, names and gaps, so opened later it shows
 /// chips, the path and the gaps as live did.
@@ -268,7 +269,7 @@ void main() {
     Widget app(Widget child) => MaterialApp(
       theme: AppTheme.light(),
       locale: const Locale('de'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: child),
     );
@@ -307,7 +308,7 @@ void main() {
 
       await tester.pumpWidget(app(TelegramDetails(telegram: r.telegrams[1], tunnel: null, history: r.telegrams)));
       await tester.pumpAndSettle();
-      expect(find.text('1.2 · MDT IP-INTERFACE'), findsOneWidget);
+      expect(find.text('1.2 · MDT IP-Interface'), findsOneWidget);
       expect(find.text('nicht erreichbar zu dieser Zeit · keine Aussage, ob gefiltert'), findsOneWidget);
     });
 

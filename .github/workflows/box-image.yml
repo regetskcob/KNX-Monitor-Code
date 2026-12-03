@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: 3.47.6
+          flutter-version: 3.50.1
           channel: stable
           cache: true
       - name: Check tag against config.yaml
@@ -62,7 +62,7 @@ jobs:
           box/test-setup.sh
       - run: flutter pub get --enforce-lockfile && flutter gen-l10n
       - run: box/bundle.sh --out build/knx-box.tar.gz
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: github.event_name == 'push' && github.ref_type == 'tag'
       - name: Sign package
         if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -96,7 +96,7 @@ jobs:
           # Commit of this tag; unchecked for any other revision chosen by hand.
           PI_GEN_COMMIT: ${{ (inputs.pi_gen_ref == '' || inputs.pi_gen_ref == '2026-10-06-raspios-trixie-arm64') && 'b2cd98a9ee08a31ef7d0110ed09f2492bbd972ec' || '' }}
         run: box/build-image.sh "$PWD/build/knx-box.tar.gz"
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: github.event_name == 'push' && github.ref_type == 'tag'
       - name: Sign image
         if: github.event_name == 'push' && github.ref_type == 'tag'

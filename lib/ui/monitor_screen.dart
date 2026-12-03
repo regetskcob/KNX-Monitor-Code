@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:horizont/horizont.dart';
 
@@ -65,6 +65,7 @@ import '../platform/addon.dart';
 import '../catalog_store.dart';
 import 'fault_hunt_screen.dart';
 import 'sound_ack_screen.dart';
+import 'sender_watch.dart';
 import 'watch_screen.dart';
 import 'app_lock_screen.dart';
 import 'full_backup_screen.dart';
@@ -79,11 +80,14 @@ import 'learn_screen.dart';
 import 'teach_in_screen.dart';
 import 'tool_shell.dart';
 import 'cause_chain_view.dart';
+import 'scene_inspector_screen.dart';
+import 'who_switched_screen.dart';
 import 'ha_config_screen.dart';
 import 'resident_manual_screen.dart';
 import 'security_screen.dart';
 import 'service_report_screen.dart';
 import 'load_values_screen.dart';
+import 'switch_cycles_screen.dart';
 import 'site_docs_screen.dart';
 import 'dali_screen.dart';
 import '../model/dali_alarms.dart';
@@ -241,9 +245,14 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
   /// Home Assistant) and an in-app hint.
   void _onWatchHit(WatchHit hit) {
     final t = hit.telegram;
-    final what = '${hit.rule.describe()}$metaSeparator${CatalogStore.instance.value(t)}';
+    final senders = hit.rule.watchesSenders;
+    // A new sender: who and where to instead of the value.
+    final what = senders
+        ? s.usHit(t.sourceText, t.destinationText)
+        : '${hit.rule.describe()}$metaSeparator${CatalogStore.instance.value(t)}';
     final alert = _alerts.hit(
-      hit.rule.id,
+      // Per sender for a new-sender rule: the second new device right after the first still notifies.
+      watchHitKey(hit),
       DateTime.now(),
       wantsSound: hit.rule.sound,
       // In the add-on the server has already sent the notification to Home Assistant.
@@ -253,11 +262,20 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
     // Without a system sound the app plays the sound itself (or deliberately none).
     if (alert.notify) sendNotification(id: 'watch-${hit.rule.id}', title: s.watchTitle, body: what, silent: true);
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
+    final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           duration: const Duration(seconds: 8),
+          // A new sender: one tap marks it known, the notice then stays quiet for it.
+          action: senders
+              ? SnackBarAction(
+                  label: s.usMarkKnown,
+                  onPressed: () => unawaited(markSenderKnown(messenger, colors, t.source)),
+                )
+              : null,
           // Tapping opens the details of the address (no separate button). The
           // padding sits inside so the edge of the notice reacts too.
           padding: EdgeInsets.zero,
@@ -607,7 +625,7 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
         ],
         menuToggles: betriebToggles,
         tools: [
-          ...betriebTools(context, tunnel: _tunnel, history: _model.log),
+          ...betriebTools(context, tunnel: _tunnel, history: _model.log, log: _model),
           ToolEntry(
             icon: AppIcons.diagnostics,
             expertOnly: true,
@@ -811,7 +829,7 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
             group: ToolGroup.record,
             order: 2,
             feature: Feature.watcher,
-            open: (_) => pushTool<void>(context, (_) => const WatchScreen()),
+            open: (_) => pushTool<void>(context, (_) => WatchScreen(seenSenders: () => _model.seenSenders)),
           ),
           ToolEntry(
             icon: AppIcons.trigger,
@@ -845,6 +863,26 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
             order: 2,
             feature: Feature.causeChain,
             open: (_) => pushTool<void>(context, (_) => ReactionTimesScreen(log: _model)),
+          ),
+          // "Who switched?" answers an everyday question, so it is listed without expert mode too.
+          ToolEntry(
+            icon: AppIcons.whoSwitched,
+            title: s.whoSwTitle,
+            subtitle: s.whoSwTool,
+            group: ToolGroup.analyze,
+            order: 3,
+            feature: Feature.causeChain,
+            open: (_) => pushTool<void>(context, (_) => WhoSwitchedScreen(log: _model)),
+          ),
+          ToolEntry(
+            icon: AppIcons.scene,
+            expertOnly: true,
+            title: s.sceneInspTitle,
+            subtitle: s.sceneInspTool,
+            group: ToolGroup.analyze,
+            order: 4,
+            feature: Feature.causeChain,
+            open: (_) => pushTool<void>(context, (_) => SceneInspectorScreen(log: _model)),
           ),
           ToolEntry(
             icon: AppIcons.secure,
@@ -938,6 +976,16 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
             order: 5,
             feature: Feature.loadValues,
             open: (_) => pushTool<void>(context, (_) => LoadValuesScreen(log: _model)),
+          ),
+          ToolEntry(
+            icon: AppIcons.cycle,
+            expertOnly: true,
+            title: s.scTitle,
+            subtitle: s.scTool,
+            group: ToolGroup.analyze,
+            order: 6,
+            feature: Feature.switchCycles,
+            open: (_) => pushTool<void>(context, (_) => SwitchCyclesScreen(log: _model)),
           ),
           ToolEntry(
             icon: AppIcons.qrCode,

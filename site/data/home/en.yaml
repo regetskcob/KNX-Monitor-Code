@@ -75,6 +75,7 @@ features:
     points:
       - { term: "Comments", value: "On telegrams, charts and recordings, with up to three screenshots" }
       - { term: "Exports", value: "One page for everything: telegrams as CSV and simple PDF in every tier, full PDF and ETS file from Plus, reports and a ZIP with everything", value_live: "One page for everything: telegrams as PDF, CSV and for ETS, reports and a ZIP with everything" }
+      - { term: "Causes", value: "**Why did the light come on?** The cause chain shows the trigger and the reactions of every telegram; “Who switched?” lists every write to an address by trigger, optionally only at night and over seven days of long-term history. From Plus", value_live: "**Why did the light come on?** The cause chain shows the trigger and the reactions of every telegram; “Who switched?” lists every write to an address by trigger, optionally only at night and over seven days of long-term history" }
       - { term: "Bug report", value: "**Report a problem:** reproduce the fault, tap each time it happens, and the diagnostic package goes to your electrician; opened, it shows findings and hints. For support optionally without names" }
       - { term: "Getting started", value: "**Teach in without an ETS project:** press a button, name it, done. Without expert mode the live list shows every telegram as a sentence; plus connection help, a status light with weekly report and “Learn KNX”" }
       - { term: "Backup", value: "**Everything in one file** with its own password, in the apps from version 1.9.1" }
@@ -84,7 +85,7 @@ features:
 expert:
   label: "Expert mode"
   title: "One switch, and the whole workshop is there."
-  text: "For commissioning, troubleshooting and handover. Turn expert mode on on the connect screen or at the bottom of the menu; in the Home Assistant add-on it is on from the start. Without it nothing is lost, the tools just stay out of the way. Charts and alarm notifications are part of Plus, bus monitor, diagnostics, commissioning, topology and cyclic sending part of Pro; try them all in the demo house."
+  text: "For commissioning, troubleshooting and handover. Turn expert mode on on the connect screen or at the bottom of the menu; in the Home Assistant add-on it is on from the start. Without it nothing is lost, the tools just stay out of the way. Charts, alarm notifications, the scene inspector and response times are part of Plus, bus monitor, diagnostics, commissioning, topology and cyclic sending part of Pro; try them all in the demo house."
   text_live: "For commissioning, troubleshooting and handover. Turn expert mode on on the connect screen or at the bottom of the menu; in the Home Assistant add-on it is on from the start. Without it nothing is lost, the tools just stay out of the way. Try every tool in the demo house."
   points:
     - { term: "Bus monitor", value: "**Raw frames** with ACK/NAK, repeats and bus load" }
@@ -92,12 +93,14 @@ expert:
     - { term: "Diagnostics", value: "**Read status**, find programming mode, check addresses, scan lines" }
     - { term: "Topology", value: "**Map and topology:** who talks to whom, lines, couplers and coupler traffic, tunnels" }
     - { term: "Compare", value: "**Bus traffic against the ETS project:** what is missing, what is unknown, what never sends; plus the object flags (T, R, C) even without bus traffic" }
+    - { term: "Comparison", value: "**Old against new ETS state:** which group addresses and devices are new, removed or changed, as a PDF on your letterhead as proof of work for the customer" }
     - { term: "Charts", value: "**Up to eight addresses**, one axis per unit, saved per installation" }
     - { term: "Trigger", value: "**Trigger recording** for sporadic faults: starts on a value, a fault, a repeat or an unanswered read, with pre-roll" }
     - { term: "Send", value: "**Like the ETS group monitor:** delayed and cyclic, more datapoint types (text, time, date, colour …), set a datapoint type per address" }
     - { term: "Replay", value: "**Play a recording onto the bus:** choose addresses, change values, shorten pauses, then confirm explicitly" }
     - { term: "Hop count", value: "**Its own column** in the live list, a hint on unusual routing counters, installation location next to the sender" }
     - { term: "Connection", value: "**Port, tunnel address,** connection options and keyring right on the connect screen" }
+    - { term: "Scenes", value: "**Scene inspector:** what each scene really triggers, how fast and whether every recall ends the same way, including teach-ins; plus response times per channel over the capture, a day or a week" }
     - { term: "Alarms", value: "**Alarm notifications** as soon as an alarm or fault object fires" }
     - { term: "Acceptance", value: "**Ring-through with sound acknowledgement** and an acceptance report signed on the device" }
     - { term: "Fault hunt", value: "**Catch sporadic faults** over days, with the Busclear Box" }
@@ -125,9 +128,12 @@ pricing:
     - title: "Understand"
       rows:
         - { label: "Watchers with sound and notification", free: false, plus: true, pro: true }
+        - { label: "Alert on new, unknown senders on the bus", free: false, plus: true, pro: true }
         - { label: "Long-term history", free: false, plus: true, pro: true }
         - { label: "Charts", free: false, plus: true, pro: true }
         - { label: "Statistics with activity heatmap", free: false, plus: true, pro: true }
+        - { label: "Switching cycles per relay channel with wear hint", free: false, plus: true, pro: true }
+        - { label: "Cause chain, “Who switched?”, scene inspector and response times", free: false, plus: true, pro: true }
         - { label: "Alarm notifications", free: false, plus: true, pro: true }
         - { label: "Telegrams as CSV and simple PDF", free: true, plus: true, pro: true }
         - { label: "Full exports: PDF, ETS file, ZIP", free: false, plus: true, pro: true }
@@ -138,6 +144,7 @@ pricing:
         - { label: "Diagnostics: read status, programming mode, scan lines", free: false, plus: false, pro: true }
         - { label: "Commissioning with PDF report", free: false, plus: false, pro: true }
         - { label: "Project check", free: false, plus: false, pro: true }
+        - { label: "Project comparison old/new as PDF proof of work", free: false, plus: false, pro: true }
         - { label: "Trigger recording", free: false, plus: false, pro: true }
         - { label: "Delayed and cyclic sending", free: false, plus: false, pro: true }
         - { label: "Replay to the bus", free: false, plus: false, pro: true }
@@ -199,7 +206,7 @@ mitreden:
     - { term: "Vote", value: "[See planned features](https://github.com/regetskcob/KNX-Monitor/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement+sort%3Areactions-%2B1-desc) and give a 👍 to what you need. The most wanted come first." }
     - { term: "Join in", value: "Tell us in a comment how you work today and which devices you use. That often shapes the scope, and sometimes leads to a test with your installation." }
     - { term: "Suggest", value: "Something missing or not working? [Report a bug or request a feature](https://github.com/regetskcob/KNX-Monitor/issues/new/choose)." }
-    - { term: "Open right now", value: "For example [DALI lighting through KNX](https://github.com/regetskcob/KNX-Monitor/issues/6), [a native ioBroker adapter](https://github.com/regetskcob/KNX-Monitor/issues/3) or [every telegram to MQTT](https://github.com/regetskcob/KNX-Monitor/issues/11), which you can already test as a preview." }
+    - { term: "Open right now", value: "For example [DALI lighting through KNX](https://github.com/regetskcob/KNX-Monitor/issues/6), [a native ioBroker adapter](https://github.com/regetskcob/KNX-Monitor/issues/3) or [KNX RF radio links](https://github.com/regetskcob/KNX-Monitor/issues/13). The latest to come out of this is [every telegram to MQTT](https://github.com/regetskcob/KNX-Monitor/issues/11), now a regular part of add-on, Docker and box." }
     - { term: "Please don't", value: "attach ETS projects or full recordings in public: they can contain addresses, room names and passwords. A short excerpt as text is enough." }
   more: "All issues on GitHub"
 
@@ -222,6 +229,8 @@ faq:
     - q: "Is KNX Secure supported?"
       home: true
       a: "Yes: KNX IP Secure for the tunnel and KNX Data Secure for encrypted group addresses. Import the keyring (.knxkeys) from ETS. The keys are kept in your device's keychain. If something doesn't work with your interface, [please report it on GitHub](https://github.com/regetskcob/KNX-Monitor/issues)."
+    - q: "How do I find out who switched the light on?"
+      a: "Open “Who switched?” under Analyse in the menu, or tap “Who switched this?” under Cause chain in a telegram. Busclear lists every write to the address with sender and trigger, such as “logic module after hall presence”, optionally only at night and with the long-term history over up to seven days. The app recognizes triggers from the associations in the ETS project: a device reacted if it received a telegram to an address it listens to shortly before. Without a project the sender remains."
     - q: "How do I back up my data, and who can get at it?"
       a: "From version 1.9.1 the app can save everything from this device into one file with its own password (at least 12 characters). It stays wherever you put it, and nobody can reset the password, not even us. Not included are the app lock and the history on a box. Details are in the [privacy policy](https://busclear.de/en/privacy/)."
     - q: "Do I need an ETS project?"

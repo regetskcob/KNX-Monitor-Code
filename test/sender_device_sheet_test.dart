@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -13,6 +13,7 @@ import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/busmonitor_panels.dart';
 import 'package:knx_monitor/ui/device_sheet.dart';
 import 'package:knx_monitor/ui/diagnostics_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Senders in the bus monitor and in the diagnostics open their device sheet, as in the live
 /// list, overview and topology.
@@ -20,7 +21,7 @@ void main() {
   Widget app(Widget home) => MaterialApp(
     theme: AppTheme.light(),
     locale: const Locale('de'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: home,
   );

@@ -3,12 +3,15 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:web/web.dart' as web;
 
+import 'notify.dart' show NotificationKind;
+
 /// Via the add-on server to Home Assistant (without effect outside the add-on).
 Future<void> sendNotification({
   required String id,
   required String title,
   required String body,
   bool silent = false,
+  NotificationKind kind = NotificationKind.alert,
 }) async {
   try {
     await http.post(

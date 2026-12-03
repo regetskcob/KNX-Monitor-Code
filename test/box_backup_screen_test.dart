@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/locale_controller.dart';
 import 'package:knx_monitor/platform/addon.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/box_backup_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Box und Dateien ohne Netz: merkt sich, was der Bildschirm schickt.
 class _FakeClient extends BoxBackupClient {
@@ -135,7 +136,7 @@ class _FakeClient extends BoxBackupClient {
 void main() {
   Widget app(Widget child, {Locale locale = const Locale('de')}) => MaterialApp(
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: locale,
     home: child,

@@ -6750,7 +6750,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String ackCount(int count) {
-    return '$count Telegramme';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Hinweise als i.O. quittiert',
+      one: '1 Hinweis als i.O. quittiert',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -7186,6 +7192,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get learnDemoNote => 'Demo-Haus: Angelerntes bleibt nur bis zum Verlassen der Demo.';
+
+  @override
+  String get tisNamesOnBox =>
+      'Deine Busclear Box kennt diese Namen auch: Mitteilungen, Wächter, Export und Home Assistant zeigen sie statt der Adressen.';
+
+  @override
+  String get tisNamesInAddon =>
+      'Das Add-on kennt diese Namen auch: Mitteilungen, Wächter, Export und Home Assistant zeigen sie statt der Adressen.';
 
   @override
   String get learnRoomSuggestions => 'Wohnzimmer,Küche,Flur,Bad,Schlafzimmer,Kinderzimmer,Büro,Esszimmer,Garten,Keller';
@@ -7991,8 +8005,8 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'meldeten $count Geräte zurück',
-      one: 'meldete 1 Gerät zurück',
+      other: 'reagierten $count Geräte',
+      one: 'reagierte 1 Gerät',
     );
     return '$time später $_temp0';
   }
@@ -8028,7 +8042,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reactExplain =>
-      'Je Kanal die Zeit vom Schreibbefehl bis zur ersten Rückmeldung (bis 3 s), aus dem aktuellen Mitschnitt. Üblich sind 50–300 ms; deutlich mehr deutet auf einen ausgelasteten Bus, Koppler mit Filtern oder eine träge Logik hin.';
+      'Je Kanal die Zeit vom Schreibbefehl bis zur ersten Rückmeldung (bis 3 s), aus dem gewählten Zeitraum: dem Mitschnitt oder, mit Langzeitverlauf, den letzten 24 Stunden bzw. 7 Tagen. Üblich sind 50–300 ms; deutlich mehr deutet auf einen ausgelasteten Bus, Koppler mit Filtern oder eine träge Logik hin.';
 
   @override
   String get reactEmpty => 'Noch keine Messung: Schalte oder fahre etwas, dessen Rückmeldung im Projekt steht.';
@@ -10119,7 +10133,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dataExportTitle => 'Datenexport';
 
   @override
-  String get dataExportTool => 'Zähler und Werte nach InfluxDB oder Prometheus, mit Grafana-Vorlage';
+  String get dataExportTool => 'Zähler und Werte nach InfluxDB oder Prometheus, mit Grafana-Vorlagen';
 
   @override
   String get dataExportIntro =>
@@ -10191,16 +10205,41 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dataExportSave => 'Speichern';
 
   @override
-  String get dataExportGrafana => 'Grafana-Vorlage';
+  String get dataExportGrafana => 'Grafana-Vorlagen';
 
   @override
-  String get dataExportGrafanaHint => 'In Grafana unter Dashboards › Importieren laden und die Datenquelle wählen.';
+  String get dataExportGrafanaHint =>
+      'Vorlage zur Datenquelle speichern, in Grafana unter Dashboards › Importieren laden und die Datenquelle wählen.';
 
   @override
-  String get dataExportGrafanaPrometheus => 'Für Prometheus speichern';
+  String get dataExportGrafanaPrometheus => 'Prometheus';
 
   @override
-  String get dataExportGrafanaInflux => 'Für InfluxDB speichern';
+  String get dataExportGrafanaInflux => 'InfluxDB 2 (Flux)';
+
+  @override
+  String get dataExportGrafanaInfluxQl => 'InfluxDB 1 (InfluxQL)';
+
+  @override
+  String get dataExportMeta => 'InfluxDB, Prometheus, MQTT';
+
+  @override
+  String get dataExportGrafanaOutdated =>
+      'Diese Vorlage kennt der Server noch nicht. Bitte Add-on, Docker-Server oder Box aktualisieren.';
+
+  @override
+  String dataExportGrafanaFailed(String message) {
+    return 'Vorlage nicht geladen: $message';
+  }
+
+  @override
+  String get dataExportGrafanaInfluxQlMeta => 'InfluxDB 1, oder 2 mit Datenbank-Zuordnung (DBRP)';
+
+  @override
+  String get dataExportGrafanaInfluxMeta => 'InfluxDB 2, oder 1.8 mit eingeschaltetem Flux';
+
+  @override
+  String get dataExportGrafanaPrometheusMeta => 'Abruf über /metrics';
 
   @override
   String get dataExportBindError => 'Der Port ist belegt. Bitte einen anderen wählen.';
@@ -11402,7 +11441,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get diagContentSystemCrash => 'Absturzbericht des Systems: Art und Modul';
 
   @override
-  String get dataExportMqtt => 'MQTT: jedes Telegramm (Vorschau)';
+  String get dataExportMqtt => 'MQTT: jedes Telegramm';
 
   @override
   String get dataExportMqttOff =>
@@ -13241,5 +13280,651 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String plainFindingRfLost(String name) {
     return '„$name“ ist per Funk schlecht zu empfangen';
+  }
+
+  @override
+  String get bdTitle => 'Verteiler';
+
+  @override
+  String get causeRangeCapture => 'Mitschnitt';
+
+  @override
+  String get causeRangeDay => '24 Stunden';
+
+  @override
+  String get causeRangeWeek => '7 Tage';
+
+  @override
+  String get causeRangeLabel => 'Zeitraum';
+
+  @override
+  String causeReading(int done, int total) {
+    return 'Lese Verlauf, Tag $done von $total …';
+  }
+
+  @override
+  String get causeNoHistory => 'Für diesen Zeitraum gibt es keinen Langzeitverlauf, gezeigt wird nur der Mitschnitt.';
+
+  @override
+  String get causeNoHistoryDetail => 'Den Langzeitverlauf schaltest du unter Aufnahmen ein.';
+
+  @override
+  String get causeHistoryError => 'Der Langzeitverlauf ließ sich nicht lesen.';
+
+  @override
+  String get causeRetry => 'Erneut versuchen';
+
+  @override
+  String get causeLockedText =>
+      'Ursachenkette, „Wer hat geschaltet?“, Szenen-Inspektor und Reaktionszeiten gehören zu Plus.';
+
+  @override
+  String get causeLockedDetail =>
+      'Sie zeigen, was ein Telegramm ausgelöst hat und was darauf folgte. Im Demo-Haus probierst du sie kostenlos aus.';
+
+  @override
+  String get causeUnlock => 'Plus ansehen';
+
+  @override
+  String get causePickAddress => 'Adresse wählen';
+
+  @override
+  String get causeOtherAddress => 'Andere Adresse';
+
+  @override
+  String causeLast(String time) {
+    return 'zuletzt $time';
+  }
+
+  @override
+  String get chainExplain =>
+      'Die Ursachenkette zeigt, was rund um ein Telegramm auf dem Bus geschah.\n\nAuslöser: ein Telegramm bis 1,5 s davor an eine Adresse, auf die der Absender laut ETS-Projekt hört, etwa der Präsenzmelder vor der Logik, oder der Befehl vor einer Rückmeldung.\n\nRückmeldung und Folge: was Geräte, die auf die Adresse hören, bis 2 s danach gesendet haben.\n\nZeitnah, ohne Bezug: kam zur selben Zeit, eine Verbindung steht aber nicht im Projekt. Ohne ETS-Projekt mit Verknüpfungen bleibt nur diese zeitliche Nähe. Messwerte wie Temperaturen bekommen keinen Auslöser, weil sie zyklisch oder bei Änderung gesendet werden.';
+
+  @override
+  String get chainInfo => 'Wie die Ursachenkette entsteht';
+
+  @override
+  String get sceneInspTitle => 'Szenen-Inspektor';
+
+  @override
+  String get sceneInspTool => 'Was löst jede Szene wirklich aus?';
+
+  @override
+  String get sceneInspOpen => 'Szene untersuchen';
+
+  @override
+  String get sceneInspExplain =>
+      'Je Szenennummer, welche Adressen nach dem Aufruf mit welchem Wert reagiert haben, wie schnell und bei wie vielen Aufrufen. Grundlage sind die Verknüpfungen aus dem ETS-Projekt: Reagiert hat ein Gerät, das auf die Szenenadresse hört.\n\nEine Szene, die nicht jedes Mal gleich endet, ist markiert: Ein Aktor fehlte oder meldete einen anderen Wert. Lernen (DPT 18.001 mit gesetztem Bit 7) speichert in den Aktoren den aktuellen Zustand als Szene; das steht getrennt, denn dabei schaltet nichts.';
+
+  @override
+  String get sceneInspAddresses => 'Szenenadressen';
+
+  @override
+  String get sceneInspNoScenes => 'Im Projekt steht keine Szenenadresse (DPT 17 oder 18).';
+
+  @override
+  String get sceneInspNoScenesDetail => 'Wähle die Adresse selbst, etwa die deines Szenentasters.';
+
+  @override
+  String sceneInspCaptureCalls(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Aufrufe im Mitschnitt',
+      one: '1 Aufruf im Mitschnitt',
+      zero: 'im Mitschnitt nicht aufgerufen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sceneInspEmpty => 'In diesem Zeitraum wurde die Adresse nicht aufgerufen.';
+
+  @override
+  String get sceneInspEmptyDetail => 'Ruf die Szene auf oder wähle einen längeren Zeitraum.';
+
+  @override
+  String sceneInspScene(int number) {
+    return 'Szene $number';
+  }
+
+  @override
+  String sceneInspCalls(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count Aufrufe', one: '1 Aufruf');
+    return '$_temp0';
+  }
+
+  @override
+  String sceneInspFrom(String sender) {
+    return 'von $sender';
+  }
+
+  @override
+  String sceneInspLearned(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count-mal gelernt', one: '1-mal gelernt');
+    return '$_temp0, zuletzt $time';
+  }
+
+  @override
+  String sceneInspNoReaction(String time) {
+    return 'Kein Gerät hat binnen $time reagiert.';
+  }
+
+  @override
+  String sceneInspSeenLabel(int count, int total) {
+    return 'bei $count von $total Aufrufen';
+  }
+
+  @override
+  String get sceneInspVaries => 'wechselnde Werte';
+
+  @override
+  String sceneInspSteady(String time) {
+    return 'Jeder Aufruf endete gleich, nach $time.';
+  }
+
+  @override
+  String get sceneInspUnsteady => 'Die Aufrufe endeten nicht immer gleich.';
+
+  @override
+  String get sceneInspByTime =>
+      'Ohne ETS-Projekt ist nicht bekannt, wer auf die Adresse hört. Gezeigt wird, was kurz danach von anderen Geräten kam.';
+
+  @override
+  String get whoSwTitle => 'Wer hat geschaltet?';
+
+  @override
+  String get whoSwTool => 'Jedes Schalten einer Adresse mit seinem Auslöser';
+
+  @override
+  String get whoSwExplain =>
+      'Für eine Adresse jedes Schreiben im gewählten Zeitraum, gruppiert nach Auslöser: das Gerät, das gesendet hat, und, wenn erkennbar, die Adresse, auf die es reagiert hat, etwa eine Logik nach dem Präsenzmelder. Steht kein Auslöser dabei, hat das Gerät von sich aus gesendet: ein Taster, eine Visualisierung oder eine Zeitschaltuhr.\n\nÜber den Langzeitverlauf reicht die Suche bis zu sieben Tage zurück. Ohne ETS-Projekt mit Verknüpfungen bleibt der Absender.';
+
+  @override
+  String get whoSwIntro => 'Wähle eine Adresse, etwa das Licht, das von selbst angeht.';
+
+  @override
+  String get whoSwIntroDetail => 'Busclear listet jedes Schalten mit Absender und Auslöser.';
+
+  @override
+  String get whoSwRecent => 'Zuletzt geschaltet';
+
+  @override
+  String get whoSwNight => 'Nur nachts';
+
+  @override
+  String get whoSwNightHint => '22–6 Uhr';
+
+  @override
+  String get whoSwEmpty => 'In diesem Zeitraum hat niemand auf die Adresse geschrieben.';
+
+  @override
+  String get whoSwEmptyFiltered => 'Kein Schalten passt zum Filter.';
+
+  @override
+  String get whoSwEvents => 'Schaltvorgänge';
+
+  @override
+  String get whoSwTriggers => 'Auslöser';
+
+  @override
+  String get whoSwOwn => 'ohne Auslöser davor';
+
+  @override
+  String whoSwVia(String device) {
+    return 'über $device';
+  }
+
+  @override
+  String whoSwCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count-mal', one: '1-mal');
+    return '$_temp0';
+  }
+
+  @override
+  String whoSwShowAll(int count) {
+    return 'Alle $count zeigen';
+  }
+
+  @override
+  String get whoSwOpen => 'Wer hat das geschaltet?';
+
+  @override
+  String get whoSwEmptyDetail => 'Wähle einen längeren Zeitraum oder schalte einmal, um es hier zu sehen.';
+
+  @override
+  String get whoSwAtNight => 'Davon nachts';
+
+  @override
+  String causeYesterday(String time) {
+    return 'gestern $time';
+  }
+
+  @override
+  String sceneInspBeforeLearn(String values) {
+    return 'vor dem Lernen $values';
+  }
+
+  @override
+  String get sceneInspSinceLearn => 'verglichen wird ab dann';
+
+  @override
+  String get sceneInspEmptyDetailWeek => 'Ruf die Szene auf, um sie hier zu sehen.';
+
+  @override
+  String get whoSwEmptyDetailWeek => 'Schalte einmal, um es hier zu sehen.';
+
+  @override
+  String get whoSwResetFilter => 'Filter zurücksetzen';
+
+  @override
+  String menuCountOpen(int count) {
+    return '$count offen';
+  }
+
+  @override
+  String get menuToggleLockedOn => 'an';
+
+  @override
+  String get menuToggleLockedOff => 'aus';
+
+  @override
+  String get menuToggleLocked => 'gesperrt';
+
+  @override
+  String get usTitle => 'Neue Sender';
+
+  @override
+  String get usTemplate => 'Neue Sender melden';
+
+  @override
+  String get usExplain =>
+      'Meldet sich einmal je Gerät, sobald ein Sender auf dem Bus auftaucht, der weder im Projekt steht noch als bekannt markiert ist – etwa ein fremdes Gerät oder ein ETS-Zugang über eine Schnittstelle. Die eigene Schnittstelle zählt nicht.';
+
+  @override
+  String get usNoProject =>
+      'Kein Projekt geladen: Ohne Projekt kennt der Wächter keine Geräte. Übernimm die Sender, die gerade auf dem Bus sind, als bekannt.';
+
+  @override
+  String get usNeedsBaseline =>
+      'Lade ein Projekt oder lass den Monitor eine Weile mithören, damit es Sender zum Übernehmen gibt.';
+
+  @override
+  String get usLearn => 'Aktuelle Sender als bekannt übernehmen';
+
+  @override
+  String usSeenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sender seit dem Verbinden',
+      one: '1 Sender seit dem Verbinden',
+      zero: 'Noch keine Sender gehört',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usProjectDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Geräte im Projekt',
+      one: '1 Gerät im Projekt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usKnownCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere bekannt',
+      one: '1 weiterer bekannt',
+      zero: 'keine weiteren bekannt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usKnown => 'Bekannte Sender';
+
+  @override
+  String get usKnownEmpty => 'Noch keine Sender als bekannt markiert. Geräte aus dem Projekt gelten immer als bekannt.';
+
+  @override
+  String usKnownRemove(String sender) {
+    return 'Nicht mehr als bekannt führen: $sender';
+  }
+
+  @override
+  String get usLearnNow => 'Aktuelle Sender übernehmen';
+
+  @override
+  String usLearned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sender übernommen',
+      one: '1 Sender übernommen',
+      zero: 'Keine neuen Sender übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usMarkKnown => 'Als bekannt markieren';
+
+  @override
+  String usMarked(String sender) {
+    return '$sender gilt jetzt als bekannt';
+  }
+
+  @override
+  String usHit(String sender, String group) {
+    return 'Neuer Sender $sender an $group';
+  }
+
+  @override
+  String get usNewSender => 'Neuer Sender: nicht im Projekt und nicht als bekannt markiert';
+
+  @override
+  String get pcTitle => 'Projektvergleich';
+
+  @override
+  String get pcAction => 'Zwei Stände vergleichen';
+
+  @override
+  String get pcExplain =>
+      'Vergleicht zwei importierte Projektstände: welche Gruppenadressen und Geräte neu sind, entfernt wurden oder sich geändert haben, mit Name, Datentyp, Gruppe, Beschreibung, Verknüpfungen, Produkt, Hersteller, Ort und Seriennummer.\n\nAls PDF mit deinem Briefkopf wird daraus ein Leistungsnachweis für den Kunden: was sich zwischen dem alten und dem neuen ETS-Stand getan hat.\n\nJeder Import eines geänderten Projekts legt einen neuen Stand an. Vorgewählt sind der Stand davor und der aktuelle.';
+
+  @override
+  String get pcBefore => 'Vorher';
+
+  @override
+  String get pcAfter => 'Nachher';
+
+  @override
+  String get pcSwap => 'Vorher und Nachher tauschen';
+
+  @override
+  String get pcNeedTwo => 'Ein Vergleich braucht mindestens zwei Projektstände.';
+
+  @override
+  String get pcNeedTwoDetail => 'Importiere das geänderte ETS-Projekt, dann entsteht ein neuer Stand.';
+
+  @override
+  String get pcSameState => 'Vorher und Nachher sind derselbe Stand.';
+
+  @override
+  String get pcSameStateDetail => 'Wähle oben zwei verschiedene Stände.';
+
+  @override
+  String get pcNoDifferences => 'Zwischen den beiden Ständen hat sich nichts geändert.';
+
+  @override
+  String get pcNoMatch => 'Keine Änderung passt zum Filter.';
+
+  @override
+  String get pcShowAll => 'Alle zeigen';
+
+  @override
+  String get pcFilterAll => 'Alle';
+
+  @override
+  String get pcAdded => 'Neu';
+
+  @override
+  String get pcRemoved => 'Entfernt';
+
+  @override
+  String get pcChanged => 'Geändert';
+
+  @override
+  String get pcGroups => 'Gruppenadressen';
+
+  @override
+  String get pcFilterGroups => 'Adressen';
+
+  @override
+  String get pcDevices => 'Geräte';
+
+  @override
+  String get pcSearch => 'Name oder Adresse suchen';
+
+  @override
+  String get pcTotal => 'Änderungen';
+
+  @override
+  String get pcFieldName => 'Name';
+
+  @override
+  String get pcFieldPath => 'Gruppe';
+
+  @override
+  String get pcFieldDpt => 'Datentyp';
+
+  @override
+  String get pcFieldDescription => 'Beschreibung';
+
+  @override
+  String get pcFieldLinks => 'Verknüpfungen';
+
+  @override
+  String get pcFieldProduct => 'Produkt';
+
+  @override
+  String get pcFieldManufacturer => 'Hersteller';
+
+  @override
+  String get pcFieldLocation => 'Ort';
+
+  @override
+  String get pcFieldSerial => 'Seriennummer';
+
+  @override
+  String get pcFieldMedium => 'Medium';
+
+  @override
+  String pcLinksSame(int count) {
+    return 'Verknüpfungen geändert ($count)';
+  }
+
+  @override
+  String get pcEmpty => 'leer';
+
+  @override
+  String get pcPdf => 'PDF für den Kunden';
+
+  @override
+  String pcPdfResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zwischen den beiden Ständen haben sich $count Einträge geändert.',
+      one: 'Zwischen den beiden Ständen hat sich 1 Eintrag geändert.',
+      zero: 'Zwischen den beiden Ständen hat sich nichts geändert.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcPdfNote =>
+      'Verglichen wurden die importierten ETS-Projekte: Gruppenadressen und Geräte mit Name, Datentyp, Gruppe, Beschreibung, Verknüpfungen, Produkt, Hersteller, Ort und Seriennummer. Erstellt mit Busclear.';
+
+  @override
+  String get scTitle => 'Schaltspiele';
+
+  @override
+  String get scTool => 'Schaltspiele je Relaiskanal, Hochrechnung aufs Jahr, Verschleiß';
+
+  @override
+  String scExplain(int days, int hours) {
+    return 'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis $days Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus länger als $hours Stunden still, zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.';
+  }
+
+  @override
+  String scAssumption(String life) {
+    return 'Angenommen: $life Schaltspiele Lebensdauer je Relais bei Nennlast, ein typischer Wert aus Datenblättern von KNX-Schaltaktoren. Das Projekt kennt die Werte deines Geräts nicht; mit LED-Treibern und anderer kapazitiver Last hält ein Relais oft deutlich kürzer. Jeder Wechsel zählt als ein Schaltspiel, die Schätzung ist also eher vorsichtig.';
+  }
+
+  @override
+  String scRulesExplain(int burst, int minutes, int years, int hours) {
+    return 'Hinweise gibt es bei mindestens $burst Wechseln innerhalb von $minutes Minuten (flatternder Melder, Logikschleife) oder bei einem Tempo, mit dem die angenommene Lebensdauer keine $years Jahre reicht. Durchschnitt und Hochrechnung erst ab $hours Stunden Beobachtung.';
+  }
+
+  @override
+  String get scChannels => 'Kanäle';
+
+  @override
+  String get scTotal => 'Schaltspiele';
+
+  @override
+  String scObserved(String observed, String from, String to) {
+    return '$observed beobachtet, $from bis $to';
+  }
+
+  @override
+  String scObservedDays(String days) {
+    return '$days Tage';
+  }
+
+  @override
+  String get scConspicuous => 'Auffällig';
+
+  @override
+  String get scAllChannels => 'Alle Kanäle';
+
+  @override
+  String scChannel(String label) {
+    return 'Kanal $label';
+  }
+
+  @override
+  String get scFromStatus => 'nach Rückmeldung';
+
+  @override
+  String get scFromCommand => 'nach Schaltbefehl';
+
+  @override
+  String scRate(String perDay, String perYear) {
+    return 'Ø $perDay am Tag · ≈ $perYear im Jahr';
+  }
+
+  @override
+  String scLife(String years) {
+    return 'Angenommene Lebensdauer reicht bei diesem Tempo rund $years Jahre';
+  }
+
+  @override
+  String scLifeAbove(int years) {
+    return 'Angenommene Lebensdauer reicht bei diesem Tempo über $years Jahre';
+  }
+
+  @override
+  String get scNoSwitching => 'Im Zeitraum nicht geschaltet';
+
+  @override
+  String get scNoProjection => 'Für Durchschnitt und Hochrechnung zu kurz beobachtet';
+
+  @override
+  String scShortNotice(String observed, int hours) {
+    return 'Erst $observed beobachtet. Durchschnitt und Hochrechnung brauchen $hours Stunden; mit eingeschaltetem Langzeitverlauf zählt die App über Tage.';
+  }
+
+  @override
+  String get scElectronic => 'Elektronischer Ausgang: kein Relaisverschleiß';
+
+  @override
+  String scHintFlapping(int count, int minutes, String when) {
+    return 'Schaltet in kurzer Folge: $count Wechsel in $minutes Minuten am $when. Vermutlich ein flatternder Präsenzmelder oder eine Logikschleife.';
+  }
+
+  @override
+  String scHintHeavy(String perDay, String years) {
+    return 'Schaltet etwa $perDay-mal am Tag; die angenommene Lebensdauer reicht so nur rund $years Jahre. Vermutlich eine sehr kurze Nachlaufzeit oder eine Logik, die zu oft schaltet.';
+  }
+
+  @override
+  String get scNone => 'Keine Relaiskanäle erkannt';
+
+  @override
+  String get scNoneDetail =>
+      'Gezählt werden Schaltkanäle von Aktoren auf der Hutschiene mit einer Schaltadresse (DPT 1) im ETS-Projekt.';
+
+  @override
+  String scReading(int done, int total) {
+    return 'Verlauf wird gelesen: $done von $total Tagen';
+  }
+
+  @override
+  String get scCheckTitle => 'Auffällig viele Schaltspiele';
+
+  @override
+  String get scCheckHint =>
+      'Kanäle, die in kurzer Folge schalten oder ihr Relais schnell verschleißen. Mehr unter Schaltspiele.';
+
+  @override
+  String scCheckFlapping(int count, int minutes) {
+    return '$count Wechsel in $minutes Minuten';
+  }
+
+  @override
+  String scCheckHeavy(String perDay) {
+    return 'etwa $perDay-mal am Tag';
+  }
+
+  @override
+  String get scOtherChannels => 'Weitere Kanäle';
+
+  @override
+  String get ackAction => 'Als i.O. quittieren';
+
+  @override
+  String get ackDialogTitle => 'Hinweis als i.O. quittieren';
+
+  @override
+  String get ackDialogIntro =>
+      'Danach zählt der Hinweis nicht mehr als Warnung. Er bleibt mit deiner Erklärung unter „Als i.O. quittiert“ sichtbar, auch in Berichten, und lässt sich jederzeit zurücknehmen.';
+
+  @override
+  String get ackReasonLabel => 'Warum ist das hier in Ordnung?';
+
+  @override
+  String get ackReasonHint => 'z. B. Uhrzeit kommt gewollt über einen Tunnel';
+
+  @override
+  String get ackReasonRequired => 'Bitte kurz begründen.';
+
+  @override
+  String get ackConfirm => 'Quittieren';
+
+  @override
+  String get ackWithdraw => 'Zurücknehmen';
+
+  @override
+  String get ackWithdrawn => 'Quittierung zurückgenommen, der Hinweis zählt wieder.';
+
+  @override
+  String get ackGroupTitle => 'Als i.O. quittiert';
+
+  @override
+  String get ackGroupHint =>
+      'Gewollte Besonderheiten dieser Anlage. Sie zählen nicht mehr als Befund; zurückgenommen gelten sie wieder.';
+
+  @override
+  String ackReportLine(String reason) {
+    return 'Als i.O. quittiert: $reason';
+  }
+
+  @override
+  String ackMeta(String date) {
+    return 'Quittiert am $date';
+  }
+
+  @override
+  String ackMetaBy(String name, String date) {
+    return 'Quittiert von $name am $date';
   }
 }

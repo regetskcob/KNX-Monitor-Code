@@ -131,6 +131,16 @@ class XknxEditorHandover {
         note(group: a, text: s.xknxNoteDptLikely(dpt));
       }
     }
+    // Hints acknowledged in Busclear: the reason goes into the comment, so the project says why
+    // the particularity is intended.
+    for (final (t, a) in tasks.acknowledged) {
+      final line = '${etsTaskTitle(t)}: ${s.ackReportLine(a.reason)}';
+      if (t.group != null) {
+        note(group: t.group, text: line);
+      } else if (t.device != null) {
+        note(device: t.device, text: line);
+      }
+    }
     final lint = ProjectLint.of(project);
     for (final d in lint.devicesNeverProgrammed) {
       note(device: d.address, text: s.xknxNoteNeverProgrammed);

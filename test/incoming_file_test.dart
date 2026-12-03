@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/locale_controller.dart';
 import 'package:knx_monitor/model/incoming_file.dart';
 import 'package:knx_monitor/platform/incoming_files.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/handover_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 void main() {
   group('Startargumente', () {
@@ -18,6 +19,7 @@ void main() {
       expect(packagePathFromArgs(const ['--flag', '/tmp/a.knxhandover', '/tmp/b.knxreport']), '/tmp/a.knxhandover');
       expect(packagePathFromArgs(const ['/tmp/A.KNXREPORT']), '/tmp/A.KNXREPORT');
       expect(packagePathFromArgs(const [r'C:\Kunden\a.knxhandover']), r'C:\Kunden\a.knxhandover');
+      expect(packagePathFromArgs(const ['--flag', '/tmp/Hausplan.knxplan']), '/tmp/Hausplan.knxplan');
     });
 
     test('file-URI wird zum Pfad, andere Schemata zählen nicht', () {
@@ -131,7 +133,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: Builder(

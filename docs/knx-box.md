@@ -365,13 +365,38 @@ Everything that belongs to an installation lives in `installations/<id>/`:
 | Path in `installations/<id>/` | Content |
 | --- | --- |
 | `server.json` (+ `.bak`) | Bus connection and recording settings |
-| `catalog.json`, `dpt_overrides.json`, `name_overrides.json`, `learned.json` | Group address catalog from the ETS project, datapoint types and names corrected in the app, addresses learned without a project (alarm notifications use learned and corrected names; the project takes precedence over learned ones) |
+| `catalog.json`, `dpt_overrides.json`, `name_overrides.json`, `learned.json` | Group address catalog from the ETS project, datapoint types and names corrected in the app, addresses and devices learned by teach-in without a project. Everything that names an address or device uses all of them, see [Names from teach-in](#names-from-teach-in) |
 | `project_states.json` | Older project states of the installation (valid from a date, stored as differences to `catalog.json`), written by the app in the browser so old telegrams keep the names of their time; the server itself always uses the current project |
 | `secure_keys.json` | Keys from the ETS keyring, readable only by the server (and admins) |
 | `history/YYYY-MM-DD.ndjson[.gz]`, `history/unsynced-*.ndjson` | The recording (below) |
 | `status/availability-YYYY-MM.ndjson` | Heartbeat once a minute: `{"t", "c" (connected), "n" (telegrams)}`, kept 3 months |
 | `status/busmon-YYYY-MM-DD.json` | Daily counters in kBerry bus monitor mode (data, ACK, NAK, busy, damaged) |
 | `recordings/`, `charts.json`, `export.json`, … | Data the app stores through `/api/files/` |
+
+### Names from teach-in
+
+Names learned by teach-in in the app (`learned.json`) reach the box like the project:
+right after each change, after setup and when the box is back. Notifications, watchers,
+the event channel, MQTT and InfluxDB export, events to Home Assistant, reports and
+the MCP tools then show them instead of raw addresses. The server merges the files the
+same way as the app (`ha-addon/knx_monitor/server/lib/src/app_catalog.dart`): the ETS
+project takes precedence; a learned address fills in an address the project lacks, a name
+it left at the ETS default ("Neue Gruppenadresse", the address itself) or a missing
+datapoint type; a learned device fills in a device the project does not know; names
+corrected in the app replace both. The handover to the XKNX Editor uses the project
+without learned names.
+
+Several devices can teach in names for the same installation. Each app remembers which
+addresses it learned, renamed or forgot since it last shared with the box, and merges:
+the box's names stay, those changed on this device replace or remove theirs, and the
+result goes to the box and back into the app. The same address changed on two devices:
+the one that shares last wins. A paired device without the box password cannot change
+the installation, so its learned names stay on that device.
+
+The file API refuses a `learned.json` or `name_overrides.json` that is not what the app
+writes (not JSON, a group address outside 0–65535, a name that is not text or longer than
+1024 characters, an unknown address style) with `400`, and never appends to them. Boxes
+with an older server simply have no `learned.json`: names come from the project alone.
 
 Restoring a [box backup](backup-format.md#box-backup) adds `restore-staging/`
 (an uploaded backup while it is checked) and `restore-previous/<time>/` (the state

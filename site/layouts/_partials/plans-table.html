@@ -1,0 +1,43 @@
+{{- /*
+  Free/Plus/Pro side by side, one row per function, grouped as in
+  data/home/<lang>.yaml (pricing.plans, pricing.groups). Shown under the
+  price cards on /changelog/#prices. true = included, false = not, any other
+  value is printed as is (limits like "1 Stunde").
+*/ -}}
+{{- $p := . -}}
+{{- $de := eq site.Language.Lang "de" -}}
+{{- with $p.groups }}
+<div class="tz-plans-wrap">
+  <table class="tz-plans">
+    <caption class="tz-sr">{{ cond $de "Funktionen je Stufe" "Features per tier" }}</caption>
+    <thead>
+      <tr>
+        <td></td>
+        {{- range $p.plans }}
+        <th scope="col"{{ if eq .name "Pro" }} class="tz-plans-pro"{{ end }}>{{ .name }}</th>
+        {{- end }}
+      </tr>
+    </thead>
+    {{- range . }}
+    <tbody>
+      <tr class="tz-plans-group"><th scope="rowgroup" colspan="4">{{ .title }}</th></tr>
+      {{- range .rows }}
+      {{- $row := . }}
+      <tr>
+        <th scope="row">{{ .label }}</th>
+        {{- range $key := slice "free" "plus" "pro" }}
+        {{- $v := index $row $key }}
+        <td{{ if eq $key "pro" }} class="tz-plans-pro"{{ end }}>
+          {{- if eq $v true }}<span aria-hidden="true">✓</span><span class="tz-sr">{{ cond $de "enthalten" "included" }}</span>
+          {{- else if eq $v false }}<span class="tz-plans-no" aria-hidden="true">–</span><span class="tz-sr">{{ cond $de "nicht enthalten" "not included" }}</span>
+          {{- else if eq $v (cond $de "unbegrenzt" "unlimited") }}<span class="tz-plans-value"><span class="tz-plans-long">{{ $v }}</span><span class="tz-plans-short" aria-hidden="true">∞</span></span>
+          {{- else }}<span class="tz-plans-value">{{ $v }}</span>{{ end -}}
+        </td>
+        {{- end }}
+      </tr>
+      {{- end }}
+    </tbody>
+    {{- end }}
+  </table>
+</div>
+{{- end }}

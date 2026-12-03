@@ -1,5 +1,5 @@
 name: device_art
-description: Prüft und kompiliert Herstellergrafiken (SVG + Manifest) zu assets/device_art.
+description: Prüft und kompiliert Herstellergrafiken (SVG + Manifest) zu assets/device_art und prüft ihre Breite gegen die ETS-Produktdaten.
 publish_to: none
 
 environment:
@@ -7,4 +7,8 @@ environment:
 
 # Separate package, because vector_graphics_compiler needs an older xml than the app.
 dependencies:
+  archive: ^4.6.0
   vector_graphics_compiler: ^1.1.19
+
+dev_dependencies:
+  test: ^1.31.1

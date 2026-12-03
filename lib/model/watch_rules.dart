@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../catalog_store.dart';
 import '../knx/dali.dart';
 import '../knx/telegram.dart';
+import '../l10n/locale_controller.dart';
 import '../platform/addon.dart';
 import 'installation.dart';
 import 'plan.dart';
@@ -29,7 +30,26 @@ class WatchRule {
     this.enabled = true,
     this.bits,
     this.title,
+    this.known,
   });
+
+  /// Watcher on new senders: fires once per individual address that is neither in the project
+  /// (or the learned devices) nor in [known]. Stored on the broadcast group address 0/0/0 with a
+  /// [value] no decoded value contains, like [WatchRule.flags]: an older app or server that does
+  /// not know [known] then never fires instead of firing on every telegram.
+  const WatchRule.newSenders({
+    required this.id,
+    required Set<int> this.known,
+    required String this.title,
+    this.sound = true,
+    this.enabled = true,
+  }) : address = 0,
+       value = newSendersValue,
+       compare = ValueCompare.contains,
+       bits = null;
+
+  /// [value] of a [WatchRule.newSenders] rule; never part of a decoded value.
+  static const newSendersValue = 'senders';
 
   /// Watcher on the flags of a datapoint (see [bits]), e.g. "DALI fault" on a diagnostic address.
   /// [value] is set to a text no decoded value contains: an older app that does not know [bits]
@@ -42,7 +62,8 @@ class WatchRule {
     this.sound = true,
     this.enabled = true,
   }) : value = 'bits',
-       compare = ValueCompare.contains;
+       compare = ValueCompare.contains,
+       known = null;
 
   factory WatchRule.fromJson(Map<String, Object?> j) => tryParse(j) ?? (throw FormatException('watch rule: $j'));
 
@@ -69,7 +90,20 @@ class WatchRule {
         _ => null,
       },
       title: title is String ? title : null,
+      known: _knownOf(json['senders']),
     );
+  }
+
+  /// The known senders of a [WatchRule.newSenders] rule (`senders: {known: [...]}`); `null` for
+  /// any other rule. Entries that are no individual address are dropped.
+  static Set<int>? _knownOf(Object? senders) {
+    if (senders is! Map) return null;
+    final list = senders['known'];
+    return {
+      if (list is List)
+        for (final a in list.take(0x10000))
+          if (a is int && a >= 0 && a <= 0xFFFF) a,
+    };
   }
 
   final String id;
@@ -92,17 +126,36 @@ class WatchRule {
   /// Description of a [bits] rule ("DALI-Fehler · EVG 12"), in the language it was created in.
   final String? title;
 
+  /// Senders the user marked as known (or learned as a baseline) for a [WatchRule.newSenders]
+  /// rule; `null` for every other rule.
+  final Set<int>? known;
+
+  /// Whether this rule reports new senders instead of a group address.
+  bool get watchesSenders => known != null;
+
   TriggerConfig get condition =>
       TriggerConfig(kind: TriggerKind.address, address: address, value: value, compare: compare);
 
-  bool matches(Telegram t, TelegramLog log) {
+  /// Whether [source] counts as a new sender for this rule: not in the project or the learned
+  /// devices, not marked known, and none of [own] (our tunnel, the server's interfaces).
+  bool isNewSender(int source, {Set<int> own = const {}}) =>
+      known != null &&
+      !known!.contains(source) &&
+      !own.contains(source) &&
+      CatalogStore.instance.device(source) == null;
+
+  /// [own]: individual addresses of our own connection(s); only used by new-sender rules.
+  bool matches(Telegram t, TelegramLog log, {Set<int> own = const {}}) {
     if (!enabled) return false;
+    // Any telegram type counts, a read request from a foreign device too.
+    if (watchesSenders) return !t.outgoing && isNewSender(t.source, own: own);
     final bits = this.bits;
     if (bits == null) return condition.matches(t, log);
     return t.destination == address && t.type != TelegramType.read && !t.isSmall && bitsCheckMatches(bits, t.data);
   }
 
-  String describe() => title ?? condition.describe();
+  /// The stored [title] of a new-sender rule is for older apps; this one is in the current language.
+  String describe() => watchesSenders ? s.usTitle : title ?? condition.describe();
 
   /// Datapoint types whose numeric value the server reads itself (like [numericValue]).
   static const _serverNumeric = {5, 6, 7, 8, 9, 12, 13, 14};
@@ -120,6 +173,15 @@ class WatchRule {
   Map<String, Object?>? serverCheck() {
     // Flags: only a server that knows the check kind gets it; otherwise the app checks.
     if (bits != null) return ServerFeatures.instance.bitsCheck ? {'bits': bits} : null;
+    // New senders: the server gets the whole known set (project devices included), since it has
+    // no device list of its own; its own interfaces it knows itself.
+    if (known case final known?) {
+      if (!ServerFeatures.instance.sendersCheck) return null;
+      final all = {...known, ...CatalogStore.instance.catalog.devices.keys}.toList()..sort();
+      return {
+        'senders': {'known': all},
+      };
+    }
     final want = value?.trim() ?? '';
     if (want.isEmpty) return const {'any': true};
     final dpt = CatalogStore.instance.dptOf(address);
@@ -160,7 +222,7 @@ class WatchRule {
     _ => null,
   };
 
-  WatchRule copyWith({bool? sound, bool? enabled}) => WatchRule(
+  WatchRule copyWith({bool? sound, bool? enabled, Set<int>? known}) => WatchRule(
     id: id,
     address: address,
     value: value,
@@ -169,6 +231,7 @@ class WatchRule {
     enabled: enabled ?? this.enabled,
     bits: bits,
     title: title,
+    known: known ?? this.known,
   );
 
   Map<String, Object?> toJson() => {
@@ -180,8 +243,13 @@ class WatchRule {
     'enabled': enabled,
     'bits': ?bits,
     'title': ?title,
+    if (known case final known?) 'senders': {'known': known.toList()..sort()},
   };
 }
+
+/// Key under which a hit is debounced and throttled: per rule, for a new-sender rule per sender,
+/// so a second new device within the cooldown is not swallowed.
+String watchHitKey(WatchHit hit) => hit.rule.watchesSenders ? '${hit.rule.id}/${hit.telegram.source}' : hit.rule.id;
 
 /// A hit: which rule, which telegram; [fromServer]: reported by the add-on or
 /// box, the notification to Home Assistant has already been sent.
@@ -273,7 +341,7 @@ class WatchRules extends ValueNotifier<List<WatchRule>> {
   /// Rule with a description for the notification and a checkable form; without
   /// the watcher tier, without [WatchRule.serverCheck] (the server then does not check it).
   static Map<String, Object?> _serverEntry(WatchRule r, {required bool allowed}) {
-    final name = CatalogStore.instance.info(r.address)?.name;
+    final name = r.watchesSenders ? null : CatalogStore.instance.info(r.address)?.name;
     return {
       ...r.toJson(),
       'label': r.describe(),
@@ -326,6 +394,8 @@ class WatchRules extends ValueNotifier<List<WatchRule>> {
   }
 
   Future<void> remove(String id) async {
+    // A rule set up again starts afresh: every still unknown sender reports once more.
+    _alerted.remove(id);
     value = [
       for (final r in value)
         if (r.id != id) r,
@@ -336,19 +406,74 @@ class WatchRules extends ValueNotifier<List<WatchRule>> {
   /// Whether there is already a rule for [address].
   WatchRule? forAddress(int address) {
     for (final r in value) {
-      if (r.address == address) return r;
+      if (r.address == address && !r.watchesSenders) return r;
     }
     return null;
   }
 
+  /// The rule reporting new senders, if there is one (the app offers one only).
+  WatchRule? get senderRule {
+    for (final r in value) {
+      if (r.watchesSenders) return r;
+    }
+    return null;
+  }
+
+  /// Whether [source] would alert as a new sender (detail sheet: "mark as known").
+  bool isNewSender(int source, {Set<int> own = const {}}) => senderRule?.isNewSender(source, own: own) ?? false;
+
+  /// Adds [addresses] to the known senders of every new-sender rule (from an alert, the detail
+  /// sheet or "learn current senders"). Returns how many were new.
+  Future<int> markKnown(Iterable<int> addresses) async {
+    var added = 0;
+    final next = <WatchRule>[];
+    for (final r in value) {
+      final known = r.known;
+      if (known == null) {
+        next.add(r);
+        continue;
+      }
+      final more = {...known, ...addresses};
+      if (more.length - known.length > added) added = more.length - known.length;
+      next.add(more.length == known.length ? r : r.copyWith(known: more));
+    }
+    if (added == 0) return 0;
+    value = next;
+    await _save();
+    return added;
+  }
+
+  /// Takes [address] off the known senders again: it alerts the next time it sends.
+  Future<void> forgetKnown(int address) async {
+    value = [
+      for (final r in value)
+        if (r.known case final known? when known.contains(address))
+          r.copyWith(known: {...known}..remove(address))
+        else
+          r,
+    ];
+    for (final seen in _alerted.values) {
+      seen.remove(address);
+    }
+    await _save();
+  }
+
+  /// Senders already reported per new-sender rule: each one alerts once, not on every telegram.
+  /// Kept for the session only: after a restart a still unknown sender reports once more.
+  final _alerted = <String, Set<int>>{};
+
+  /// At most this many reported senders are remembered per rule (a wrong project on a big bus).
+  static const _alertedMax = 4096;
+
   /// Checks an incoming telegram (from the live monitor). [server]: on the shared
   /// tunnel of the add-on or box – there the server checks the rules it can and
-  /// reports them via [report].
-  void check(Telegram t, TelegramLog log, {DateTime? now, bool server = false}) {
+  /// reports them via [report]. [own]: individual addresses of our own connection(s), which
+  /// never count as new senders.
+  void check(Telegram t, TelegramLog log, {DateTime? now, bool server = false, Set<int> own = const {}}) {
     final at = now ?? DateTime.now();
     for (final r in value) {
       if (server && _serverRules.contains(r.id)) continue;
-      if (!r.matches(t, log)) continue;
+      if (!r.matches(t, log, own: own)) continue;
       _hit(r, t, at, fromServer: false);
     }
   }
@@ -362,9 +487,16 @@ class WatchRules extends ValueNotifier<List<WatchRule>> {
   }
 
   void _hit(WatchRule r, Telegram t, DateTime at, {required bool fromServer}) {
-    final last = _last[r.id];
-    if (last != null && at.difference(last) < cooldown) return;
-    _last[r.id] = at;
+    if (r.watchesSenders) {
+      // Once per sender instead of a cooldown: a new device that keeps sending rings once.
+      final seen = _alerted.putIfAbsent(r.id, () => <int>{});
+      if (seen.contains(t.source) || seen.length >= _alertedMax) return;
+      seen.add(t.source);
+    } else {
+      final last = _last[r.id];
+      if (last != null && at.difference(last) < cooldown) return;
+      _last[r.id] = at;
+    }
     _hits.add((rule: r, telegram: t, fromServer: fromServer));
   }
 }

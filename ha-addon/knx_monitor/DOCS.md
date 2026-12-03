@@ -32,6 +32,10 @@ the ETS catalog, recordings and long-term history in the add-on's data folder
    KNX integration already has (uploaded in its KNX panel or sent from the XKNX
    Editor). Taken from Home Assistant, the group addresses its entities and
    exposes write to count as having a sender in the project check.
+   No project at hand? **Teach-in** names group addresses and devices by
+   pressing buttons. The add-on uses those names too: notifications, watcher
+   and alarm events, MQTT and InfluxDB export show them instead of the
+   addresses. A name from an ETS project takes precedence.
 
 Gateway address and language are chosen in the app and remembered per browser.
 
@@ -352,23 +356,24 @@ Blueprints for the key figures:
 Without a broker everything else keeps working; the device appears as soon as
 one is set up (the add-on checks every 5 minutes).
 
-## Every telegram to MQTT (preview)
+## Every telegram to MQTT
 
-A first version for testing ([issue #11](https://github.com/regetskcob/KNX-Monitor/issues/11)):
-the add-on sends every group telegram as JSON to the MQTT broker, with the
+The add-on sends every group telegram as JSON to the MQTT broker, with the
 receive time and what the ETS project knows. Long-term analysis can then run in
 your own database (Node-RED, Telegraf, TimescaleDB, ioBroker, your own scripts).
+Topics and fields are stable: new fields may be added, existing ones keep their
+name and meaning.
 
 **Off by default.** Switch it on with the add-on option **Every telegram to
 MQTT** (`mqtt_telegrams`) and restart the add-on; Docker and the box use
 `MQTT_TELEGRAMS=true` (with `MQTT_HOST` and friends). Anyone who can read the
 broker sees the addresses, names and values of your installation.
 
-**In the app:** from the next version on, Tools › Data export has the same
-settings (stream on or off, group addresses, last value, raw data, repeats, KNX
-Secure telegrams). A change there applies at once, without a restart, and is
-kept. From then on the app's settings count, not the add-on options or
-environment variables, until you choose **Back to default** there. It needs a
+**In the app:** Exports › Continuous › Data export (in expert mode) has the
+same settings (stream on or off, group addresses, last value, raw data,
+repeats, KNX Secure telegrams). A change there applies at once, without a
+restart, and is kept. From then on the app's settings count, not the add-on
+options or environment variables, until you choose **Back to default** there. It needs a
 broker (Mosquitto in Home Assistant, `MQTT_HOST` elsewhere) and admin rights.
 
 **In Home Assistant:** while the stream is set up, the MQTT device "Busclear"
@@ -497,7 +502,7 @@ Security:
 - With a broker outside the host (Docker, box) use TLS (`MQTT_SSL=true`),
   otherwise the telegrams cross the network unencrypted.
 - Why a telegram stays off the broker is shown in three places: the app under
-  Tools → Data export (section "MQTT: every telegram", also in the web app of
+  Exports › Continuous › Data export (section "MQTT: every telegram", also in the web app of
   Docker and the box) with sent, dropped and left-out counts and the reason;
   the log, once per group address (add-on log, `docker logs`, box journal);
   and the state topic `knx_monitor/state` with `telegrams_sent`,
@@ -506,10 +511,13 @@ Security:
   `knx_monitor/telegram/`, so nothing on the broker can write to the bus
   through it.
 
-Not there yet (planned in the issue): settings in the app, and a switch and
-counters on the MQTT device. Feedback is welcome in the issue.
+Questions and ideas are welcome in
+[the issues](https://github.com/regetskcob/KNX-Monitor/issues).
 
-Telegraf example (to InfluxDB or TimescaleDB):
+Telegraf example (to InfluxDB or TimescaleDB). `value` is a number, but
+`true`/`false` for DPT 1; the converter turns those into 1 and 0, so the field
+keeps one type (InfluxDB refuses a field that changes between boolean and
+number):
 
 ```toml
 [[inputs.mqtt_consumer]]
@@ -526,8 +534,14 @@ Telegraf example (to InfluxDB or TimescaleDB):
       path = "ga_name"
     [[inputs.mqtt_consumer.json_v2.field]]
       path = "value"
-      type = "float"
+
+[[processors.converter]]
+  namepass = ["knx"]
+  [processors.converter.fields]
+    float = ["value"]
 ```
+
+Read requests carry no `value`; they arrive without that field.
 
 Node-RED example: warns when the bathroom temperature (`1/2/3`) goes above
 25 °C. With "Keep last value" on, the flow knows the current value right after
@@ -646,14 +660,21 @@ is not an alarm system: urgent findings are checked once a day.
 
 ## Data export
 
-Tools › Data export, off by default, for your own Grafana:
+Exports › Continuous › Data export (in expert mode), off by default, for your
+own Grafana:
 
 - **Prometheus:** a separate port (default 9464) serves `/metrics`, only to the local
   network and only with the bearer token the app shows once. The add-on uses the host
-  network, so the port needs no further setting.
-- **InfluxDB 1 or 2:** the add-on sends to the address you enter.
+  network, so the port needs no further setting. Docker in bridge mode needs the port
+  published (`-p 9464:9464`; after changing the port in the app, publish that port
+  instead), the Busclear Box needs LAN access for scraping over the cable.
+- **InfluxDB 1 or 2:** the add-on sends to the address you enter (organisation and
+  bucket for InfluxDB 2, database for InfluxDB 1).
 - Without "Include addresses, names and values" only bus counters are exported.
-- The Grafana templates for both can be saved from the same page.
+- Grafana templates can be saved from the same page: one for Prometheus, one for
+  InfluxDB with Flux (InfluxDB 2, or 1.8 with Flux enabled) and one with InfluxQL
+  (InfluxDB 1, or InfluxDB 2 with a database mapping). Import them in Grafana under
+  Dashboards › Import and choose the data source.
 
 ## Without an own tunnel
 
@@ -703,8 +724,8 @@ dashboard_card: true
   faults) and "Health findings". The check only reads the history and the
   project and sends nothing on the bus, so it is the same in read-only mode;
   the app's read test (who answers a read request) is not part of it. Docker
-  and the Busclear Box use `HEALTH_CHECK=true`. The app shows under Tools ›
-  Data export › Home Assistant whether it is on and when it last ran.
+  and the Busclear Box use `HEALTH_CHECK=true`. The app shows under Exports ›
+  Continuous › Data export › Home Assistant whether it is on and when it last ran.
 
 ## Updates and going back
 

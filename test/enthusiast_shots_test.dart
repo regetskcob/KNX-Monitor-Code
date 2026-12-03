@@ -3,7 +3,7 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -21,6 +21,7 @@ import 'package:knx_monitor/ui/ha_config_screen.dart';
 import 'package:knx_monitor/ui/inventory_view.dart';
 import 'package:knx_monitor/ui/security_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // Bilder der Enthusiasten-Werkzeuge im Demo-Haus für den PR, nach
 // build/enthusiast_shots/ (nicht im Repo). Nur auf Wunsch:
@@ -89,7 +90,7 @@ void main() {
         theme: AppTheme.light(),
         locale: const Locale('de'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: home,
       ),
     );

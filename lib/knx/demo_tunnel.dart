@@ -326,6 +326,8 @@ class DemoTunnel extends KnxTunnel {
       // The DALI gateway has its own script ([_daliStep]): its addresses stay out of the random
       // traffic, so the rest of the demo (and its images) runs as before.
       if (DemoDali.owns(ga)) continue;
+      // The scene is a command, not a state: no initial value, its own script ([_sceneStep]).
+      if (ga == DemoScene.address) continue;
       _values[ga] = switch ((d.main, d.sub)) {
         (9, 1) => ga == _ga('4/0/0') ? 11.5 : 20.5 + _rng.nextDouble() * 2,
         (9, 4) => ga == _ga('4/0/2') ? 8000 + _rng.nextDouble() * 4000 : 120 + _rng.nextDouble() * 400,
@@ -347,6 +349,10 @@ class DemoTunnel extends KnxTunnel {
   void _step() {
     if (frozen) return;
     _tick++;
+    // The scene without the random generator, so the rest of the demo runs as before.
+    if (_tick % DemoScene.every == DemoScene.first) {
+      _sceneStep();
+    }
     if (withTapPoints) {
       final down = _tick % tapCycle >= tapDownFrom && _tick % tapCycle < tapDownTo;
       if (down != _tapDown) {
@@ -421,6 +427,57 @@ class DemoTunnel extends KnxTunnel {
           _values[_ga('5/0/1')] = _values[_ga('5/0/1')]! + 1;
           _emit(_ga('5/0/1'));
         }
+    }
+  }
+
+  // --- Scene ---------------------------------------------------------------------
+
+  int _sceneCalls = 0;
+
+  /// Dim value the residents last taught for the scene "evening".
+  double _sceneDim = 40;
+
+  /// A call of the living room scene: "evening" (1) and "off" (2) in turns; once in a round of
+  /// twelve (about every nine minutes live) the residents teach "evening" with another dim value
+  /// instead. Light, dimmer and shutter answer like real actuators, the dimmer with its fade (a
+  /// value on the way, then the end value).
+  void _sceneStep() {
+    final i = _sceneCalls++ % 12;
+    final learn = i == 9;
+    final evening = i.isEven || learn;
+    final scene = evening ? 1 : 2;
+    if (learn) {
+      _sceneDim = _sceneDim == 40 ? 60 : 40;
+    }
+    _values[DemoScene.address] = ((learn ? 0x80 : 0) | (scene - 1)).toDouble();
+    _emit(DemoScene.address);
+    if (learn) {
+      return;
+    }
+    final dimmer = _ga('1/3/0');
+    final from = _values[dimmer] ?? 0;
+    final dim = evening ? _sceneDim : 0.0;
+    _values[_ga('1/0/0')] = evening ? 1 : 0;
+    _values[_ga('1/2/0')] = dim;
+    final reports = <(Duration, int, double)>[
+      (const Duration(milliseconds: 140), _ga('1/1/0'), evening ? 1 : 0),
+      if (from != dim) (const Duration(milliseconds: 320), dimmer, ((from + dim) / 2).roundToDouble()),
+      (const Duration(milliseconds: 900), dimmer, dim),
+      (const Duration(milliseconds: 1400), _ga('3/0/0'), evening ? 70 : 0),
+    ];
+    for (final (delay, ga, value) in reports) {
+      void report() {
+        _values[ga] = value;
+        _emit(ga);
+      }
+
+      if (_sink != null) {
+        report();
+      } else {
+        Timer(delay, () {
+          if (state.value == TunnelState.connected) report();
+        });
+      }
     }
   }
 
@@ -635,6 +692,17 @@ class DemoTunnel extends KnxTunnel {
 
 int _ga(String s) => parseGroup(s)!;
 
+/// The scene of the demo house (DPT 18.001) and when it is called.
+abstract final class DemoScene {
+  static final address = _ga('1/4/0');
+
+  /// Steps between two calls (about 43 s live) and the step of the first one. Both keep the call
+  /// on step 1 of the six-step round, far from the push buttons (step 5): a button pressed right
+  /// after would change the end state of the scene.
+  static const every = 48;
+  static const first = 43;
+}
+
 /// The DALI gateway of the demo house (1.1.40): a diagnostic object (DPT 237.600), four groups
 /// with switch and status, three emergency converters with status (DPT 244.600) and test result
 /// (DPT 245.600). All in main group 10.
@@ -841,6 +909,14 @@ GroupCatalog demoCatalog() {
       );
     }
   }
+  // A scene for the scene inspector: the living room button recalls "evening" and "off" for
+  // light, dimmer and shutter; now and then the residents teach "evening" anew ([_sceneStep]).
+  ga('1/4/0', t('EG WZ Szene', 'GF Living scene'), t('Beleuchtung › Szenen', 'Lighting › Scenes'), const Dpt(18, 1), [
+    press('1.1.30', t('Szenentaste', 'Scene key')),
+    hear('1.1.10'),
+    hear('1.1.11'),
+    hear('1.1.12'),
+  ]);
   ga('4/0/4', t('Luftfeuchte außen', 'Outdoor humidity'), t('Wetter', 'Weather'), const Dpt(9, 7), [send('1.2.20')]);
   ga('4/0/5', t('Dämmerung', 'Twilight'), t('Wetter', 'Weather'), const Dpt(1, 24), [send('1.2.20')]);
   ga('5/0/2', t('PV-Leistung', 'PV power'), t('Energie › Leistung', 'Energy › Power'), const Dpt(14, 56), [

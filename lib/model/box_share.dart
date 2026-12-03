@@ -27,6 +27,8 @@ enum BoxShareOutcome {
 /// Over an unencrypted connection ([BoxLink.plainOverNetwork]) the last shared state also serves
 /// to recognise the box: a file that was shared and is gone is not put there again without asking.
 abstract final class BoxShare {
+  static String hashOf(List<int> bytes) => _hash(bytes);
+
   static String _hash(List<int> bytes) => sha256.convert(bytes).toString();
 
   static String _key(String installation, String path) =>
@@ -37,6 +39,10 @@ abstract final class BoxShare {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key(installation, path), _hash(utf8.encode(text)));
   }
+
+  /// Hash of what was last provably on both this device and the box; `null` if never shared.
+  static Future<String?> sharedHash(String installation, String path) async =>
+      (await SharedPreferences.getInstance()).getString(_key(installation, path));
 
   /// Puts [local] on the box only if it is missing there or the box still holds
   /// the last shared state. Throws if the box does not respond.

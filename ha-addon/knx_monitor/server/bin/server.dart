@@ -44,7 +44,7 @@ import 'package:knx_monitor_server/files.dart';
 /// WLAN_PASSWORD, BOX_PASSWORD, BOX_LINK and LAN_ACCESS, not from arguments,
 /// so that no passwords show up in the process list.
 ///
-/// `server grafana [prometheus|influxdb]`: writes the Grafana template to
+/// `server grafana [prometheus|influxdb|influxql]`: writes the Grafana template to
 /// standard output (the same as `/api/export/grafana`).
 ///
 /// `server healthcheck`: exit code 0 if the server running on this machine

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';
@@ -13,6 +13,7 @@ import '../model/object_groups.dart';
 import '../model/plain_text.dart';
 import '../model/project_check.dart' show isDefaultGroupName;
 import '../model/teach_in.dart';
+import '../platform/addon.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
@@ -331,6 +332,14 @@ class _TeachInScreenState extends State<TeachInScreen> {
     if (ok ?? false) await _store.clearLearned();
   }
 
+  /// Where else the learned names count: on the paired Busclear Box ([CatalogStore] shares them)
+  /// or in the add-on, whose server reads the same files; `null` on a device on its own.
+  String? get _serverNote => Addon.onBox
+      ? s.tisNamesOnBox
+      : Addon.inHomeAssistant
+      ? s.tisNamesInAddon
+      : null;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -380,6 +389,9 @@ class _TeachInScreenState extends State<TeachInScreen> {
                     if (_demo) ...[
                       const SizedBox(height: Gap.item),
                       Text(s.learnDemoNote, style: theme.textTheme.bodySmall?.copyWith(color: hz.textFaint)),
+                    ] else if (_serverNote case final note?) ...[
+                      const SizedBox(height: Gap.item),
+                      Text(note, style: theme.textTheme.bodySmall?.copyWith(color: hz.textFaint)),
                     ],
                     if (wide)
                       // The work on the left (listen, name the caught event), what is already named

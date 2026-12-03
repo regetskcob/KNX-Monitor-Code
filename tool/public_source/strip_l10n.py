@@ -1,7 +1,7 @@
 """Removes the texts of the private parts from the public snapshot's ARB files.
 
 A key goes if its prefix belongs to a private part (account, team, Betriebs-
-lösung, Bauherren-Paket, GA assistant, device sync) and nothing left in the snapshot uses
+lösung, Bauherren-Paket, GA assistant, device sync, Verteiler-Doku) and nothing left in the snapshot uses
 it. Run from the snapshot root by tool/export_public_source.sh, which then
 regenerates the localizations.
 
@@ -12,7 +12,7 @@ import json
 import pathlib
 import re
 
-PREFIXES = ('account', 'team', 'biz', 'hp', 'ga', 'cloudSync')
+PREFIXES = ('account', 'team', 'biz', 'hp', 'ga', 'cloudSync', 'bd')
 
 root = pathlib.Path('.')
 code = '\n'.join(

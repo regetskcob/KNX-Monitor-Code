@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:knx_monitor/catalog_store.dart';
@@ -24,6 +24,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'memory_storage.dart';
 import 'window.dart';
+
+import 'package:knx_monitor/l10n/delegates.dart';
 
 void main() {
   final t0 = DateTime(2026, 10, 22, 21, 40);
@@ -287,7 +289,7 @@ void main() {
         theme: AppTheme.light(),
         locale: const Locale('de'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: RecordingTimelineScreen(recording: r),
       ),
     );

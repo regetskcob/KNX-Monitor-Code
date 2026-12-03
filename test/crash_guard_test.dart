@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizont/horizont.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
@@ -9,6 +9,7 @@ import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/connect_screen.dart' show CrashNotice;
 import 'package:knx_monitor/ui/server_restarts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 class _MemoryStorage implements AppStorage {
   final files = <String, String>{};
@@ -313,7 +314,7 @@ void main() {
 
   Widget app(Widget child) => MaterialApp(
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('de'),
     home: Scaffold(body: child),

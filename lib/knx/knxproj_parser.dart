@@ -46,7 +46,7 @@ GroupCatalog parseKnxproj(Uint8List bytes, {String? password, String? ets6Passwo
   final schema = master == null ? 20 : _schemaVersion(master.content);
 
   final project = _openProject(outer, password, ets6Password, schema);
-  final hardware = _products(outer, language);
+  final (texts: hardware, orderNumbers: orderNumbers) = _products(outer, language);
   final manufacturers = master == null ? const <String, String>{} : _manufacturers(master.content);
 
   final doc = XmlDocument.parse(utf8.decode(project.data, allowMalformed: true));
@@ -136,6 +136,8 @@ GroupCatalog parseKnxproj(Uint8List bytes, {String? password, String? ets6Passwo
       name: name.isNotEmpty ? name : product ?? s.projectDefaultDevice,
       product: product,
       manufacturer: productRef == null ? null : manufacturers[productRef.split('_').first],
+      manufacturerId: _manufacturerId(productRef),
+      orderNumber: orderNumbers[productRef],
       location: locations[di.getAttribute('Id')],
       description: _nonEmpty(di.getAttribute('Description')),
       serial: _serial(di.getAttribute('SerialNumber')),
@@ -163,6 +165,8 @@ GroupCatalog parseKnxproj(Uint8List bytes, {String? password, String? ets6Passwo
           name: '${devices[address]!.name} · ${_nonEmpty(el.getAttribute('Name')) ?? 'Tunnel ${i + 1}'}',
           product: product,
           manufacturer: devices[address]!.manufacturer,
+          manufacturerId: devices[address]!.manufacturerId,
+          orderNumber: devices[address]!.orderNumber,
           location: devices[address]!.location,
           tunnelOf: address,
         ),
@@ -362,15 +366,18 @@ int _schemaVersion(Uint8List master) {
   return int.tryParse(RegExp(r'knx\.org/xml/project/(\d+)').firstMatch(head)?.group(1) ?? '') ?? 20;
 }
 
-/// Product ID → product name (preferably in [language]) from all Hardware.xml files.
-Map<String, String> _products(Archive outer, String language) {
+/// Product ID → product name (preferably in [language]) and product ID → order number from all
+/// Hardware.xml files.
+({Map<String, String> texts, Map<String, String> orderNumbers}) _products(Archive outer, String language) {
   final result = <String, String>{};
+  final orders = <String, String>{};
   for (final f in outer.files.where((f) => f.name.endsWith('/Hardware.xml'))) {
     final doc = XmlDocument.parse(utf8.decode(f.content, allowMalformed: true));
     for (final p in doc.findAllElements('Product')) {
       final id = p.getAttribute('Id');
-      final text = p.getAttribute('Text');
-      if (id != null && text != null) result[id] = text;
+      if (id == null) continue;
+      if (p.getAttribute('Text') case final text?) result[id] = text;
+      if (_nonEmpty(p.getAttribute('OrderNumber')) case final order?) orders[id] = order;
     }
     final lang = doc.findAllElements('Language').where((l) => l.getAttribute('Identifier') == language).firstOrNull;
     if (lang == null) continue;
@@ -382,8 +389,14 @@ Map<String, String> _products(Archive outer, String language) {
       if (text != null && text.isNotEmpty) result[id] = text;
     }
   }
-  return result;
+  return (texts: result, orderNumbers: orders);
 }
+
+/// Manufacturer ID ("M-0083") from a product or application ID ("M-0083_H-…-P-…"), or `null`.
+String? _manufacturerId(String? ref) => switch (RegExp(r'^M-([0-9A-Fa-f]{4})_').firstMatch(ref ?? '')) {
+  final m? => 'M-${m.group(1)!.toUpperCase()}',
+  null => null,
+};
 
 /// Hardware2Program ID → application program ID from all Hardware.xml files.
 Map<String, String> _programsOfHardware(Archive outer) {

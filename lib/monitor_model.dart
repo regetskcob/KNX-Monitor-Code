@@ -13,7 +13,7 @@ import 'model/tap_points.dart';
 import 'model/trigger.dart';
 import 'model/telegram_log.dart';
 
-import 'package:flutter/material.dart' show DateUtils, debugPrint;
+import 'package:material_ui/material_ui.dart' show DateUtils, debugPrint;
 
 import 'model/history_store.dart';
 import 'model/activity_range.dart';
@@ -328,6 +328,24 @@ class MonitorModel extends TelegramLog {
   /// Upper limit for [session] (protects memory when running for days).
   static const sessionLimit = 200000;
 
+  /// Individual addresses of our own connection(s): the tunnel, every tap point of a multi
+  /// connection, the further tap points of add-on or box. Never a new sender for the watcher.
+  Set<int> get ownAddresses => {
+    ?tunnel.tunnelAddress,
+    if (tunnel case final MultiTunnel multi)
+      for (final c in multi.children) ?c.tunnelAddress,
+    if (tunnel case final SharedTunnel shared) ...shared.tapAddresses,
+  };
+
+  /// Senders seen in this session that are not ours, for "learn current senders as known".
+  Set<int> get seenSenders {
+    final own = ownAddresses;
+    return {
+      for (final t in session)
+        if (!t.outgoing && !own.contains(t.source)) t.source,
+    };
+  }
+
   /// All telegrams since connecting – for the diagnostics package and export. [log] keeps only the
   /// last [maxEntries] for display.
   final session = <Telegram>[];
@@ -352,7 +370,9 @@ class MonitorModel extends TelegramLog {
     minutes.add(t.time, alarm: alarm);
     super.add(t);
     _checkTrigger(t);
-    if (Plan.instance.allows(Feature.watcher)) WatchRules.instance.check(t, this, server: tunnel is SharedTunnel);
+    if (Plan.instance.allows(Feature.watcher)) {
+      WatchRules.instance.check(t, this, server: tunnel is SharedTunnel, own: ownAddresses);
+    }
     if (Plan.instance.allows(Feature.commissioning)) Commissioning.instance.observe(t);
     if (Plan.instance.allows(Feature.soundAck)) SoundAck.instance.check(t);
     DaliStore.instance.observe(t);

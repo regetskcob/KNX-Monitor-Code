@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizont/horizont.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
@@ -125,5 +125,42 @@ void main() {
       expect(find.text('Monitor'), findsOneWidget);
       expect(find.text('Hinweis Sperren'), findsNothing);
     });
+  });
+
+  testWidgets('waiting count: on the sidebar entry and as a dot on the menu button, gone at zero', (tester) async {
+    final waiting = ValueNotifier<int>(2);
+    addTearDown(waiting.dispose);
+    MoreMenu counted() => MoreMenu(
+      tools: [
+        ToolEntry(
+          icon: Icons.circle,
+          title: 'Team',
+          subtitle: '',
+          group: ToolGroup.check,
+          count: waiting,
+          open: (_) => pushTool<void>(home, (_) => const Scaffold(body: Text('Seite Team'))),
+        ),
+      ],
+    );
+    await start(tester, const Size(1400, 900));
+    ToolShell.instance.menu = counted;
+    counted().tools.first.open(home);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(MoreSidebar), matching: find.text('2')), findsOneWidget);
+    waiting.value = 0;
+    await tester.pump();
+    expect(find.descendant(of: find.byType(MoreSidebar), matching: find.text('2')), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: AppTheme.light(),
+        home: MenuDot(counts: [waiting], child: const Icon(Icons.more_vert)),
+      ),
+    );
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+    waiting.value = 3;
+    await tester.pump();
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
   });
 }

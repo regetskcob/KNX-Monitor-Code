@@ -64,7 +64,7 @@ const _project = '''<?xml version="1.0" encoding="utf-8"?>
 const _hardware = '''<?xml version="1.0" encoding="utf-8"?>
 <KNX xmlns="http://knx.org/xml/project/21"><ManufacturerData><Manufacturer RefId="M-0008">
   <Hardware><Hardware Id="M-0008_H-1" Name="HW"><Products>
-    <Product Id="M-0008_H-1_P-1" Text="Switch actuator 4-gang" />
+    <Product Id="M-0008_H-1_P-1" Text="Switch actuator 4-gang" OrderNumber="SA 4.1 REG" IsRailMounted="true" WidthInMillimeter="72" />
     <Product Id="M-0008_H-1_P-2" Text="Room temperature controller" />
   </Products><Hardware2Programs>
     <Hardware2Program Id="M-0008_H-1_HP-1"><ApplicationProgramRef RefId="M-0008_A-1" /></Hardware2Program>
@@ -148,6 +148,13 @@ void main() {
     expect(aktor.name, 'Aktor Licht EG');
     expect(aktor.product, 'Switch actuator 4-gang');
     expect(aktor.manufacturer, 'GIRA Giersiepen');
+    // Key of the manufacturer artwork: manufacturer ID and order number from Hardware.xml.
+    expect(aktor.manufacturerId, 'M-0008');
+    expect(aktor.orderNumber, 'SA 4.1 REG');
+    expect(c.devices[parseIndividual('1.1.6')]!.orderNumber, 'SA 4.1 REG');
+    // Product without an order number: only the manufacturer ID.
+    expect(c.devices[parseIndividual('1.1.18')]!.orderNumber, isNull);
+    expect(c.devices[parseIndividual('1.1.18')]!.manufacturerId, 'M-0008');
     expect(aktor.location, 'EG › Küche');
     expect(aktor.description, 'Verteiler EG');
     expect(aktor.serial, '000812345678');
@@ -231,7 +238,13 @@ void main() {
     expect(back.projectName, 'Testhaus');
     expect(back[parseGroup('2/0/0')!]!.links.length, 2);
     expect(back.devices[parseIndividual('1.1.5')]!.location, 'EG › Küche');
+    expect(back.devices[parseIndividual('1.1.5')]!.manufacturerId, 'M-0008');
+    expect(back.devices[parseIndividual('1.1.5')]!.orderNumber, 'SA 4.1 REG');
     expect(back[parseGroup('1/1/1')!]!.dpt, const Dpt(1, 1));
+    // Catalogs from before the order number load without it.
+    final old = DeviceInfo.fromJson({'a': 0x1105, 'n': 'Aktor', 'p': 'SA 4', 'm': 'GIRA Giersiepen'});
+    expect((old.manufacturerId, old.orderNumber), (null, null));
+    expect(old.toJson().containsKey('on'), isFalse);
   });
 
   test('keine Projektdatei', () {

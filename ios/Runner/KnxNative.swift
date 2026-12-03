@@ -100,6 +100,8 @@ final class KnxNative {
       content.body = args["body"] as? String ?? ""
       // Wächter: ohne Systemton, die App spielt ihren eigenen.
       content.sound = (args["silent"] as? Bool ?? false) ? nil : .default
+      // Hinweise (etwa aus dem Betrieb) bündelt iOS getrennt von Alarmen.
+      if (args["kind"] as? String) == "notice" { content.threadIdentifier = "notice" }
       // Gleiche Kennung ersetzt die vorige Mitteilung derselben Adresse.
       let request = UNNotificationRequest(
         identifier: args["id"] as? String ?? UUID().uuidString, content: content, trigger: nil)

@@ -1,7 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:knx_monitor/catalog_store.dart';
+import 'package:knx_monitor/knx/group_catalog.dart';
 import 'package:knx_monitor/model/watch_rules.dart';
+import 'package:knx_monitor/ui/sender_watch.dart';
 import 'package:knx_monitor/ui/watch_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'window.dart';
 
@@ -47,5 +51,84 @@ void main() {
   testWidgets('ohne Wächter bleibt die Erklärung eine Lesespalte', (tester) async {
     await pumpWindow(tester, const WatchScreen(), wideWindow);
     expect(tester.getSize(find.byType(ListView)).width, lessThan(wideWindow.width / 2 + 100));
+  });
+
+  group('neue Sender', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+    tearDown(() => CatalogStore.instance.catalog = GroupCatalog.empty);
+
+    testWidgets('Vorlage nur ohne Wächter auf neue Sender; Zeile ohne Überlauf', (tester) async {
+      rules.value = some(1);
+      await pumpWindow(tester, const WatchScreen(), phoneWindow);
+      expect(find.text('Neue Sender melden'), findsOneWidget);
+      rules.value = [
+        const WatchRule.newSenders(id: 'n', known: {0x1201, 0x1202}, title: 'Neue Sender'),
+        ...some(1),
+      ];
+      for (final scale in [1.0, 2.0]) {
+        await pumpWindow(tester, const WatchScreen(), phoneWindow, textScale: scale);
+        expect(find.text('Neue Sender melden'), findsNothing);
+        expect(find.text('Neue Sender'), findsOneWidget);
+        expect(find.byTooltip('Bekannte Sender'), findsOneWidget);
+      }
+      await pumpWindow(tester, const WatchScreen(), wideWindow);
+    });
+
+    testWidgets('ohne Projekt und ohne gehörte Sender lässt sich nichts anlegen', (tester) async {
+      CatalogStore.instance.catalog = GroupCatalog.empty;
+      await pumpWindow(tester, const Scaffold(body: NewSenderWatchDialog(seen: {})), phoneWindow, textScale: 2);
+      expect(find.textContaining('Kein Projekt geladen'), findsOneWidget);
+      final create = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Anlegen'));
+      expect(create.onPressed, isNull);
+    });
+
+    testWidgets('mit gehörten Sendern: Grundstock übernehmen, Projektgeräte nicht doppelt', (tester) async {
+      CatalogStore.instance.catalog = GroupCatalog(
+        const {},
+        devices: const {0x1101: DeviceInfo(address: 0x1101, name: 'Aktor')},
+      );
+      WatchRule? created;
+      await pumpWindow(
+        tester,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async => created = await showDialog<WatchRule>(
+                context: context,
+                builder: (_) => const NewSenderWatchDialog(seen: {0x1101, 0x1201}),
+              ),
+              child: const Text('auf'),
+            ),
+          ),
+        ),
+        phoneWindow,
+      );
+      await tester.tap(find.text('auf'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Kein Projekt'), findsNothing);
+      expect(find.text('1 Sender seit dem Verbinden'), findsOneWidget);
+      // Mit Projekt ist die Übernahme aus; einschalten, dann anlegen.
+      await tester.tap(find.byType(Switch).first);
+      await tester.pump();
+      await tester.tap(find.text('Anlegen'));
+      await tester.pumpAndSettle();
+      expect(created!.watchesSenders, isTrue);
+      expect(created!.known, {0x1201});
+    });
+
+    testWidgets('bekannte Sender: entfernen und aktuelle übernehmen', (tester) async {
+      rules.value = [
+        const WatchRule.newSenders(id: 'n', known: {0x1201, 0x1202}, title: 'Neue Sender'),
+      ];
+      await pumpWindow(tester, Scaffold(body: KnownSendersDialog(seenSenders: () => {0x1203})), phoneWindow);
+      expect(find.text('1.2.1'), findsOneWidget);
+      await tester.tap(find.byTooltip('Nicht mehr als bekannt führen: 1.2.1'));
+      await tester.pumpAndSettle();
+      expect(find.text('1.2.1'), findsNothing);
+      await tester.tap(find.text('Aktuelle Sender übernehmen'));
+      await tester.pumpAndSettle();
+      expect(rules.senderRule!.known, {0x1202, 0x1203});
+      expect(find.text('1.2.3'), findsOneWidget);
+    });
   });
 }

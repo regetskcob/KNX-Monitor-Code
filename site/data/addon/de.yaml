@@ -66,7 +66,7 @@ options:
     - { term: "Wächter", value: "`watcher_notifications`: Benachrichtigung bei Wächtern, Standard an." }
     - { term: "Push", value: "`notify_service`: zusätzlich als Push über einen Benachrichtigungsdienst, z. B. `notify.mobile_app_iphone`." }
     - { term: "Karte", value: "`dashboard_card`: meldet die Dashboard-Karte „Busclear Diagramm“ als Ressource an, Standard an." }
-    - { term: "Telegramme", value: "`mqtt_telegrams`: Vorschau, schickt jedes Telegramm als JSON an `knx_monitor/telegram/1/2/3`, mit Name, DPT und Wert, soweit das ETS-Projekt sie kennt. Standard aus; Rückmeldung gern in [Issue #11](https://github.com/regetskcob/KNX-Monitor/issues/11)." }
+    - { term: "Telegramme", value: "`mqtt_telegrams`: schickt jedes Telegramm als JSON an `knx_monitor/telegram/1/2/3`, mit Name, DPT und Wert, soweit das ETS-Projekt sie kennt. Standard aus; auch in der App unter Exporte › Dauerhaft › Datenexport (Expertenmodus) einstellbar, ohne Neustart." }
     - { term: "Secure", value: "`mqtt_secure_telegrams`: schickt auch mit KNX Data Secure geschützte Telegramme, dann entschlüsselt. Wer den Broker lesen kann, sieht genau die Werte, die die Verschlüsselung schützen soll. Standard aus." }
 
 faq:

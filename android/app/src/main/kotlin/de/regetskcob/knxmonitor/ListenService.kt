@@ -79,8 +79,9 @@ class ListenService : Service() {
                 acquire(MAX_HOLD_MS)
             }
         }
-        if (wifiLock == null) {
-            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        // Geräte nur mit LAN haben keinen WifiManager und brauchen keine WLAN-Sperre.
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        if (wifiLock == null && wifi != null) {
             @Suppress("DEPRECATION")
             val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 WifiManager.WIFI_MODE_FULL_LOW_LATENCY

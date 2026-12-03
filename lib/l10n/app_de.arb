@@ -9461,9 +9461,9 @@
   "@ackRunning": {
     "description": "Klangquittung: läuft gerade"
   },
-  "ackCount": "{count} Telegramme",
+  "ackCount": "{count, plural, =1{1 Hinweis als i.O. quittiert} other{{count} Hinweise als i.O. quittiert}}",
   "@ackCount": {
-    "description": "Klangquittung: Zähler",
+    "description": "Summary: number of acknowledged hints",
     "placeholders": {
       "count": {
         "type": "int"
@@ -10107,6 +10107,14 @@
   "learnDemoNote": "Demo-Haus: Angelerntes bleibt nur bis zum Verlassen der Demo.",
   "@learnDemoNote": {
     "description": "Teach-in: note in demo mode."
+  },
+  "tisNamesOnBox": "Deine Busclear Box kennt diese Namen auch: Mitteilungen, Wächter, Export und Home Assistant zeigen sie statt der Adressen.",
+  "@tisNamesOnBox": {
+    "description": "Teach-in: note when a Busclear Box is connected; learned names are shared with it."
+  },
+  "tisNamesInAddon": "Das Add-on kennt diese Namen auch: Mitteilungen, Wächter, Export und Home Assistant zeigen sie statt der Adressen.",
+  "@tisNamesInAddon": {
+    "description": "Teach-in: note in the Home Assistant add-on; learned names are used by the server too."
   },
   "learnRoomSuggestions": "Wohnzimmer,Küche,Flur,Bad,Schlafzimmer,Kinderzimmer,Büro,Esszimmer,Garten,Keller",
   "@learnRoomSuggestions": {
@@ -11260,7 +11268,7 @@
       }
     }
   },
-  "chainReactions": "{time} später {count, plural, =1{meldete 1 Gerät zurück} other{meldeten {count} Geräte zurück}}",
+  "chainReactions": "{time} später {count, plural, =1{reagierte 1 Gerät} other{reagierten {count} Geräte}}",
   "@chainReactions": {
     "description": "Ursachenkette: Reaktionen",
     "placeholders": {
@@ -11313,7 +11321,7 @@
   "@reactTool": {
     "description": "Menü: Untertitel Reaktionszeiten"
   },
-  "reactExplain": "Je Kanal die Zeit vom Schreibbefehl bis zur ersten Rückmeldung (bis 3 s), aus dem aktuellen Mitschnitt. Üblich sind 50–300 ms; deutlich mehr deutet auf einen ausgelasteten Bus, Koppler mit Filtern oder eine träge Logik hin.",
+  "reactExplain": "Je Kanal die Zeit vom Schreibbefehl bis zur ersten Rückmeldung (bis 3 s), aus dem gewählten Zeitraum: dem Mitschnitt oder, mit Langzeitverlauf, den letzten 24 Stunden bzw. 7 Tagen. Üblich sind 50–300 ms; deutlich mehr deutet auf einen ausgelasteten Bus, Koppler mit Filtern oder eine träge Logik hin.",
   "@reactExplain": {
     "description": "Reaktionszeiten: Erklärung"
   },
@@ -14303,7 +14311,7 @@
   "@dataExportTitle": {
     "description": "Datenexport: Titel"
   },
-  "dataExportTool": "Zähler und Werte nach InfluxDB oder Prometheus, mit Grafana-Vorlage",
+  "dataExportTool": "Zähler und Werte nach InfluxDB oder Prometheus, mit Grafana-Vorlagen",
   "@dataExportTool": {
     "description": "Datenexport: Werkzeugliste"
   },
@@ -14395,21 +14403,54 @@
   "@dataExportSave": {
     "description": "Datenexport: Knopf"
   },
-  "dataExportGrafana": "Grafana-Vorlage",
+  "dataExportGrafana": "Grafana-Vorlagen",
   "@dataExportGrafana": {
     "description": "Datenexport: Kennung"
   },
-  "dataExportGrafanaHint": "In Grafana unter Dashboards › Importieren laden und die Datenquelle wählen.",
+  "dataExportGrafanaHint": "Vorlage zur Datenquelle speichern, in Grafana unter Dashboards › Importieren laden und die Datenquelle wählen.",
   "@dataExportGrafanaHint": {
     "description": "Datenexport: Hinweis"
   },
-  "dataExportGrafanaPrometheus": "Für Prometheus speichern",
+  "dataExportGrafanaPrometheus": "Prometheus",
   "@dataExportGrafanaPrometheus": {
-    "description": "Datenexport: Knopf"
+    "description": "Datenexport: Zeile, speichert die Grafana-Vorlage für Prometheus"
   },
-  "dataExportGrafanaInflux": "Für InfluxDB speichern",
+  "dataExportGrafanaInflux": "InfluxDB 2 (Flux)",
   "@dataExportGrafanaInflux": {
-    "description": "Datenexport: Knopf"
+    "description": "Datenexport: Zeile, speichert die Grafana-Vorlage mit Flux-Abfragen"
+  },
+  "dataExportGrafanaInfluxQl": "InfluxDB 1 (InfluxQL)",
+  "@dataExportGrafanaInfluxQl": {
+    "description": "Datenexport: Zeile, speichert die Grafana-Vorlage mit InfluxQL-Abfragen"
+  },
+  "dataExportMeta": "InfluxDB, Prometheus, MQTT",
+  "@dataExportMeta": {
+    "description": "Exporte: Unterzeile des Eintrags Datenexport"
+  },
+  "dataExportGrafanaOutdated": "Diese Vorlage kennt der Server noch nicht. Bitte Add-on, Docker-Server oder Box aktualisieren.",
+  "@dataExportGrafanaOutdated": {
+    "description": "Datenexport: Meldung, wenn ein älterer Server die gewünschte Vorlage nicht kennt"
+  },
+  "dataExportGrafanaFailed": "Vorlage nicht geladen: {message}",
+  "@dataExportGrafanaFailed": {
+    "description": "Datenexport: Meldung, wenn eine Grafana-Vorlage nicht geladen werden konnte",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "dataExportGrafanaInfluxQlMeta": "InfluxDB 1, oder 2 mit Datenbank-Zuordnung (DBRP)",
+  "@dataExportGrafanaInfluxQlMeta": {
+    "description": "Datenexport: Unterzeile der InfluxQL-Vorlage, für welche InfluxDB sie passt"
+  },
+  "dataExportGrafanaInfluxMeta": "InfluxDB 2, oder 1.8 mit eingeschaltetem Flux",
+  "@dataExportGrafanaInfluxMeta": {
+    "description": "Datenexport: Unterzeile der Flux-Vorlage, für welche InfluxDB sie passt"
+  },
+  "dataExportGrafanaPrometheusMeta": "Abruf über /metrics",
+  "@dataExportGrafanaPrometheusMeta": {
+    "description": "Datenexport: Unterzeile der Prometheus-Vorlage"
   },
   "dataExportBindError": "Der Port ist belegt. Bitte einen anderen wählen.",
   "@dataExportBindError": {
@@ -15523,7 +15564,7 @@
   "@diagContentSystemCrash": {
     "description": "Diagnosepaket: Inhalt"
   },
-  "dataExportMqtt": "MQTT: jedes Telegramm (Vorschau)",
+  "dataExportMqtt": "MQTT: jedes Telegramm",
   "@dataExportMqtt": {
     "description": "Datenexport: Abschnitt"
   },
@@ -18247,6 +18288,943 @@
     "description": "Plain finding: RF frames lost.",
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bdTitle": "Verteiler",
+  "@bdTitle": {
+    "description": "Verteiler-Doku"
+  },
+  "causeRangeCapture": "Mitschnitt",
+  "@causeRangeCapture": {
+    "description": "Ursachenkette: Zeitraum, der Mitschnitt im Speicher"
+  },
+  "causeRangeDay": "24 Stunden",
+  "@causeRangeDay": {
+    "description": "Ursachenkette: Zeitraum aus dem Langzeitverlauf"
+  },
+  "causeRangeWeek": "7 Tage",
+  "@causeRangeWeek": {
+    "description": "Ursachenkette: Zeitraum aus dem Langzeitverlauf"
+  },
+  "causeRangeLabel": "Zeitraum",
+  "@causeRangeLabel": {
+    "description": "Ursachenkette: Beschriftung der Zeitraumwahl (Bildschirmleser)"
+  },
+  "causeReading": "Lese Verlauf, Tag {done} von {total} …",
+  "@causeReading": {
+    "description": "Ursachenkette: Fortschritt beim Lesen des Langzeitverlaufs",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "causeNoHistory": "Für diesen Zeitraum gibt es keinen Langzeitverlauf, gezeigt wird nur der Mitschnitt.",
+  "@causeNoHistory": {
+    "description": "Ursachenkette: Hinweis, wenn kein Verlauf vorliegt"
+  },
+  "causeNoHistoryDetail": "Den Langzeitverlauf schaltest du unter Aufnahmen ein.",
+  "@causeNoHistoryDetail": {
+    "description": "Ursachenkette: wie man den Verlauf einschaltet"
+  },
+  "causeHistoryError": "Der Langzeitverlauf ließ sich nicht lesen.",
+  "@causeHistoryError": {
+    "description": "Ursachenkette: Fehler beim Lesen des Verlaufs"
+  },
+  "causeRetry": "Erneut versuchen",
+  "@causeRetry": {
+    "description": "Ursachenkette: Knopf nach einem Lesefehler"
+  },
+  "causeLockedText": "Ursachenkette, „Wer hat geschaltet?“, Szenen-Inspektor und Reaktionszeiten gehören zu Plus.",
+  "@causeLockedText": {
+    "description": "Ursachenkette: gesperrter Zustand eines Werkzeugs"
+  },
+  "causeLockedDetail": "Sie zeigen, was ein Telegramm ausgelöst hat und was darauf folgte. Im Demo-Haus probierst du sie kostenlos aus.",
+  "@causeLockedDetail": {
+    "description": "Ursachenkette: Erklärung im gesperrten Zustand"
+  },
+  "causeUnlock": "Plus ansehen",
+  "@causeUnlock": {
+    "description": "Ursachenkette: Knopf im gesperrten Zustand, öffnet die Stufenwahl"
+  },
+  "causePickAddress": "Adresse wählen",
+  "@causePickAddress": {
+    "description": "Ursachenkette: Knopf zur Wahl einer Gruppenadresse"
+  },
+  "causeOtherAddress": "Andere Adresse",
+  "@causeOtherAddress": {
+    "description": "Ursachenkette: andere Gruppenadresse wählen"
+  },
+  "causeLast": "zuletzt {time}",
+  "@causeLast": {
+    "description": "Ursachenkette: Zeitpunkt des letzten Ereignisses",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chainExplain": "Die Ursachenkette zeigt, was rund um ein Telegramm auf dem Bus geschah.\n\nAuslöser: ein Telegramm bis 1,5 s davor an eine Adresse, auf die der Absender laut ETS-Projekt hört, etwa der Präsenzmelder vor der Logik, oder der Befehl vor einer Rückmeldung.\n\nRückmeldung und Folge: was Geräte, die auf die Adresse hören, bis 2 s danach gesendet haben.\n\nZeitnah, ohne Bezug: kam zur selben Zeit, eine Verbindung steht aber nicht im Projekt. Ohne ETS-Projekt mit Verknüpfungen bleibt nur diese zeitliche Nähe. Messwerte wie Temperaturen bekommen keinen Auslöser, weil sie zyklisch oder bei Änderung gesendet werden.",
+  "@chainExplain": {
+    "description": "Ursachenkette: Erklärung hinter dem Info-Knopf"
+  },
+  "chainInfo": "Wie die Ursachenkette entsteht",
+  "@chainInfo": {
+    "description": "Ursachenkette: Titel der Erklärung und Tooltip des Info-Knopfs"
+  },
+  "sceneInspTitle": "Szenen-Inspektor",
+  "@sceneInspTitle": {
+    "description": "Szenen-Inspektor: Titel"
+  },
+  "sceneInspTool": "Was löst jede Szene wirklich aus?",
+  "@sceneInspTool": {
+    "description": "Szenen-Inspektor: Untertitel im Werkzeugmenü"
+  },
+  "sceneInspOpen": "Szene untersuchen",
+  "@sceneInspOpen": {
+    "description": "Szenen-Inspektor: Verweis aus dem Detailblatt einer Szenenadresse"
+  },
+  "sceneInspExplain": "Je Szenennummer, welche Adressen nach dem Aufruf mit welchem Wert reagiert haben, wie schnell und bei wie vielen Aufrufen. Grundlage sind die Verknüpfungen aus dem ETS-Projekt: Reagiert hat ein Gerät, das auf die Szenenadresse hört.\n\nEine Szene, die nicht jedes Mal gleich endet, ist markiert: Ein Aktor fehlte oder meldete einen anderen Wert. Lernen (DPT 18.001 mit gesetztem Bit 7) speichert in den Aktoren den aktuellen Zustand als Szene; das steht getrennt, denn dabei schaltet nichts.",
+  "@sceneInspExplain": {
+    "description": "Szenen-Inspektor: Erklärung hinter dem Info-Knopf"
+  },
+  "sceneInspAddresses": "Szenenadressen",
+  "@sceneInspAddresses": {
+    "description": "Szenen-Inspektor: Überschrift der Adressliste"
+  },
+  "sceneInspNoScenes": "Im Projekt steht keine Szenenadresse (DPT 17 oder 18).",
+  "@sceneInspNoScenes": {
+    "description": "Szenen-Inspektor: leerer Zustand ohne Szenenadressen"
+  },
+  "sceneInspNoScenesDetail": "Wähle die Adresse selbst, etwa die deines Szenentasters.",
+  "@sceneInspNoScenesDetail": {
+    "description": "Szenen-Inspektor: was man ohne Szenenadressen tun kann"
+  },
+  "sceneInspCaptureCalls": "{count, plural, =0{im Mitschnitt nicht aufgerufen} =1{1 Aufruf im Mitschnitt} other{{count} Aufrufe im Mitschnitt}}",
+  "@sceneInspCaptureCalls": {
+    "description": "Szenen-Inspektor: Aufrufe einer Adresse im Mitschnitt",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sceneInspEmpty": "In diesem Zeitraum wurde die Adresse nicht aufgerufen.",
+  "@sceneInspEmpty": {
+    "description": "Szenen-Inspektor: keine Aufrufe"
+  },
+  "sceneInspEmptyDetail": "Ruf die Szene auf oder wähle einen längeren Zeitraum.",
+  "@sceneInspEmptyDetail": {
+    "description": "Szenen-Inspektor: was man ohne Aufrufe tun kann"
+  },
+  "sceneInspScene": "Szene {number}",
+  "@sceneInspScene": {
+    "description": "Szenen-Inspektor: Szenennummer wie in der ETS",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sceneInspCalls": "{count, plural, =1{1 Aufruf} other{{count} Aufrufe}}",
+  "@sceneInspCalls": {
+    "description": "Szenen-Inspektor: Zahl der Aufrufe",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sceneInspFrom": "von {sender}",
+  "@sceneInspFrom": {
+    "description": "Szenen-Inspektor: wer die Szene aufgerufen hat",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneInspLearned": "{count, plural, =1{1-mal gelernt} other{{count}-mal gelernt}}, zuletzt {time}",
+  "@sceneInspLearned": {
+    "description": "Szenen-Inspektor: Lernvorgänge (DPT 18.001, Bit 7)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneInspNoReaction": "Kein Gerät hat binnen {time} reagiert.",
+  "@sceneInspNoReaction": {
+    "description": "Szenen-Inspektor: Szene ohne Reaktion",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneInspSeenLabel": "bei {count} von {total} Aufrufen",
+  "@sceneInspSeenLabel": {
+    "description": "Szenen-Inspektor: Häufigkeit für Bildschirmleser",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sceneInspVaries": "wechselnde Werte",
+  "@sceneInspVaries": {
+    "description": "Szenen-Inspektor: eine Adresse meldete nicht immer denselben Wert"
+  },
+  "sceneInspSteady": "Jeder Aufruf endete gleich, nach {time}.",
+  "@sceneInspSteady": {
+    "description": "Szenen-Inspektor: Szene stabil",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneInspUnsteady": "Die Aufrufe endeten nicht immer gleich.",
+  "@sceneInspUnsteady": {
+    "description": "Szenen-Inspektor: Szene mit Abweichungen"
+  },
+  "sceneInspByTime": "Ohne ETS-Projekt ist nicht bekannt, wer auf die Adresse hört. Gezeigt wird, was kurz danach von anderen Geräten kam.",
+  "@sceneInspByTime": {
+    "description": "Szenen-Inspektor: Hinweis ohne Verknüpfungen"
+  },
+  "whoSwTitle": "Wer hat geschaltet?",
+  "@whoSwTitle": {
+    "description": "Wer hat geschaltet: Titel"
+  },
+  "whoSwTool": "Jedes Schalten einer Adresse mit seinem Auslöser",
+  "@whoSwTool": {
+    "description": "Wer hat geschaltet: Untertitel im Werkzeugmenü"
+  },
+  "whoSwExplain": "Für eine Adresse jedes Schreiben im gewählten Zeitraum, gruppiert nach Auslöser: das Gerät, das gesendet hat, und, wenn erkennbar, die Adresse, auf die es reagiert hat, etwa eine Logik nach dem Präsenzmelder. Steht kein Auslöser dabei, hat das Gerät von sich aus gesendet: ein Taster, eine Visualisierung oder eine Zeitschaltuhr.\n\nÜber den Langzeitverlauf reicht die Suche bis zu sieben Tage zurück. Ohne ETS-Projekt mit Verknüpfungen bleibt der Absender.",
+  "@whoSwExplain": {
+    "description": "Wer hat geschaltet: Erklärung hinter dem Info-Knopf"
+  },
+  "whoSwIntro": "Wähle eine Adresse, etwa das Licht, das von selbst angeht.",
+  "@whoSwIntro": {
+    "description": "Wer hat geschaltet: leerer Zustand ohne Adresse"
+  },
+  "whoSwIntroDetail": "Busclear listet jedes Schalten mit Absender und Auslöser.",
+  "@whoSwIntroDetail": {
+    "description": "Wer hat geschaltet: Erklärung im leeren Zustand"
+  },
+  "whoSwRecent": "Zuletzt geschaltet",
+  "@whoSwRecent": {
+    "description": "Wer hat geschaltet: Vorschläge aus dem Mitschnitt"
+  },
+  "whoSwNight": "Nur nachts",
+  "@whoSwNight": {
+    "description": "Wer hat geschaltet: Filter 22 bis 6 Uhr"
+  },
+  "whoSwNightHint": "22–6 Uhr",
+  "@whoSwNightHint": {
+    "description": "Wer hat geschaltet: Uhrzeit des Nachtfilters"
+  },
+  "whoSwEmpty": "In diesem Zeitraum hat niemand auf die Adresse geschrieben.",
+  "@whoSwEmpty": {
+    "description": "Wer hat geschaltet: keine Ereignisse"
+  },
+  "whoSwEmptyFiltered": "Kein Schalten passt zum Filter.",
+  "@whoSwEmptyFiltered": {
+    "description": "Wer hat geschaltet: keine Ereignisse nach Filter"
+  },
+  "whoSwEvents": "Schaltvorgänge",
+  "@whoSwEvents": {
+    "description": "Wer hat geschaltet: Kennzahl"
+  },
+  "whoSwTriggers": "Auslöser",
+  "@whoSwTriggers": {
+    "description": "Wer hat geschaltet: Kennzahl und Überschrift"
+  },
+  "whoSwOwn": "ohne Auslöser davor",
+  "@whoSwOwn": {
+    "description": "Wer hat geschaltet: Gerät hat von sich aus gesendet"
+  },
+  "whoSwVia": "über {device}",
+  "@whoSwVia": {
+    "description": "Wer hat geschaltet: Gerät, das nach dem Auslöser gesendet hat",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "whoSwCount": "{count, plural, =1{1-mal} other{{count}-mal}}",
+  "@whoSwCount": {
+    "description": "Wer hat geschaltet: Zahl der Ereignisse eines Auslösers",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whoSwShowAll": "Alle {count} zeigen",
+  "@whoSwShowAll": {
+    "description": "Wer hat geschaltet: weitere Ereignisse aufklappen",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whoSwOpen": "Wer hat das geschaltet?",
+  "@whoSwOpen": {
+    "description": "Wer hat geschaltet: Verweis aus dem Detailblatt"
+  },
+  "whoSwEmptyDetail": "Wähle einen längeren Zeitraum oder schalte einmal, um es hier zu sehen.",
+  "@whoSwEmptyDetail": {
+    "description": "Wer hat geschaltet: was man ohne Ereignisse tun kann"
+  },
+  "whoSwAtNight": "Davon nachts",
+  "@whoSwAtNight": {
+    "description": "Wer hat geschaltet: Kennzahl, wie viele Schaltvorgänge zwischen 22 und 6 Uhr lagen"
+  },
+  "causeYesterday": "gestern {time}",
+  "@causeYesterday": {
+    "description": "Ursachenkette: Zeitpunkt gestern",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneInspBeforeLearn": "vor dem Lernen {values}",
+  "@sceneInspBeforeLearn": {
+    "description": "Szenen-Inspektor: Endwert einer Adresse vor dem letzten Lernvorgang",
+    "placeholders": {
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneInspSinceLearn": "verglichen wird ab dann",
+  "@sceneInspSinceLearn": {
+    "description": "Szenen-Inspektor: nach dem Lernvorgang zählen nur die späteren Aufrufe"
+  },
+  "sceneInspEmptyDetailWeek": "Ruf die Szene auf, um sie hier zu sehen.",
+  "@sceneInspEmptyDetailWeek": {
+    "description": "Szenen-Inspektor: leerer Zustand beim längsten Zeitraum (7 Tage)"
+  },
+  "whoSwEmptyDetailWeek": "Schalte einmal, um es hier zu sehen.",
+  "@whoSwEmptyDetailWeek": {
+    "description": "Wer hat geschaltet: leerer Zustand beim längsten Zeitraum (7 Tage)"
+  },
+  "whoSwResetFilter": "Filter zurücksetzen",
+  "@whoSwResetFilter": {
+    "description": "Wer hat geschaltet: Nacht- und Wertfilter ausschalten"
+  },
+  "menuCountOpen": "{count} offen",
+  "@menuCountOpen": {
+    "description": "Vorgelesener Zähler am Menüeintrag: wie viel im Werkzeug wartet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "menuToggleLockedOn": "an",
+  "@menuToggleLockedOn": {
+    "description": "Gesperrter Schalter im Menü: Zustand an (neben einem Schloss)"
+  },
+  "menuToggleLockedOff": "aus",
+  "@menuToggleLockedOff": {
+    "description": "Gesperrter Schalter im Menü: Zustand aus (neben einem Schloss)"
+  },
+  "menuToggleLocked": "gesperrt",
+  "@menuToggleLocked": {
+    "description": "Vorgelesen an einem gesperrten Schalter im Menü"
+  },
+  "usTitle": "Neue Sender",
+  "@usTitle": {
+    "description": "Wächter auf neue Sender: Name der Regel"
+  },
+  "usTemplate": "Neue Sender melden",
+  "@usTemplate": {
+    "description": "Wächter-Seite: Vorlage für den Wächter auf neue Sender"
+  },
+  "usExplain": "Meldet sich einmal je Gerät, sobald ein Sender auf dem Bus auftaucht, der weder im Projekt steht noch als bekannt markiert ist – etwa ein fremdes Gerät oder ein ETS-Zugang über eine Schnittstelle. Die eigene Schnittstelle zählt nicht.",
+  "@usExplain": {
+    "description": "Dialog: Erklärung des Wächters auf neue Sender"
+  },
+  "usNoProject": "Kein Projekt geladen: Ohne Projekt kennt der Wächter keine Geräte. Übernimm die Sender, die gerade auf dem Bus sind, als bekannt.",
+  "@usNoProject": {
+    "description": "Dialog: Hinweis ohne Projekt"
+  },
+  "usNeedsBaseline": "Lade ein Projekt oder lass den Monitor eine Weile mithören, damit es Sender zum Übernehmen gibt.",
+  "@usNeedsBaseline": {
+    "description": "Dialog: Anlegen gesperrt, weil weder Projekt noch Sender da sind"
+  },
+  "usLearn": "Aktuelle Sender als bekannt übernehmen",
+  "@usLearn": {
+    "description": "Dialog: Schalter"
+  },
+  "usSeenCount": "{count, plural, =0{Noch keine Sender gehört} =1{1 Sender seit dem Verbinden} other{{count} Sender seit dem Verbinden}}",
+  "@usSeenCount": {
+    "description": "Dialog: Zahl der Sender, die übernommen würden",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usProjectDevices": "{count, plural, =1{1 Gerät im Projekt} other{{count} Geräte im Projekt}}",
+  "@usProjectDevices": {
+    "description": "Wächter-Liste: Geräte, die als bekannt gelten",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usKnownCount": "{count, plural, =0{keine weiteren bekannt} =1{1 weiterer bekannt} other{{count} weitere bekannt}}",
+  "@usKnownCount": {
+    "description": "Wächter-Liste: von Hand bekannte Sender",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usKnown": "Bekannte Sender",
+  "@usKnown": {
+    "description": "Knopf und Dialogtitel: Liste der bekannten Sender"
+  },
+  "usKnownEmpty": "Noch keine Sender als bekannt markiert. Geräte aus dem Projekt gelten immer als bekannt.",
+  "@usKnownEmpty": {
+    "description": "Dialog: leere Liste"
+  },
+  "usKnownRemove": "Nicht mehr als bekannt führen: {sender}",
+  "@usKnownRemove": {
+    "description": "Knopf in der Liste der bekannten Sender",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      }
+    }
+  },
+  "usLearnNow": "Aktuelle Sender übernehmen",
+  "@usLearnNow": {
+    "description": "Dialog: Knopf, übernimmt alle seit dem Verbinden gehörten Sender"
+  },
+  "usLearned": "{count, plural, =0{Keine neuen Sender übernommen} =1{1 Sender übernommen} other{{count} Sender übernommen}}",
+  "@usLearned": {
+    "description": "Meldung nach dem Übernehmen",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usMarkKnown": "Als bekannt markieren",
+  "@usMarkKnown": {
+    "description": "Aktion in der Meldung und im Detailblatt"
+  },
+  "usMarked": "{sender} gilt jetzt als bekannt",
+  "@usMarked": {
+    "description": "Meldung nach dem Markieren",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      }
+    }
+  },
+  "usHit": "Neuer Sender {sender} an {group}",
+  "@usHit": {
+    "description": "Meldung und Mitteilung, wenn ein neuer Sender auftaucht",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "usNewSender": "Neuer Sender: nicht im Projekt und nicht als bekannt markiert",
+  "@usNewSender": {
+    "description": "Detailblatt: Hinweis beim Absender"
+  },
+  "pcTitle": "Projektvergleich",
+  "@pcTitle": {
+    "description": "Project comparison: screen title, feature name, PDF title and file name"
+  },
+  "pcAction": "Zwei Stände vergleichen",
+  "@pcAction": {
+    "description": "Project states: app bar action that opens the comparison"
+  },
+  "pcExplain": "Vergleicht zwei importierte Projektstände: welche Gruppenadressen und Geräte neu sind, entfernt wurden oder sich geändert haben, mit Name, Datentyp, Gruppe, Beschreibung, Verknüpfungen, Produkt, Hersteller, Ort und Seriennummer.\n\nAls PDF mit deinem Briefkopf wird daraus ein Leistungsnachweis für den Kunden: was sich zwischen dem alten und dem neuen ETS-Stand getan hat.\n\nJeder Import eines geänderten Projekts legt einen neuen Stand an. Vorgewählt sind der Stand davor und der aktuelle.",
+  "@pcExplain": {
+    "description": "Project comparison: explanation behind the info button"
+  },
+  "pcBefore": "Vorher",
+  "@pcBefore": {
+    "description": "Project comparison: older state picker and PDF label"
+  },
+  "pcAfter": "Nachher",
+  "@pcAfter": {
+    "description": "Project comparison: newer state picker and PDF label"
+  },
+  "pcSwap": "Vorher und Nachher tauschen",
+  "@pcSwap": {
+    "description": "Project comparison: swap button tooltip"
+  },
+  "pcNeedTwo": "Ein Vergleich braucht mindestens zwei Projektstände.",
+  "@pcNeedTwo": {
+    "description": "Project comparison: empty state with fewer than two states"
+  },
+  "pcNeedTwoDetail": "Importiere das geänderte ETS-Projekt, dann entsteht ein neuer Stand.",
+  "@pcNeedTwoDetail": {
+    "description": "Project comparison: hint below the empty state"
+  },
+  "pcSameState": "Vorher und Nachher sind derselbe Stand.",
+  "@pcSameState": {
+    "description": "Project comparison: both pickers on one state"
+  },
+  "pcSameStateDetail": "Wähle oben zwei verschiedene Stände.",
+  "@pcSameStateDetail": {
+    "description": "Project comparison: hint for the same state"
+  },
+  "pcNoDifferences": "Zwischen den beiden Ständen hat sich nichts geändert.",
+  "@pcNoDifferences": {
+    "description": "Project comparison: no differences"
+  },
+  "pcNoMatch": "Keine Änderung passt zum Filter.",
+  "@pcNoMatch": {
+    "description": "Project comparison: filter leaves nothing"
+  },
+  "pcShowAll": "Alle zeigen",
+  "@pcShowAll": {
+    "description": "Project comparison: resets filter and search"
+  },
+  "pcFilterAll": "Alle",
+  "@pcFilterAll": {
+    "description": "Project comparison: filter segment for every kind"
+  },
+  "pcAdded": "Neu",
+  "@pcAdded": {
+    "description": "Project comparison: added entries (filter, figure, section)"
+  },
+  "pcRemoved": "Entfernt",
+  "@pcRemoved": {
+    "description": "Project comparison: removed entries (filter, figure, section)"
+  },
+  "pcChanged": "Geändert",
+  "@pcChanged": {
+    "description": "Project comparison: changed entries (filter, figure, section)"
+  },
+  "pcGroups": "Gruppenadressen",
+  "pcFilterGroups": "Adressen",
+  "@pcGroups": {
+    "description": "Project comparison: group address sections and filter"
+  },
+  "@pcFilterGroups": {
+    "description": "Project comparison: short filter segment for group addresses (fits a phone)"
+  },
+  "pcDevices": "Geräte",
+  "@pcDevices": {
+    "description": "Project comparison: device sections and filter"
+  },
+  "pcSearch": "Name oder Adresse suchen",
+  "@pcSearch": {
+    "description": "Project comparison: search field hint"
+  },
+  "pcTotal": "Änderungen",
+  "@pcTotal": {
+    "description": "Project comparison: label of the total number of differences"
+  },
+  "pcFieldName": "Name",
+  "@pcFieldName": {
+    "description": "Project comparison: field label"
+  },
+  "pcFieldPath": "Gruppe",
+  "@pcFieldPath": {
+    "description": "Project comparison: field label for main and middle group"
+  },
+  "pcFieldDpt": "Datentyp",
+  "@pcFieldDpt": {
+    "description": "Project comparison: field label"
+  },
+  "pcFieldDescription": "Beschreibung",
+  "@pcFieldDescription": {
+    "description": "Project comparison: field label"
+  },
+  "pcFieldLinks": "Verknüpfungen",
+  "@pcFieldLinks": {
+    "description": "Project comparison: field label for associated communication objects"
+  },
+  "pcFieldProduct": "Produkt",
+  "@pcFieldProduct": {
+    "description": "Project comparison: field label"
+  },
+  "pcFieldManufacturer": "Hersteller",
+  "@pcFieldManufacturer": {
+    "description": "Project comparison: field label"
+  },
+  "pcFieldLocation": "Ort",
+  "@pcFieldLocation": {
+    "description": "Project comparison: field label for room or location"
+  },
+  "pcFieldSerial": "Seriennummer",
+  "@pcFieldSerial": {
+    "description": "Project comparison: field label"
+  },
+  "pcFieldMedium": "Medium",
+  "@pcFieldMedium": {
+    "description": "Project comparison: field label for TP or RF"
+  },
+  "pcLinksSame": "Verknüpfungen geändert ({count})",
+  "@pcLinksSame": {
+    "description": "Project comparison: same number of associations but other objects",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pcEmpty": "leer",
+  "@pcEmpty": {
+    "description": "Project comparison: a field without a value"
+  },
+  "pcPdf": "PDF für den Kunden",
+  "@pcPdf": {
+    "description": "Project comparison: PDF button tooltip"
+  },
+  "pcPdfResult": "{count, plural, =0{Zwischen den beiden Ständen hat sich nichts geändert.} =1{Zwischen den beiden Ständen hat sich 1 Eintrag geändert.} other{Zwischen den beiden Ständen haben sich {count} Einträge geändert.}}",
+  "@pcPdfResult": {
+    "description": "Project comparison PDF: result sentence at the top",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pcPdfNote": "Verglichen wurden die importierten ETS-Projekte: Gruppenadressen und Geräte mit Name, Datentyp, Gruppe, Beschreibung, Verknüpfungen, Produkt, Hersteller, Ort und Seriennummer. Erstellt mit Busclear.",
+  "@pcPdfNote": {
+    "description": "Project comparison PDF: note at the end"
+  },
+  "scTitle": "Schaltspiele",
+  "@scTitle": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scTool": "Schaltspiele je Relaiskanal, Hochrechnung aufs Jahr, Verschleiß",
+  "@scTool": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scExplain": "Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus länger als {hours} Stunden still, zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.",
+  "@scExplain": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "scAssumption": "Angenommen: {life} Schaltspiele Lebensdauer je Relais bei Nennlast, ein typischer Wert aus Datenblättern von KNX-Schaltaktoren. Das Projekt kennt die Werte deines Geräts nicht; mit LED-Treibern und anderer kapazitiver Last hält ein Relais oft deutlich kürzer. Jeder Wechsel zählt als ein Schaltspiel, die Schätzung ist also eher vorsichtig.",
+  "@scAssumption": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "life": {
+        "type": "String"
+      }
+    }
+  },
+  "scRulesExplain": "Hinweise gibt es bei mindestens {burst} Wechseln innerhalb von {minutes} Minuten (flatternder Melder, Logikschleife) oder bei einem Tempo, mit dem die angenommene Lebensdauer keine {years} Jahre reicht. Durchschnitt und Hochrechnung erst ab {hours} Stunden Beobachtung.",
+  "@scRulesExplain": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "burst": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "years": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "scChannels": "Kanäle",
+  "@scChannels": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scTotal": "Schaltspiele",
+  "@scTotal": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scObserved": "{observed} beobachtet, {from} bis {to}",
+  "@scObserved": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "observed": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "scObservedDays": "{days} Tage",
+  "@scObservedDays": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "scConspicuous": "Auffällig",
+  "@scConspicuous": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scAllChannels": "Alle Kanäle",
+  "@scAllChannels": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scChannel": "Kanal {label}",
+  "@scChannel": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "scFromStatus": "nach Rückmeldung",
+  "@scFromStatus": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scFromCommand": "nach Schaltbefehl",
+  "@scFromCommand": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scRate": "Ø {perDay} am Tag · ≈ {perYear} im Jahr",
+  "@scRate": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "perDay": {
+        "type": "String"
+      },
+      "perYear": {
+        "type": "String"
+      }
+    }
+  },
+  "scLife": "Angenommene Lebensdauer reicht bei diesem Tempo rund {years} Jahre",
+  "@scLife": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  },
+  "scLifeAbove": "Angenommene Lebensdauer reicht bei diesem Tempo über {years} Jahre",
+  "@scLifeAbove": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "scNoSwitching": "Im Zeitraum nicht geschaltet",
+  "@scNoSwitching": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scNoProjection": "Für Durchschnitt und Hochrechnung zu kurz beobachtet",
+  "@scNoProjection": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scShortNotice": "Erst {observed} beobachtet. Durchschnitt und Hochrechnung brauchen {hours} Stunden; mit eingeschaltetem Langzeitverlauf zählt die App über Tage.",
+  "@scShortNotice": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "observed": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "scElectronic": "Elektronischer Ausgang: kein Relaisverschleiß",
+  "@scElectronic": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scHintFlapping": "Schaltet in kurzer Folge: {count} Wechsel in {minutes} Minuten am {when}. Vermutlich ein flatternder Präsenzmelder oder eine Logikschleife.",
+  "@scHintFlapping": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "scHintHeavy": "Schaltet etwa {perDay}-mal am Tag; die angenommene Lebensdauer reicht so nur rund {years} Jahre. Vermutlich eine sehr kurze Nachlaufzeit oder eine Logik, die zu oft schaltet.",
+  "@scHintHeavy": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "perDay": {
+        "type": "String"
+      },
+      "years": {
+        "type": "String"
+      }
+    }
+  },
+  "scNone": "Keine Relaiskanäle erkannt",
+  "@scNone": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scNoneDetail": "Gezählt werden Schaltkanäle von Aktoren auf der Hutschiene mit einer Schaltadresse (DPT 1) im ETS-Projekt.",
+  "@scNoneDetail": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scReading": "Verlauf wird gelesen: {done} von {total} Tagen",
+  "@scReading": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scCheckTitle": "Auffällig viele Schaltspiele",
+  "@scCheckTitle": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scCheckHint": "Kanäle, die in kurzer Folge schalten oder ihr Relais schnell verschleißen. Mehr unter Schaltspiele.",
+  "@scCheckHint": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "scCheckFlapping": "{count} Wechsel in {minutes} Minuten",
+  "@scCheckFlapping": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "scCheckHeavy": "etwa {perDay}-mal am Tag",
+  "@scCheckHeavy": {
+    "description": "Schaltspiele je Relaiskanal",
+    "placeholders": {
+      "perDay": {
+        "type": "String"
+      }
+    }
+  },
+  "scOtherChannels": "Weitere Kanäle",
+  "@scOtherChannels": {
+    "description": "Schaltspiele je Relaiskanal"
+  },
+  "ackAction": "Als i.O. quittieren",
+  "@ackAction": {
+    "description": "Button: acknowledge a hint as intended"
+  },
+  "ackDialogTitle": "Hinweis als i.O. quittieren",
+  "@ackDialogTitle": {
+    "description": "Title of the acknowledge dialog"
+  },
+  "ackDialogIntro": "Danach zählt der Hinweis nicht mehr als Warnung. Er bleibt mit deiner Erklärung unter „Als i.O. quittiert“ sichtbar, auch in Berichten, und lässt sich jederzeit zurücknehmen.",
+  "@ackDialogIntro": {
+    "description": "Help text in the acknowledge dialog"
+  },
+  "ackReasonLabel": "Warum ist das hier in Ordnung?",
+  "@ackReasonLabel": {
+    "description": "Label of the reason field"
+  },
+  "ackReasonHint": "z. B. Uhrzeit kommt gewollt über einen Tunnel",
+  "@ackReasonHint": {
+    "description": "Example in the reason field"
+  },
+  "ackReasonRequired": "Bitte kurz begründen.",
+  "@ackReasonRequired": {
+    "description": "Error: reason missing"
+  },
+  "ackConfirm": "Quittieren",
+  "@ackConfirm": {
+    "description": "Primary button of the acknowledge dialog"
+  },
+  "ackWithdraw": "Zurücknehmen",
+  "@ackWithdraw": {
+    "description": "Button: withdraw an acknowledgement"
+  },
+  "ackWithdrawn": "Quittierung zurückgenommen, der Hinweis zählt wieder.",
+  "@ackWithdrawn": {
+    "description": "Snackbar after withdrawing"
+  },
+  "ackGroupTitle": "Als i.O. quittiert",
+  "@ackGroupTitle": {
+    "description": "Title of the collapsible group of acknowledged hints"
+  },
+  "ackGroupHint": "Gewollte Besonderheiten dieser Anlage. Sie zählen nicht mehr als Befund; zurückgenommen gelten sie wieder.",
+  "@ackGroupHint": {
+    "description": "Help text in the acknowledged group"
+  },
+  "ackReportLine": "Als i.O. quittiert: {reason}",
+  "@ackReportLine": {
+    "description": "Line with the user's reason, in the app and in reports",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "ackMeta": "Quittiert am {date}",
+  "@ackMeta": {
+    "description": "When a hint was acknowledged",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ackMetaBy": "Quittiert von {name} am {date}",
+  "@ackMetaBy": {
+    "description": "Who and when a hint was acknowledged",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
         "type": "String"
       }
     }

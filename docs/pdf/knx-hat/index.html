@@ -5,6 +5,7 @@
 <title>Busclear · Busclear Box direkt an der Linie</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="../busclear.css">
 <style>
   /* Nur hier: Anleitungsschritte, Warnhinweis und die gezeichneten Maße. */
   :root { --warn: #B3261E; --warn-tint: #FBE9E7; }
@@ -48,7 +49,7 @@
 
 <!-- 2 · Warum und was -->
 <section class="page" style="--p: .2">
-  <p class="kennung"><span class="nr">02 —</span> Warum direkt am Bus</p>
+  <p class="kennung">Warum direkt am Bus</p>
   <h2>Was ein Tunnel nie zeigt.</h2>
   <p class="lead">Ein KNXnet/IP-Tunnel liefert nur Telegramme, die der Router durchlässt. Was auf der Leitung wirklich passiert, also wer quittiert, wer ablehnt und was wiederholt wird, sieht nur, wer selbst an der Leitung hängt.</p>
 
@@ -85,7 +86,7 @@
 
 <!-- 3 · Aufstecken -->
 <section class="page" style="--p: .3">
-  <p class="kennung"><span class="nr">03 —</span> Aufstecken</p>
+  <p class="kennung">Aufstecken</p>
   <h2>Pins 1–26, bündig am Pin-1-Ende.</h2>
   <p class="lead">Die 40-polige Stiftleiste von Pi 4 und Pi 5 ist gleich belegt. Der kBerry nutzt nur den Teil zum Pin-1-Ende hin, die Pins 27–40 bleiben frei. Richtig gesteckt liegt die Platine über dem Pi, nicht daneben.</p>
 
@@ -120,7 +121,7 @@
 
 <!-- 4 · Pi vorbereiten -->
 <section class="page" style="--p: .4">
-  <p class="kennung"><span class="nr">04 —</span> Raspberry Pi vorbereiten</p>
+  <p class="kennung">Raspberry Pi vorbereiten</p>
   <h2>Den seriellen Anschluss für das Modul freimachen.</h2>
   <p class="lead">Ab Werk liegt auf GPIO 14 und 15 beim Pi 4 Bluetooth bzw. die schwache Mini-UART, beim Pi 5 gar nichts, und der Pi schreibt Bootmeldungen auf die serielle Konsole. Das Box-Image stellt das selbst um; diese Seite gilt für eigene Versuche auf Raspberry Pi OS.</p>
 
@@ -169,7 +170,7 @@ picocom -b 19200 -y e /dev/ttyAMA0</pre>
 
 <!-- 5 · Stand -->
 <section class="page" style="--p: .5">
-  <p class="kennung"><span class="nr">05 —</span> Erster Test und Stand</p>
+  <p class="kennung">Erster Test und Stand</p>
   <h2>Was geprüft ist und was noch offen ist.</h2>
   <p class="lead">Das Box-Image bringt eine Prüfung mit: In der App unter Box-Einstellungen → KNX-HAT fährt die Box die Schritte unten ab und zeigt, was das Modul antwortet.</p>
 
@@ -206,7 +207,7 @@ picocom -b 19200 -y e /dev/ttyAMA0</pre>
 
 <!-- 6 · Gehäuse -->
 <section class="page" style="--p: .6">
-  <p class="kennung"><span class="nr">06 —</span> Gehäuse</p>
+  <p class="kennung">Gehäuse</p>
   <h2>Ein schlankes Gehäuse, das den kBerry trägt.</h2>
   <p class="lead">Der schlanke Deckel macht die Box nur 29,5 mm hoch; die Busklemme steht gut 2 mm oben heraus. Eine Schürze umschließt die Klemme, hält Staub ab und stützt das Modul, wenn man die Klemme abzieht. Vorne trägt eine gedruckte Modulbrücke den kBerry.</p>
 
@@ -230,7 +231,7 @@ picocom -b 19200 -y e /dev/ttyAMA0</pre>
 
 <!-- 7 · Montage, Zeichnung -->
 <section class="page" style="--p: .7">
-  <p class="kennung"><span class="nr">07 —</span> Schritt 2 · Montage</p>
+  <p class="kennung">Schritt 2 · Montage</p>
   <h2>Alles an seinem Platz.</h2>
   <figure style="margin: 0 0 4mm">
     <svg id="step2" viewBox="330 60 2340 1900" style="width: 160mm; margin: 0 auto"></svg>
@@ -242,7 +243,7 @@ picocom -b 19200 -y e /dev/ttyAMA0</pre>
 
 <!-- 8 · Montage, Schritte -->
 <section class="page" style="--p: .8">
-  <p class="kennung"><span class="nr">08 —</span> Montage</p>
+  <p class="kennung">Montage</p>
   <h2>Schritt für Schritt zusammengebaut.</h2>
   <p class="lead">Alle Schrauben greifen in Einschmelzgewinde, das Gehäuse lässt sich also beliebig oft öffnen. Die Busklemme zieht man bei geschlossenem Deckel nach oben ab.</p>
 
@@ -278,7 +279,7 @@ picocom -b 19200 -y e /dev/ttyAMA0</pre>
 
 <!-- 9 · Hutschiene -->
 <section class="page" style="--p: .9">
-  <p class="kennung"><span class="nr">09 —</span> Optional · Montage im Verteiler</p>
+  <p class="kennung">Optional · Montage im Verteiler</p>
   <h2>Auf die Hutschiene geklickt.</h2>
   <p class="lead">Für den Verteiler gibt es einen zweiten Boden mit Aufnahme für TS35-Hutschienen und einen gefederten Clip, der unten angeschraubt wird. Deckel, Modulbrücke und Montage bleiben gleich.</p>
   <div class="grid2" style="grid-template-columns: 1fr 1.05fr; gap: 8mm; align-items: start">
@@ -313,7 +314,7 @@ picocom -b 19200 -y e /dev/ttyAMA0</pre>
 
 <!-- 10 · Hutschienen-Clip -->
 <section class="page" style="--p: 1">
-  <p class="kennung"><span class="nr">10 —</span> Optional · Clip montieren</p>
+  <p class="kennung">Optional · Clip montieren</p>
   <h2>Der Clip wird angeschraubt.</h2>
   <p class="lead">Ein steifer Riegel mit der Rastnase hängt an zwei Mäanderfedern und weicht beim Einrasten als Ganzes aus. Zwei Schrauben halten den Clip unten im Boden.</p>
   <figure style="margin: 0 0 3mm">

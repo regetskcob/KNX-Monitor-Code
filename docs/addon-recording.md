@@ -263,7 +263,8 @@ With continuous recording these run on the server, not in the browser:
   create Home Assistant notifications. A view on `SharedTunnel` does not
   notify itself, to avoid duplicates.
 - **Watchers** (`watchers.dart`): a hit goes to all views (`0x03`) and as a
-  Home Assistant notification.
+  Home Assistant notification. Kinds and file format in
+  [watchers.md](watchers.md), including the watcher on new senders.
 - **Installation report** (`report.dart`): off until enabled. Daily rollups
   in `reports/days/`, reports in `reports/`, settings in
   `report_settings.json` (blocked for `/api/files/`). Runs hourly from the

@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Ein Mac-Fenster bzw. Tablet im Querformat und ein Telefon, in logischen Punkten.
 const wideWindow = Size(1400, 900);
@@ -20,7 +21,7 @@ Future<void> pumpWindow(WidgetTester tester, Widget home, Size size, {double tex
       theme: AppTheme.light(),
       locale: const Locale('de'),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:knx/knx.dart' show formatIndividual;
+
 import 'dali.dart';
 import 'dpt_value.dart';
 
@@ -11,15 +13,17 @@ import 'dpt_value.dart';
 /// The app stores the rules as `watch_rules.json` next to the project, already
 /// in checkable form (`check`): without a value every telegram, for small data
 /// types the matching raw values, for numbers a comparison, for flag datapoints
-/// (DALI diagnostics) a mask on the bits ([bitsCheckMatches]). Rules without
-/// `check` are still checked by the app only.
+/// (DALI diagnostics) a mask on the bits ([bitsCheckMatches]), for new senders
+/// the set of known individual addresses (`senders`). Rules without `check` are
+/// still checked by the app only.
 class WatchRuleSet {
   WatchRuleSet(
     this.data, {
     required this.notify,
     this.cooldown = const Duration(seconds: 3),
     this.notifyEvery = const Duration(minutes: 1),
-  });
+    Set<int> Function()? ownAddresses,
+  }) : ownAddresses = ownAddresses ?? (() => const {});
 
   final Directory data;
   final Future<void> Function({required String id, required String title, required String message}) notify;
@@ -31,6 +35,17 @@ class WatchRuleSet {
   final Duration notifyEvery;
 
   String language = 'de';
+
+  /// Individual addresses of this server's own interfaces (tunnel, kBerry, HAT, tap points):
+  /// never a new sender.
+  final Set<int> Function() ownAddresses;
+
+  /// Senders already reported per new-sender rule: each one fires once, not on every telegram.
+  /// Kept while the server runs: after a restart a still unknown sender reports once more.
+  final _alerted = <String, Set<int>>{};
+
+  /// At most this many reported senders are remembered per rule (a wrong project on a big bus).
+  static const alertedMax = 4096;
 
   List<_Rule> _rules = const [];
   DateTime? _rulesTime;
@@ -66,6 +81,17 @@ class WatchRuleSet {
         }
       }
       if (broken > 0) stderr.writeln('watch_rules.json: $broken Regel(n) unlesbar, übersprungen');
+      // A sender taken off the known list alerts again the next time it sends, as in the app.
+      for (final before in _rules) {
+        final seen = _alerted[before.id];
+        final known = before.known;
+        if (seen == null || known == null) continue;
+        final now = {
+          for (final r in rules)
+            if (r.id == before.id) ...?r.known,
+        };
+        seen.removeAll(known.difference(now));
+      }
       _rules = rules;
     } on Object catch (e) {
       // Unreadable as a whole: keep the previous rules, and do not read the
@@ -86,20 +112,37 @@ class WatchRuleSet {
   /// telegram's time. [onHit] receives every hit after the cooldown, even if
   /// no notification is sent (event for Home Assistant automations).
   Future<List<String>> check(Map<String, Object?> t, {DateTime? now, void Function(WatchHit hit)? onHit}) async {
-    if (t['y'] == 0 || t['o'] == true) return const []; // read request, own telegram
+    if (t['o'] == true) return const []; // own telegram
+    // A read request names no value, but a foreign device that asks is still a new sender.
+    final read = t['y'] == 0;
     await _reload();
     final at = now ?? DateTime.fromMicrosecondsSinceEpoch(t['t']! as int);
     final hits = <String>[];
+    Set<int>? own;
     for (final rule in _rules) {
-      if (!rule.matches(t)) continue;
-      final last = _lastHit[rule.id];
-      if (last != null && at.difference(last) < cooldown) continue;
-      _lastHit[rule.id] = at;
+      final String key;
+      if (rule.known case final known?) {
+        final source = t['s'];
+        if (source is! int || known.contains(source) || (own ??= ownAddresses()).contains(source)) continue;
+        // Once per sender instead of a cooldown.
+        final seen = _alerted.putIfAbsent(rule.id, () => <int>{});
+        if (seen.contains(source) || seen.length >= alertedMax) continue;
+        seen.add(source);
+        key = '${rule.id}/$source';
+      } else {
+        if (read || !rule.matches(t)) continue;
+        final last = _lastHit[rule.id];
+        if (last != null && at.difference(last) < cooldown) continue;
+        _lastHit[rule.id] = at;
+        key = rule.id;
+      }
       hits.add(rule.id);
       onHit?.call(WatchHit(id: rule.id, name: rule.name ?? rule.label, label: rule.label, value: rule.number(t)));
-      final sent = _lastSent[rule.id];
+      final sent = _lastSent[key];
       if (sent != null && at.difference(sent) < notifyEvery) continue;
-      _lastSent[rule.id] = at;
+      _lastSent[key] = at;
+      // One notification id per rule: a further new sender replaces the previous message
+      // instead of stacking up.
       await notify(id: 'knx_watch_${rule.id}', title: _title(rule), message: _message(rule, t));
     }
     return hits;
@@ -110,6 +153,10 @@ class WatchRuleSet {
   String _message(_Rule r, Map<String, Object?> t) {
     final time = DateTime.fromMicrosecondsSinceEpoch(t['t']! as int);
     final clock = [time.hour, time.minute, time.second].map((v) => v.toString().padLeft(2, '0')).join(':');
+    if (r.known != null) {
+      final sender = formatIndividual(t['s']! as int);
+      return [language.startsWith('de') ? 'Neuer Sender $sender' : 'New sender $sender', clock].join(' · ');
+    }
     final value = r.number(t);
     return [r.label, if (value != null) _format(value), clock].join(' · ');
   }
@@ -157,6 +204,7 @@ class _Rule {
     this.op,
     this.n,
     this.bits,
+    this.known,
   });
 
   /// `null` for disabled rules and those only the app checks.
@@ -168,6 +216,15 @@ class _Rule {
     if (id == null || address == null) return null;
     final label = j['label'] as String? ?? '$address';
     final name = j['name'] as String?;
+    // New senders: the known individual addresses (project devices included, from the app).
+    if (check['senders'] case final Map<Object?, Object?> senders) {
+      if (senders['known'] is! List) return null;
+      final known = {
+        for (final a in senders['known']! as List)
+          if (a is int && a >= 0 && a <= 0xFFFF) a,
+      };
+      return _Rule(id: id, address: address, label: label, name: name, known: known);
+    }
     if (check['any'] == true) return _Rule(id: id, address: address, label: label, name: name, any: true);
     if (check['values'] case final List<Object?> values) {
       return _Rule(
@@ -223,7 +280,11 @@ class _Rule {
   /// Check on the flags of the payload (see [bitsCheckMatches]).
   final Map<String, Object?>? bits;
 
+  /// Known senders of a new-sender rule; [WatchRuleSet.check] handles it, [matches] never fires.
+  final Set<int>? known;
+
   bool matches(Map<String, Object?> t) {
+    if (known != null) return false;
     if (t['d'] != address) return false;
     if (any) return true;
     final data = hexBytes(t['x'] as String? ?? '');

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -12,6 +12,7 @@ import 'package:knx_monitor/model/telegram_log.dart';
 import 'package:knx_monitor/ui/coupler_sheet.dart';
 import 'package:knx_monitor/ui/device_sheet.dart';
 import 'package:knx_monitor/ui/topology_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 void main() {
   for (final size in const [Size(1376, 1032), Size(1032, 1376), Size(402, 874)]) {
@@ -35,7 +36,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: TopologyScreen(log: log, onFilter: (_) {}),
         ),
@@ -62,7 +63,7 @@ void main() {
         MaterialApp(
           theme: AppTheme.light(),
           locale: const Locale('de'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: TopologyScreen(log: log, onFilter: (q) => filter = q),
         ),
@@ -92,7 +93,7 @@ void main() {
       await tester.tap(coupler);
       await settle();
       expect(find.byType(CouplerTrafficView), findsOneWidget);
-      expect(find.text('KOPPLER 1.2.0 · LINIE 1.1 ↔ 1.2'), findsOneWidget);
+      expect(find.text('Koppler 1.2.0 · Linie 1.1 ↔ 1.2'), findsOneWidget);
       // Zeile antippen filtert den Monitor auf die Adresse.
       final row = find.text('4/0/1').last;
       await tester.ensureVisible(row);
@@ -119,7 +120,7 @@ void main() {
       MaterialApp(
         theme: AppTheme.dark(),
         locale: const Locale('de'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: TopologyScreen(log: log, onFilter: (q) => filter = q),
       ),
@@ -159,7 +160,7 @@ void main() {
       MaterialApp(
         theme: AppTheme.light(),
         locale: const Locale('de'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: TopologyScreen(log: TelegramLog(), onFilter: (_) {}),
       ),

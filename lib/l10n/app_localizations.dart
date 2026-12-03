@@ -11102,10 +11102,10 @@ abstract class AppLocalizations {
   /// **'Läuft'**
   String get ackRunning;
 
-  /// Klangquittung: Zähler
+  /// Summary: number of acknowledged hints
   ///
   /// In de, this message translates to:
-  /// **'{count} Telegramme'**
+  /// **'{count, plural, =1{1 Hinweis als i.O. quittiert} other{{count} Hinweise als i.O. quittiert}}'**
   String ackCount(int count);
 
   /// Klangquittung beenden
@@ -11881,6 +11881,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Demo-Haus: Angelerntes bleibt nur bis zum Verlassen der Demo.'**
   String get learnDemoNote;
+
+  /// Teach-in: note when a Busclear Box is connected; learned names are shared with it.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Busclear Box kennt diese Namen auch: Mitteilungen, Wächter, Export und Home Assistant zeigen sie statt der Adressen.'**
+  String get tisNamesOnBox;
+
+  /// Teach-in: note in the Home Assistant add-on; learned names are used by the server too.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Add-on kennt diese Namen auch: Mitteilungen, Wächter, Export und Home Assistant zeigen sie statt der Adressen.'**
+  String get tisNamesInAddon;
 
   /// Comma-separated room suggestions for teach-in. Keep commas.
   ///
@@ -13187,7 +13199,7 @@ abstract class AppLocalizations {
   /// Ursachenkette: Reaktionen
   ///
   /// In de, this message translates to:
-  /// **'{time} später {count, plural, =1{meldete 1 Gerät zurück} other{meldeten {count} Geräte zurück}}'**
+  /// **'{time} später {count, plural, =1{reagierte 1 Gerät} other{reagierten {count} Geräte}}'**
   String chainReactions(String time, int count);
 
   /// Ursachenkette: keine Reaktion
@@ -13247,7 +13259,7 @@ abstract class AppLocalizations {
   /// Reaktionszeiten: Erklärung
   ///
   /// In de, this message translates to:
-  /// **'Je Kanal die Zeit vom Schreibbefehl bis zur ersten Rückmeldung (bis 3 s), aus dem aktuellen Mitschnitt. Üblich sind 50–300 ms; deutlich mehr deutet auf einen ausgelasteten Bus, Koppler mit Filtern oder eine träge Logik hin.'**
+  /// **'Je Kanal die Zeit vom Schreibbefehl bis zur ersten Rückmeldung (bis 3 s), aus dem gewählten Zeitraum: dem Mitschnitt oder, mit Langzeitverlauf, den letzten 24 Stunden bzw. 7 Tagen. Üblich sind 50–300 ms; deutlich mehr deutet auf einen ausgelasteten Bus, Koppler mit Filtern oder eine träge Logik hin.'**
   String get reactExplain;
 
   /// Reaktionszeiten: leer
@@ -16733,7 +16745,7 @@ abstract class AppLocalizations {
   /// Datenexport: Werkzeugliste
   ///
   /// In de, this message translates to:
-  /// **'Zähler und Werte nach InfluxDB oder Prometheus, mit Grafana-Vorlage'**
+  /// **'Zähler und Werte nach InfluxDB oder Prometheus, mit Grafana-Vorlagen'**
   String get dataExportTool;
 
   /// Datenexport: Einleitung
@@ -16871,26 +16883,68 @@ abstract class AppLocalizations {
   /// Datenexport: Kennung
   ///
   /// In de, this message translates to:
-  /// **'Grafana-Vorlage'**
+  /// **'Grafana-Vorlagen'**
   String get dataExportGrafana;
 
   /// Datenexport: Hinweis
   ///
   /// In de, this message translates to:
-  /// **'In Grafana unter Dashboards › Importieren laden und die Datenquelle wählen.'**
+  /// **'Vorlage zur Datenquelle speichern, in Grafana unter Dashboards › Importieren laden und die Datenquelle wählen.'**
   String get dataExportGrafanaHint;
 
-  /// Datenexport: Knopf
+  /// Datenexport: Zeile, speichert die Grafana-Vorlage für Prometheus
   ///
   /// In de, this message translates to:
-  /// **'Für Prometheus speichern'**
+  /// **'Prometheus'**
   String get dataExportGrafanaPrometheus;
 
-  /// Datenexport: Knopf
+  /// Datenexport: Zeile, speichert die Grafana-Vorlage mit Flux-Abfragen
   ///
   /// In de, this message translates to:
-  /// **'Für InfluxDB speichern'**
+  /// **'InfluxDB 2 (Flux)'**
   String get dataExportGrafanaInflux;
+
+  /// Datenexport: Zeile, speichert die Grafana-Vorlage mit InfluxQL-Abfragen
+  ///
+  /// In de, this message translates to:
+  /// **'InfluxDB 1 (InfluxQL)'**
+  String get dataExportGrafanaInfluxQl;
+
+  /// Exporte: Unterzeile des Eintrags Datenexport
+  ///
+  /// In de, this message translates to:
+  /// **'InfluxDB, Prometheus, MQTT'**
+  String get dataExportMeta;
+
+  /// Datenexport: Meldung, wenn ein älterer Server die gewünschte Vorlage nicht kennt
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Vorlage kennt der Server noch nicht. Bitte Add-on, Docker-Server oder Box aktualisieren.'**
+  String get dataExportGrafanaOutdated;
+
+  /// Datenexport: Meldung, wenn eine Grafana-Vorlage nicht geladen werden konnte
+  ///
+  /// In de, this message translates to:
+  /// **'Vorlage nicht geladen: {message}'**
+  String dataExportGrafanaFailed(String message);
+
+  /// Datenexport: Unterzeile der InfluxQL-Vorlage, für welche InfluxDB sie passt
+  ///
+  /// In de, this message translates to:
+  /// **'InfluxDB 1, oder 2 mit Datenbank-Zuordnung (DBRP)'**
+  String get dataExportGrafanaInfluxQlMeta;
+
+  /// Datenexport: Unterzeile der Flux-Vorlage, für welche InfluxDB sie passt
+  ///
+  /// In de, this message translates to:
+  /// **'InfluxDB 2, oder 1.8 mit eingeschaltetem Flux'**
+  String get dataExportGrafanaInfluxMeta;
+
+  /// Datenexport: Unterzeile der Prometheus-Vorlage
+  ///
+  /// In de, this message translates to:
+  /// **'Abruf über /metrics'**
+  String get dataExportGrafanaPrometheusMeta;
 
   /// Datenexport: Fehler
   ///
@@ -18911,7 +18965,7 @@ abstract class AppLocalizations {
   /// Datenexport: Abschnitt
   ///
   /// In de, this message translates to:
-  /// **'MQTT: jedes Telegramm (Vorschau)'**
+  /// **'MQTT: jedes Telegramm'**
   String get dataExportMqtt;
 
   /// Datenexport: MQTT-Strom aus
@@ -21865,6 +21919,1008 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'„{name}“ ist per Funk schlecht zu empfangen'**
   String plainFindingRfLost(String name);
+
+  /// Verteiler-Doku
+  ///
+  /// In de, this message translates to:
+  /// **'Verteiler'**
+  String get bdTitle;
+
+  /// Ursachenkette: Zeitraum, der Mitschnitt im Speicher
+  ///
+  /// In de, this message translates to:
+  /// **'Mitschnitt'**
+  String get causeRangeCapture;
+
+  /// Ursachenkette: Zeitraum aus dem Langzeitverlauf
+  ///
+  /// In de, this message translates to:
+  /// **'24 Stunden'**
+  String get causeRangeDay;
+
+  /// Ursachenkette: Zeitraum aus dem Langzeitverlauf
+  ///
+  /// In de, this message translates to:
+  /// **'7 Tage'**
+  String get causeRangeWeek;
+
+  /// Ursachenkette: Beschriftung der Zeitraumwahl (Bildschirmleser)
+  ///
+  /// In de, this message translates to:
+  /// **'Zeitraum'**
+  String get causeRangeLabel;
+
+  /// Ursachenkette: Fortschritt beim Lesen des Langzeitverlaufs
+  ///
+  /// In de, this message translates to:
+  /// **'Lese Verlauf, Tag {done} von {total} …'**
+  String causeReading(int done, int total);
+
+  /// Ursachenkette: Hinweis, wenn kein Verlauf vorliegt
+  ///
+  /// In de, this message translates to:
+  /// **'Für diesen Zeitraum gibt es keinen Langzeitverlauf, gezeigt wird nur der Mitschnitt.'**
+  String get causeNoHistory;
+
+  /// Ursachenkette: wie man den Verlauf einschaltet
+  ///
+  /// In de, this message translates to:
+  /// **'Den Langzeitverlauf schaltest du unter Aufnahmen ein.'**
+  String get causeNoHistoryDetail;
+
+  /// Ursachenkette: Fehler beim Lesen des Verlaufs
+  ///
+  /// In de, this message translates to:
+  /// **'Der Langzeitverlauf ließ sich nicht lesen.'**
+  String get causeHistoryError;
+
+  /// Ursachenkette: Knopf nach einem Lesefehler
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut versuchen'**
+  String get causeRetry;
+
+  /// Ursachenkette: gesperrter Zustand eines Werkzeugs
+  ///
+  /// In de, this message translates to:
+  /// **'Ursachenkette, „Wer hat geschaltet?“, Szenen-Inspektor und Reaktionszeiten gehören zu Plus.'**
+  String get causeLockedText;
+
+  /// Ursachenkette: Erklärung im gesperrten Zustand
+  ///
+  /// In de, this message translates to:
+  /// **'Sie zeigen, was ein Telegramm ausgelöst hat und was darauf folgte. Im Demo-Haus probierst du sie kostenlos aus.'**
+  String get causeLockedDetail;
+
+  /// Ursachenkette: Knopf im gesperrten Zustand, öffnet die Stufenwahl
+  ///
+  /// In de, this message translates to:
+  /// **'Plus ansehen'**
+  String get causeUnlock;
+
+  /// Ursachenkette: Knopf zur Wahl einer Gruppenadresse
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse wählen'**
+  String get causePickAddress;
+
+  /// Ursachenkette: andere Gruppenadresse wählen
+  ///
+  /// In de, this message translates to:
+  /// **'Andere Adresse'**
+  String get causeOtherAddress;
+
+  /// Ursachenkette: Zeitpunkt des letzten Ereignisses
+  ///
+  /// In de, this message translates to:
+  /// **'zuletzt {time}'**
+  String causeLast(String time);
+
+  /// Ursachenkette: Erklärung hinter dem Info-Knopf
+  ///
+  /// In de, this message translates to:
+  /// **'Die Ursachenkette zeigt, was rund um ein Telegramm auf dem Bus geschah.\n\nAuslöser: ein Telegramm bis 1,5 s davor an eine Adresse, auf die der Absender laut ETS-Projekt hört, etwa der Präsenzmelder vor der Logik, oder der Befehl vor einer Rückmeldung.\n\nRückmeldung und Folge: was Geräte, die auf die Adresse hören, bis 2 s danach gesendet haben.\n\nZeitnah, ohne Bezug: kam zur selben Zeit, eine Verbindung steht aber nicht im Projekt. Ohne ETS-Projekt mit Verknüpfungen bleibt nur diese zeitliche Nähe. Messwerte wie Temperaturen bekommen keinen Auslöser, weil sie zyklisch oder bei Änderung gesendet werden.'**
+  String get chainExplain;
+
+  /// Ursachenkette: Titel der Erklärung und Tooltip des Info-Knopfs
+  ///
+  /// In de, this message translates to:
+  /// **'Wie die Ursachenkette entsteht'**
+  String get chainInfo;
+
+  /// Szenen-Inspektor: Titel
+  ///
+  /// In de, this message translates to:
+  /// **'Szenen-Inspektor'**
+  String get sceneInspTitle;
+
+  /// Szenen-Inspektor: Untertitel im Werkzeugmenü
+  ///
+  /// In de, this message translates to:
+  /// **'Was löst jede Szene wirklich aus?'**
+  String get sceneInspTool;
+
+  /// Szenen-Inspektor: Verweis aus dem Detailblatt einer Szenenadresse
+  ///
+  /// In de, this message translates to:
+  /// **'Szene untersuchen'**
+  String get sceneInspOpen;
+
+  /// Szenen-Inspektor: Erklärung hinter dem Info-Knopf
+  ///
+  /// In de, this message translates to:
+  /// **'Je Szenennummer, welche Adressen nach dem Aufruf mit welchem Wert reagiert haben, wie schnell und bei wie vielen Aufrufen. Grundlage sind die Verknüpfungen aus dem ETS-Projekt: Reagiert hat ein Gerät, das auf die Szenenadresse hört.\n\nEine Szene, die nicht jedes Mal gleich endet, ist markiert: Ein Aktor fehlte oder meldete einen anderen Wert. Lernen (DPT 18.001 mit gesetztem Bit 7) speichert in den Aktoren den aktuellen Zustand als Szene; das steht getrennt, denn dabei schaltet nichts.'**
+  String get sceneInspExplain;
+
+  /// Szenen-Inspektor: Überschrift der Adressliste
+  ///
+  /// In de, this message translates to:
+  /// **'Szenenadressen'**
+  String get sceneInspAddresses;
+
+  /// Szenen-Inspektor: leerer Zustand ohne Szenenadressen
+  ///
+  /// In de, this message translates to:
+  /// **'Im Projekt steht keine Szenenadresse (DPT 17 oder 18).'**
+  String get sceneInspNoScenes;
+
+  /// Szenen-Inspektor: was man ohne Szenenadressen tun kann
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle die Adresse selbst, etwa die deines Szenentasters.'**
+  String get sceneInspNoScenesDetail;
+
+  /// Szenen-Inspektor: Aufrufe einer Adresse im Mitschnitt
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{im Mitschnitt nicht aufgerufen} =1{1 Aufruf im Mitschnitt} other{{count} Aufrufe im Mitschnitt}}'**
+  String sceneInspCaptureCalls(int count);
+
+  /// Szenen-Inspektor: keine Aufrufe
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem Zeitraum wurde die Adresse nicht aufgerufen.'**
+  String get sceneInspEmpty;
+
+  /// Szenen-Inspektor: was man ohne Aufrufe tun kann
+  ///
+  /// In de, this message translates to:
+  /// **'Ruf die Szene auf oder wähle einen längeren Zeitraum.'**
+  String get sceneInspEmptyDetail;
+
+  /// Szenen-Inspektor: Szenennummer wie in der ETS
+  ///
+  /// In de, this message translates to:
+  /// **'Szene {number}'**
+  String sceneInspScene(int number);
+
+  /// Szenen-Inspektor: Zahl der Aufrufe
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Aufruf} other{{count} Aufrufe}}'**
+  String sceneInspCalls(int count);
+
+  /// Szenen-Inspektor: wer die Szene aufgerufen hat
+  ///
+  /// In de, this message translates to:
+  /// **'von {sender}'**
+  String sceneInspFrom(String sender);
+
+  /// Szenen-Inspektor: Lernvorgänge (DPT 18.001, Bit 7)
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1-mal gelernt} other{{count}-mal gelernt}}, zuletzt {time}'**
+  String sceneInspLearned(int count, String time);
+
+  /// Szenen-Inspektor: Szene ohne Reaktion
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Gerät hat binnen {time} reagiert.'**
+  String sceneInspNoReaction(String time);
+
+  /// Szenen-Inspektor: Häufigkeit für Bildschirmleser
+  ///
+  /// In de, this message translates to:
+  /// **'bei {count} von {total} Aufrufen'**
+  String sceneInspSeenLabel(int count, int total);
+
+  /// Szenen-Inspektor: eine Adresse meldete nicht immer denselben Wert
+  ///
+  /// In de, this message translates to:
+  /// **'wechselnde Werte'**
+  String get sceneInspVaries;
+
+  /// Szenen-Inspektor: Szene stabil
+  ///
+  /// In de, this message translates to:
+  /// **'Jeder Aufruf endete gleich, nach {time}.'**
+  String sceneInspSteady(String time);
+
+  /// Szenen-Inspektor: Szene mit Abweichungen
+  ///
+  /// In de, this message translates to:
+  /// **'Die Aufrufe endeten nicht immer gleich.'**
+  String get sceneInspUnsteady;
+
+  /// Szenen-Inspektor: Hinweis ohne Verknüpfungen
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne ETS-Projekt ist nicht bekannt, wer auf die Adresse hört. Gezeigt wird, was kurz danach von anderen Geräten kam.'**
+  String get sceneInspByTime;
+
+  /// Wer hat geschaltet: Titel
+  ///
+  /// In de, this message translates to:
+  /// **'Wer hat geschaltet?'**
+  String get whoSwTitle;
+
+  /// Wer hat geschaltet: Untertitel im Werkzeugmenü
+  ///
+  /// In de, this message translates to:
+  /// **'Jedes Schalten einer Adresse mit seinem Auslöser'**
+  String get whoSwTool;
+
+  /// Wer hat geschaltet: Erklärung hinter dem Info-Knopf
+  ///
+  /// In de, this message translates to:
+  /// **'Für eine Adresse jedes Schreiben im gewählten Zeitraum, gruppiert nach Auslöser: das Gerät, das gesendet hat, und, wenn erkennbar, die Adresse, auf die es reagiert hat, etwa eine Logik nach dem Präsenzmelder. Steht kein Auslöser dabei, hat das Gerät von sich aus gesendet: ein Taster, eine Visualisierung oder eine Zeitschaltuhr.\n\nÜber den Langzeitverlauf reicht die Suche bis zu sieben Tage zurück. Ohne ETS-Projekt mit Verknüpfungen bleibt der Absender.'**
+  String get whoSwExplain;
+
+  /// Wer hat geschaltet: leerer Zustand ohne Adresse
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle eine Adresse, etwa das Licht, das von selbst angeht.'**
+  String get whoSwIntro;
+
+  /// Wer hat geschaltet: Erklärung im leeren Zustand
+  ///
+  /// In de, this message translates to:
+  /// **'Busclear listet jedes Schalten mit Absender und Auslöser.'**
+  String get whoSwIntroDetail;
+
+  /// Wer hat geschaltet: Vorschläge aus dem Mitschnitt
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt geschaltet'**
+  String get whoSwRecent;
+
+  /// Wer hat geschaltet: Filter 22 bis 6 Uhr
+  ///
+  /// In de, this message translates to:
+  /// **'Nur nachts'**
+  String get whoSwNight;
+
+  /// Wer hat geschaltet: Uhrzeit des Nachtfilters
+  ///
+  /// In de, this message translates to:
+  /// **'22–6 Uhr'**
+  String get whoSwNightHint;
+
+  /// Wer hat geschaltet: keine Ereignisse
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem Zeitraum hat niemand auf die Adresse geschrieben.'**
+  String get whoSwEmpty;
+
+  /// Wer hat geschaltet: keine Ereignisse nach Filter
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Schalten passt zum Filter.'**
+  String get whoSwEmptyFiltered;
+
+  /// Wer hat geschaltet: Kennzahl
+  ///
+  /// In de, this message translates to:
+  /// **'Schaltvorgänge'**
+  String get whoSwEvents;
+
+  /// Wer hat geschaltet: Kennzahl und Überschrift
+  ///
+  /// In de, this message translates to:
+  /// **'Auslöser'**
+  String get whoSwTriggers;
+
+  /// Wer hat geschaltet: Gerät hat von sich aus gesendet
+  ///
+  /// In de, this message translates to:
+  /// **'ohne Auslöser davor'**
+  String get whoSwOwn;
+
+  /// Wer hat geschaltet: Gerät, das nach dem Auslöser gesendet hat
+  ///
+  /// In de, this message translates to:
+  /// **'über {device}'**
+  String whoSwVia(String device);
+
+  /// Wer hat geschaltet: Zahl der Ereignisse eines Auslösers
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1-mal} other{{count}-mal}}'**
+  String whoSwCount(int count);
+
+  /// Wer hat geschaltet: weitere Ereignisse aufklappen
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} zeigen'**
+  String whoSwShowAll(int count);
+
+  /// Wer hat geschaltet: Verweis aus dem Detailblatt
+  ///
+  /// In de, this message translates to:
+  /// **'Wer hat das geschaltet?'**
+  String get whoSwOpen;
+
+  /// Wer hat geschaltet: was man ohne Ereignisse tun kann
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle einen längeren Zeitraum oder schalte einmal, um es hier zu sehen.'**
+  String get whoSwEmptyDetail;
+
+  /// Wer hat geschaltet: Kennzahl, wie viele Schaltvorgänge zwischen 22 und 6 Uhr lagen
+  ///
+  /// In de, this message translates to:
+  /// **'Davon nachts'**
+  String get whoSwAtNight;
+
+  /// Ursachenkette: Zeitpunkt gestern
+  ///
+  /// In de, this message translates to:
+  /// **'gestern {time}'**
+  String causeYesterday(String time);
+
+  /// Szenen-Inspektor: Endwert einer Adresse vor dem letzten Lernvorgang
+  ///
+  /// In de, this message translates to:
+  /// **'vor dem Lernen {values}'**
+  String sceneInspBeforeLearn(String values);
+
+  /// Szenen-Inspektor: nach dem Lernvorgang zählen nur die späteren Aufrufe
+  ///
+  /// In de, this message translates to:
+  /// **'verglichen wird ab dann'**
+  String get sceneInspSinceLearn;
+
+  /// Szenen-Inspektor: leerer Zustand beim längsten Zeitraum (7 Tage)
+  ///
+  /// In de, this message translates to:
+  /// **'Ruf die Szene auf, um sie hier zu sehen.'**
+  String get sceneInspEmptyDetailWeek;
+
+  /// Wer hat geschaltet: leerer Zustand beim längsten Zeitraum (7 Tage)
+  ///
+  /// In de, this message translates to:
+  /// **'Schalte einmal, um es hier zu sehen.'**
+  String get whoSwEmptyDetailWeek;
+
+  /// Wer hat geschaltet: Nacht- und Wertfilter ausschalten
+  ///
+  /// In de, this message translates to:
+  /// **'Filter zurücksetzen'**
+  String get whoSwResetFilter;
+
+  /// Vorgelesener Zähler am Menüeintrag: wie viel im Werkzeug wartet
+  ///
+  /// In de, this message translates to:
+  /// **'{count} offen'**
+  String menuCountOpen(int count);
+
+  /// Gesperrter Schalter im Menü: Zustand an (neben einem Schloss)
+  ///
+  /// In de, this message translates to:
+  /// **'an'**
+  String get menuToggleLockedOn;
+
+  /// Gesperrter Schalter im Menü: Zustand aus (neben einem Schloss)
+  ///
+  /// In de, this message translates to:
+  /// **'aus'**
+  String get menuToggleLockedOff;
+
+  /// Vorgelesen an einem gesperrten Schalter im Menü
+  ///
+  /// In de, this message translates to:
+  /// **'gesperrt'**
+  String get menuToggleLocked;
+
+  /// Wächter auf neue Sender: Name der Regel
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Sender'**
+  String get usTitle;
+
+  /// Wächter-Seite: Vorlage für den Wächter auf neue Sender
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Sender melden'**
+  String get usTemplate;
+
+  /// Dialog: Erklärung des Wächters auf neue Sender
+  ///
+  /// In de, this message translates to:
+  /// **'Meldet sich einmal je Gerät, sobald ein Sender auf dem Bus auftaucht, der weder im Projekt steht noch als bekannt markiert ist – etwa ein fremdes Gerät oder ein ETS-Zugang über eine Schnittstelle. Die eigene Schnittstelle zählt nicht.'**
+  String get usExplain;
+
+  /// Dialog: Hinweis ohne Projekt
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Projekt geladen: Ohne Projekt kennt der Wächter keine Geräte. Übernimm die Sender, die gerade auf dem Bus sind, als bekannt.'**
+  String get usNoProject;
+
+  /// Dialog: Anlegen gesperrt, weil weder Projekt noch Sender da sind
+  ///
+  /// In de, this message translates to:
+  /// **'Lade ein Projekt oder lass den Monitor eine Weile mithören, damit es Sender zum Übernehmen gibt.'**
+  String get usNeedsBaseline;
+
+  /// Dialog: Schalter
+  ///
+  /// In de, this message translates to:
+  /// **'Aktuelle Sender als bekannt übernehmen'**
+  String get usLearn;
+
+  /// Dialog: Zahl der Sender, die übernommen würden
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Noch keine Sender gehört} =1{1 Sender seit dem Verbinden} other{{count} Sender seit dem Verbinden}}'**
+  String usSeenCount(int count);
+
+  /// Wächter-Liste: Geräte, die als bekannt gelten
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Gerät im Projekt} other{{count} Geräte im Projekt}}'**
+  String usProjectDevices(int count);
+
+  /// Wächter-Liste: von Hand bekannte Sender
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{keine weiteren bekannt} =1{1 weiterer bekannt} other{{count} weitere bekannt}}'**
+  String usKnownCount(int count);
+
+  /// Knopf und Dialogtitel: Liste der bekannten Sender
+  ///
+  /// In de, this message translates to:
+  /// **'Bekannte Sender'**
+  String get usKnown;
+
+  /// Dialog: leere Liste
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Sender als bekannt markiert. Geräte aus dem Projekt gelten immer als bekannt.'**
+  String get usKnownEmpty;
+
+  /// Knopf in der Liste der bekannten Sender
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht mehr als bekannt führen: {sender}'**
+  String usKnownRemove(String sender);
+
+  /// Dialog: Knopf, übernimmt alle seit dem Verbinden gehörten Sender
+  ///
+  /// In de, this message translates to:
+  /// **'Aktuelle Sender übernehmen'**
+  String get usLearnNow;
+
+  /// Meldung nach dem Übernehmen
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Keine neuen Sender übernommen} =1{1 Sender übernommen} other{{count} Sender übernommen}}'**
+  String usLearned(int count);
+
+  /// Aktion in der Meldung und im Detailblatt
+  ///
+  /// In de, this message translates to:
+  /// **'Als bekannt markieren'**
+  String get usMarkKnown;
+
+  /// Meldung nach dem Markieren
+  ///
+  /// In de, this message translates to:
+  /// **'{sender} gilt jetzt als bekannt'**
+  String usMarked(String sender);
+
+  /// Meldung und Mitteilung, wenn ein neuer Sender auftaucht
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Sender {sender} an {group}'**
+  String usHit(String sender, String group);
+
+  /// Detailblatt: Hinweis beim Absender
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Sender: nicht im Projekt und nicht als bekannt markiert'**
+  String get usNewSender;
+
+  /// Project comparison: screen title, feature name, PDF title and file name
+  ///
+  /// In de, this message translates to:
+  /// **'Projektvergleich'**
+  String get pcTitle;
+
+  /// Project states: app bar action that opens the comparison
+  ///
+  /// In de, this message translates to:
+  /// **'Zwei Stände vergleichen'**
+  String get pcAction;
+
+  /// Project comparison: explanation behind the info button
+  ///
+  /// In de, this message translates to:
+  /// **'Vergleicht zwei importierte Projektstände: welche Gruppenadressen und Geräte neu sind, entfernt wurden oder sich geändert haben, mit Name, Datentyp, Gruppe, Beschreibung, Verknüpfungen, Produkt, Hersteller, Ort und Seriennummer.\n\nAls PDF mit deinem Briefkopf wird daraus ein Leistungsnachweis für den Kunden: was sich zwischen dem alten und dem neuen ETS-Stand getan hat.\n\nJeder Import eines geänderten Projekts legt einen neuen Stand an. Vorgewählt sind der Stand davor und der aktuelle.'**
+  String get pcExplain;
+
+  /// Project comparison: older state picker and PDF label
+  ///
+  /// In de, this message translates to:
+  /// **'Vorher'**
+  String get pcBefore;
+
+  /// Project comparison: newer state picker and PDF label
+  ///
+  /// In de, this message translates to:
+  /// **'Nachher'**
+  String get pcAfter;
+
+  /// Project comparison: swap button tooltip
+  ///
+  /// In de, this message translates to:
+  /// **'Vorher und Nachher tauschen'**
+  String get pcSwap;
+
+  /// Project comparison: empty state with fewer than two states
+  ///
+  /// In de, this message translates to:
+  /// **'Ein Vergleich braucht mindestens zwei Projektstände.'**
+  String get pcNeedTwo;
+
+  /// Project comparison: hint below the empty state
+  ///
+  /// In de, this message translates to:
+  /// **'Importiere das geänderte ETS-Projekt, dann entsteht ein neuer Stand.'**
+  String get pcNeedTwoDetail;
+
+  /// Project comparison: both pickers on one state
+  ///
+  /// In de, this message translates to:
+  /// **'Vorher und Nachher sind derselbe Stand.'**
+  String get pcSameState;
+
+  /// Project comparison: hint for the same state
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle oben zwei verschiedene Stände.'**
+  String get pcSameStateDetail;
+
+  /// Project comparison: no differences
+  ///
+  /// In de, this message translates to:
+  /// **'Zwischen den beiden Ständen hat sich nichts geändert.'**
+  String get pcNoDifferences;
+
+  /// Project comparison: filter leaves nothing
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Änderung passt zum Filter.'**
+  String get pcNoMatch;
+
+  /// Project comparison: resets filter and search
+  ///
+  /// In de, this message translates to:
+  /// **'Alle zeigen'**
+  String get pcShowAll;
+
+  /// Project comparison: filter segment for every kind
+  ///
+  /// In de, this message translates to:
+  /// **'Alle'**
+  String get pcFilterAll;
+
+  /// Project comparison: added entries (filter, figure, section)
+  ///
+  /// In de, this message translates to:
+  /// **'Neu'**
+  String get pcAdded;
+
+  /// Project comparison: removed entries (filter, figure, section)
+  ///
+  /// In de, this message translates to:
+  /// **'Entfernt'**
+  String get pcRemoved;
+
+  /// Project comparison: changed entries (filter, figure, section)
+  ///
+  /// In de, this message translates to:
+  /// **'Geändert'**
+  String get pcChanged;
+
+  /// Project comparison: group address sections and filter
+  ///
+  /// In de, this message translates to:
+  /// **'Gruppenadressen'**
+  String get pcGroups;
+
+  /// Project comparison: short filter segment for group addresses (fits a phone)
+  ///
+  /// In de, this message translates to:
+  /// **'Adressen'**
+  String get pcFilterGroups;
+
+  /// Project comparison: device sections and filter
+  ///
+  /// In de, this message translates to:
+  /// **'Geräte'**
+  String get pcDevices;
+
+  /// Project comparison: search field hint
+  ///
+  /// In de, this message translates to:
+  /// **'Name oder Adresse suchen'**
+  String get pcSearch;
+
+  /// Project comparison: label of the total number of differences
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungen'**
+  String get pcTotal;
+
+  /// Project comparison: field label
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get pcFieldName;
+
+  /// Project comparison: field label for main and middle group
+  ///
+  /// In de, this message translates to:
+  /// **'Gruppe'**
+  String get pcFieldPath;
+
+  /// Project comparison: field label
+  ///
+  /// In de, this message translates to:
+  /// **'Datentyp'**
+  String get pcFieldDpt;
+
+  /// Project comparison: field label
+  ///
+  /// In de, this message translates to:
+  /// **'Beschreibung'**
+  String get pcFieldDescription;
+
+  /// Project comparison: field label for associated communication objects
+  ///
+  /// In de, this message translates to:
+  /// **'Verknüpfungen'**
+  String get pcFieldLinks;
+
+  /// Project comparison: field label
+  ///
+  /// In de, this message translates to:
+  /// **'Produkt'**
+  String get pcFieldProduct;
+
+  /// Project comparison: field label
+  ///
+  /// In de, this message translates to:
+  /// **'Hersteller'**
+  String get pcFieldManufacturer;
+
+  /// Project comparison: field label for room or location
+  ///
+  /// In de, this message translates to:
+  /// **'Ort'**
+  String get pcFieldLocation;
+
+  /// Project comparison: field label
+  ///
+  /// In de, this message translates to:
+  /// **'Seriennummer'**
+  String get pcFieldSerial;
+
+  /// Project comparison: field label for TP or RF
+  ///
+  /// In de, this message translates to:
+  /// **'Medium'**
+  String get pcFieldMedium;
+
+  /// Project comparison: same number of associations but other objects
+  ///
+  /// In de, this message translates to:
+  /// **'Verknüpfungen geändert ({count})'**
+  String pcLinksSame(int count);
+
+  /// Project comparison: a field without a value
+  ///
+  /// In de, this message translates to:
+  /// **'leer'**
+  String get pcEmpty;
+
+  /// Project comparison: PDF button tooltip
+  ///
+  /// In de, this message translates to:
+  /// **'PDF für den Kunden'**
+  String get pcPdf;
+
+  /// Project comparison PDF: result sentence at the top
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Zwischen den beiden Ständen hat sich nichts geändert.} =1{Zwischen den beiden Ständen hat sich 1 Eintrag geändert.} other{Zwischen den beiden Ständen haben sich {count} Einträge geändert.}}'**
+  String pcPdfResult(int count);
+
+  /// Project comparison PDF: note at the end
+  ///
+  /// In de, this message translates to:
+  /// **'Verglichen wurden die importierten ETS-Projekte: Gruppenadressen und Geräte mit Name, Datentyp, Gruppe, Beschreibung, Verknüpfungen, Produkt, Hersteller, Ort und Seriennummer. Erstellt mit Busclear.'**
+  String get pcPdfNote;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Schaltspiele'**
+  String get scTitle;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Schaltspiele je Relaiskanal, Hochrechnung aufs Jahr, Verschleiß'**
+  String get scTool;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus länger als {hours} Stunden still, zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.'**
+  String scExplain(int days, int hours);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Angenommen: {life} Schaltspiele Lebensdauer je Relais bei Nennlast, ein typischer Wert aus Datenblättern von KNX-Schaltaktoren. Das Projekt kennt die Werte deines Geräts nicht; mit LED-Treibern und anderer kapazitiver Last hält ein Relais oft deutlich kürzer. Jeder Wechsel zählt als ein Schaltspiel, die Schätzung ist also eher vorsichtig.'**
+  String scAssumption(String life);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Hinweise gibt es bei mindestens {burst} Wechseln innerhalb von {minutes} Minuten (flatternder Melder, Logikschleife) oder bei einem Tempo, mit dem die angenommene Lebensdauer keine {years} Jahre reicht. Durchschnitt und Hochrechnung erst ab {hours} Stunden Beobachtung.'**
+  String scRulesExplain(int burst, int minutes, int years, int hours);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Kanäle'**
+  String get scChannels;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Schaltspiele'**
+  String get scTotal;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'{observed} beobachtet, {from} bis {to}'**
+  String scObserved(String observed, String from, String to);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'{days} Tage'**
+  String scObservedDays(String days);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Auffällig'**
+  String get scConspicuous;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Kanäle'**
+  String get scAllChannels;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Kanal {label}'**
+  String scChannel(String label);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'nach Rückmeldung'**
+  String get scFromStatus;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'nach Schaltbefehl'**
+  String get scFromCommand;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Ø {perDay} am Tag · ≈ {perYear} im Jahr'**
+  String scRate(String perDay, String perYear);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Angenommene Lebensdauer reicht bei diesem Tempo rund {years} Jahre'**
+  String scLife(String years);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Angenommene Lebensdauer reicht bei diesem Tempo über {years} Jahre'**
+  String scLifeAbove(int years);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Im Zeitraum nicht geschaltet'**
+  String get scNoSwitching;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Für Durchschnitt und Hochrechnung zu kurz beobachtet'**
+  String get scNoProjection;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Erst {observed} beobachtet. Durchschnitt und Hochrechnung brauchen {hours} Stunden; mit eingeschaltetem Langzeitverlauf zählt die App über Tage.'**
+  String scShortNotice(String observed, int hours);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Elektronischer Ausgang: kein Relaisverschleiß'**
+  String get scElectronic;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Schaltet in kurzer Folge: {count} Wechsel in {minutes} Minuten am {when}. Vermutlich ein flatternder Präsenzmelder oder eine Logikschleife.'**
+  String scHintFlapping(int count, int minutes, String when);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Schaltet etwa {perDay}-mal am Tag; die angenommene Lebensdauer reicht so nur rund {years} Jahre. Vermutlich eine sehr kurze Nachlaufzeit oder eine Logik, die zu oft schaltet.'**
+  String scHintHeavy(String perDay, String years);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Relaiskanäle erkannt'**
+  String get scNone;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Gezählt werden Schaltkanäle von Aktoren auf der Hutschiene mit einer Schaltadresse (DPT 1) im ETS-Projekt.'**
+  String get scNoneDetail;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Verlauf wird gelesen: {done} von {total} Tagen'**
+  String scReading(int done, int total);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Auffällig viele Schaltspiele'**
+  String get scCheckTitle;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Kanäle, die in kurzer Folge schalten oder ihr Relais schnell verschleißen. Mehr unter Schaltspiele.'**
+  String get scCheckHint;
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'{count} Wechsel in {minutes} Minuten'**
+  String scCheckFlapping(int count, int minutes);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'etwa {perDay}-mal am Tag'**
+  String scCheckHeavy(String perDay);
+
+  /// Schaltspiele je Relaiskanal
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Kanäle'**
+  String get scOtherChannels;
+
+  /// Button: acknowledge a hint as intended
+  ///
+  /// In de, this message translates to:
+  /// **'Als i.O. quittieren'**
+  String get ackAction;
+
+  /// Title of the acknowledge dialog
+  ///
+  /// In de, this message translates to:
+  /// **'Hinweis als i.O. quittieren'**
+  String get ackDialogTitle;
+
+  /// Help text in the acknowledge dialog
+  ///
+  /// In de, this message translates to:
+  /// **'Danach zählt der Hinweis nicht mehr als Warnung. Er bleibt mit deiner Erklärung unter „Als i.O. quittiert“ sichtbar, auch in Berichten, und lässt sich jederzeit zurücknehmen.'**
+  String get ackDialogIntro;
+
+  /// Label of the reason field
+  ///
+  /// In de, this message translates to:
+  /// **'Warum ist das hier in Ordnung?'**
+  String get ackReasonLabel;
+
+  /// Example in the reason field
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. Uhrzeit kommt gewollt über einen Tunnel'**
+  String get ackReasonHint;
+
+  /// Error: reason missing
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte kurz begründen.'**
+  String get ackReasonRequired;
+
+  /// Primary button of the acknowledge dialog
+  ///
+  /// In de, this message translates to:
+  /// **'Quittieren'**
+  String get ackConfirm;
+
+  /// Button: withdraw an acknowledgement
+  ///
+  /// In de, this message translates to:
+  /// **'Zurücknehmen'**
+  String get ackWithdraw;
+
+  /// Snackbar after withdrawing
+  ///
+  /// In de, this message translates to:
+  /// **'Quittierung zurückgenommen, der Hinweis zählt wieder.'**
+  String get ackWithdrawn;
+
+  /// Title of the collapsible group of acknowledged hints
+  ///
+  /// In de, this message translates to:
+  /// **'Als i.O. quittiert'**
+  String get ackGroupTitle;
+
+  /// Help text in the acknowledged group
+  ///
+  /// In de, this message translates to:
+  /// **'Gewollte Besonderheiten dieser Anlage. Sie zählen nicht mehr als Befund; zurückgenommen gelten sie wieder.'**
+  String get ackGroupHint;
+
+  /// Line with the user's reason, in the app and in reports
+  ///
+  /// In de, this message translates to:
+  /// **'Als i.O. quittiert: {reason}'**
+  String ackReportLine(String reason);
+
+  /// When a hint was acknowledged
+  ///
+  /// In de, this message translates to:
+  /// **'Quittiert am {date}'**
+  String ackMeta(String date);
+
+  /// Who and when a hint was acknowledged
+  ///
+  /// In de, this message translates to:
+  /// **'Quittiert von {name} am {date}'**
+  String ackMetaBy(String name, String date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

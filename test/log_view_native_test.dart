@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizont/horizont.dart';
@@ -13,6 +13,7 @@ import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/log_view.dart';
 import 'package:knx_monitor/ui/telegram_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -30,7 +31,7 @@ void main() {
         theme: AppTheme.light(),
         locale: const Locale('de'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: LogView(data: log, tunnel: tunnel, title: const Kennung('Gira X1'), exportTitle: 'Test'),
       ),
     );

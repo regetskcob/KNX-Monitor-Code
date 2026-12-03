@@ -7,6 +7,19 @@ slug: "changelog"
 ---
 Was die letzten Versionen von Busclear gebracht haben, neueste zuerst. App, Home-Assistant-Add-on und Busclear Box haben eine gemeinsame Versionsnummer. Jede Version liegt auf [GitHub](https://github.com/regetskcob/KNX-Monitor/releases); in Home Assistant zeigt das Add-on dieselben Hinweise vor einem Update (auf Englisch).
 
+## 1.14.0 – 02.12.2026
+
+- Projektvergleich (Pro): zwei beliebige Projektstände vergleichen und sehen, welche Gruppenadressen und Geräte dazugekommen, weggefallen oder geändert sind, mit Filter, Suche und einem PDF für den Kunden auf deinem Briefkopf.
+- Schaltspiele (Plus): wie oft jeder Relaiskanal schaltet, aus bis zu 30 Tagen Verlauf, mit Hochrechnung aufs Jahr, Restlebensdauer bei 100.000 Schaltspielen und Warnungen bei flatternden und stark beanspruchten Kanälen.
+- Wächter auf neue Sender (Plus): meldet jede physikalische Adresse auf dem Bus einmal, die nicht im Projekt steht, mit einer Liste bekannter Sender, „als bekannt markieren“ und „aktuelle Sender übernehmen“. App, Add-on und Box prüfen ihn.
+- Hinweise als beabsichtigt quittieren: Jeder Hinweis in der Analyse, der Projektprüfung oder einem Diagnosepaket lässt sich mit Begründung als in Ordnung markieren. Er zählt dann nicht mehr mit, bleibt aber sichtbar und steht in den Berichten.
+- Werkzeuge zur Ursachenkette (Plus): ein Szenen-Inspektor (wer auf welche Szenennummer mit welchem Wert und welcher Verzögerung reagiert und was sich nach einem Einlernen geändert hat), „Wer hat geschaltet?“ für eine Adresse über die Aufnahme, 24 Stunden oder 7 Tage und Reaktionszeiten über den Langzeitverlauf.
+- Angelernte Namen gelten überall: Wächter, Ereignisse, MQTT- und InfluxDB-Export, Berichte und die MCP-Werkzeuge in Add-on und Box zeigen sie. Mehrere Geräte, die an derselben Anlage anlernen, führen ihre Namen zusammen, statt sich zu überschreiben.
+- Datenexport und Telegrammstrom an MQTT ([#11](https://github.com/regetskcob/KNX-Monitor/issues/11)) sind keine Vorschau mehr. Dazu gibt es eine Grafana-Vorlage mit InfluxQL für InfluxDB 1.
+- Gerätezeichnungen werden über Hersteller und Bestellnummer aus dem Projekt zugeordnet, so bekommen mehr Geräte ihre eigene Zeichnung.
+- Bauherren-Paket: `.knxplan`-Pakete öffnen die App aus Mail, Messenger oder Dateien, mit Hilfe in der App.
+- Android: WLAN ist keine Voraussetzung mehr, die App lässt sich auch auf Geräten nur mit Ethernet installieren.
+
 ## 1.13.1 – 22.11.2026 (App-Beta)
 
 - KNX RF zum Testen ([#13](https://github.com/regetskcob/KNX-Monitor/issues/13)): Hängt die App an einer Schnittstelle direkt am Funk (IP-RF-Koppler, RF-USB-Stick), zeigt das Geräteblatt für Funkgeräte Funksignal, Batterie sowie verlorene und wiederholte Telegramme. Gesundheitsprüfung und Wochenüberblick melden eine schwache Batterie und eine schlechte Funkstrecke. Im Demo-Haus funkt der Rauchmelder im Flur. Über einen Medienkoppler auf TP kommen diese Angaben nicht an. Rückmeldungen mit echten Funkgeräten bitte ins Issue.

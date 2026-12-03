@@ -32,8 +32,13 @@ abstract final class NativeBridge {
 
   /// Notifications (watchers, alarms): iOS and Android.
   static Future<void> notifyPermission() => _notifyCall('notifyPermission');
-  static Future<void> notify({required String id, required String title, required String body, bool silent = false}) =>
-      _notifyCall('notify', {'id': id, 'title': title, 'body': body, 'silent': silent});
+  static Future<void> notify({
+    required String id,
+    required String title,
+    required String body,
+    bool silent = false,
+    String kind = 'alert',
+  }) => _notifyCall('notify', {'id': id, 'title': title, 'body': body, 'silent': silent, 'kind': kind});
 
   static Future<void> _notifyCall(String method, [Map<String, Object?>? args]) async {
     if (kIsWeb) return;

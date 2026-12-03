@@ -1,14 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
+import '../model/plan.dart';
 import '../model/project_states.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'plan_screen.dart' show unlock;
+import 'project_comparison_screen.dart';
 import 'telegram_row.dart' show formatDate;
 
 /// First and last day the start of a state may be set to, given the starts of the states around
@@ -125,6 +128,18 @@ class _ProjectStatesScreenState extends State<ProjectStatesScreen> {
     if (ok == true) await _store.removeProjectState(index);
   }
 
+  /// Opens the comparison (Pro): the state selected on the detail side against the one before it,
+  /// otherwise the one before the current against the current one.
+  Future<void> _compare(int? selected) async {
+    if (!await unlock(context, Feature.projectComparison) || !mounted) return;
+    final newer = selected != null && selected > 0 ? selected : null;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProjectComparisonScreen(older: newer == null ? null : newer - 1, newer: newer),
+      ),
+    );
+  }
+
   void _open(int index, {required bool wide}) {
     if (wide) {
       setState(() => _selected = index);
@@ -177,7 +192,13 @@ class _ProjectStatesScreenState extends State<ProjectStatesScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.projectStatesTitle)),
+      appBar: AppBar(
+        title: Text(s.projectStatesTitle),
+        actions: [
+          if (states.length > 1)
+            IconButton(tooltip: s.pcAction, icon: const Icon(AppIcons.compare), onPressed: () => _compare(selected)),
+        ],
+      ),
       body: !wide
           ? list
           : Center(

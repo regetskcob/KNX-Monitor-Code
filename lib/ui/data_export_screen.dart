@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../l10n/locale_controller.dart';
 import '../model/data_export.dart';
 import '../platform/addon.dart';
+import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
@@ -15,7 +16,7 @@ import 'form_columns.dart';
 import 'plant_report_screen.dart' show plantNotifyError;
 import '../platform/secret_clipboard.dart';
 
-/// Data export to InfluxDB and Prometheus with a Grafana template. Off by
+/// Data export to InfluxDB and Prometheus with Grafana templates. Off by
 /// default; credentials only go to the server and never come back.
 class DataExportScreen extends StatefulWidget {
   const DataExportScreen({super.key, this.client = const DataExportClient()});
@@ -241,10 +242,21 @@ class _DataExportScreenState extends State<DataExportScreen> {
     }
   }
 
+  /// The uid each template carries; a server that does not know [kind] yet answers with the
+  /// Prometheus template instead, which would not work with an InfluxDB data source.
+  static String _grafanaUid(String kind) => 'knx-monitor-$kind';
+
+  /// Saves the Grafana template [kind]. A failure shows where the row was tapped, as a message
+  /// at the bottom, not in the intro far above.
   Future<void> _grafana(String kind) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
+    void fail(String text) =>
+        messenger.showSnackBar(horizontMessageSnackBar(colors, text, status: HorizontStatus.critical));
     try {
       final json = await widget.client.grafana(kind);
       if (!mounted) return;
+      if (json['uid'] != _grafanaUid(kind)) return fail(s.dataExportGrafanaOutdated);
       await saveBytes(
         context,
         utf8.encode(const JsonEncoder.withIndent('  ').convert(json)),
@@ -252,7 +264,7 @@ class _DataExportScreenState extends State<DataExportScreen> {
         mimeType: 'application/json',
       );
     } on AddonException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) fail(s.dataExportGrafanaFailed(e.message));
     }
   }
 
@@ -336,26 +348,27 @@ class _DataExportScreenState extends State<DataExportScreen> {
     ),
   ];
 
-  List<Widget> _grafanaTemplates(TextStyle? muted) => [
-    SectionHead(s.dataExportGrafana),
-    SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: Gap.inner,
+  /// One row per template: what it is for, and a save sign on the right.
+  List<Widget> _grafanaTemplates(TextStyle? muted) {
+    Widget row(String kind, String title, String meta) => CardRow(
+      title: title,
+      meta: meta,
+      trailing: Icon(AppIcons.download, size: HzIconSize.row, color: context.hz.textMuted),
+      onTap: () => _grafana(kind),
+    );
+    return [
+      SectionHead(s.dataExportGrafana),
+      RowCard(
         children: [
-          Text(s.dataExportGrafanaHint, style: muted),
-          Wrap(
-            spacing: Gap.item,
-            runSpacing: Gap.item,
-            children: [
-              OutlinedButton(onPressed: () => _grafana('prometheus'), child: Text(s.dataExportGrafanaPrometheus)),
-              OutlinedButton(onPressed: () => _grafana('influxdb'), child: Text(s.dataExportGrafanaInflux)),
-            ],
-          ),
+          row('prometheus', s.dataExportGrafanaPrometheus, s.dataExportGrafanaPrometheusMeta),
+          row('influxdb', s.dataExportGrafanaInflux, s.dataExportGrafanaInfluxMeta),
+          row('influxql', s.dataExportGrafanaInfluxQl, s.dataExportGrafanaInfluxQlMeta),
         ],
       ),
-    ),
-  ];
+      const SizedBox(height: Gap.item),
+      Text(s.dataExportGrafanaHint, style: muted),
+    ];
+  }
 
   /// The MQTT telegram stream: its settings on servers that let the app change it, then its
   /// state.

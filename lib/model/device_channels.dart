@@ -122,6 +122,13 @@ List<DeviceChannel> channelsOf(int device, GroupCatalog catalog, {List<String>? 
     final titles = <String, String>{};
     final general = <DeviceObject>[];
     for (final o in byChannel['']!) {
+      // A scene (DPT 17/18) reaches all channels at once: a general input, not a
+      // channel, even when its name puts it into a room ("EG WZ Szene").
+      final main = catalog[o.address]?.dpt?.main;
+      if (!o.sends && (main == 17 || main == 18)) {
+        general.add(o);
+        continue;
+      }
       // Inputs sent by another device (wind, rain …) are not channels.
       final sentByOther = catalog[o.address]?.links.any((l) => l.sends && l.device != device) ?? false;
       if (!o.sends && sentByOther && (catalog[o.address]?.links.where((l) => l.device == device).length ?? 0) == 1) {

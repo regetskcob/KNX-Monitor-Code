@@ -1,14 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../catalog_store.dart';
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
+import '../model/acknowledgement.dart';
 import '../model/findings.dart';
 import '../model/recording.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import 'acknowledge.dart';
 import 'annotation_editor.dart';
 import 'annotations.dart';
 import 'recording_timeline.dart';
@@ -56,6 +58,21 @@ class _FindingsScreenState extends State<FindingsScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Marks finding [f] as OK in this package: it travels with the package, not with the installation.
+  Future<void> _acknowledge(Finding f) async {
+    final reason = await askAckReason(context, hint: f.text);
+    if (reason == null) return;
+    await _setAck(Acknowledgement.now(f.kind, reason: reason));
+  }
+
+  Future<void> _setAck(Acknowledgement a, {bool withdraw = false}) async {
+    setPackageAcknowledgement(_r, a, withdraw: withdraw);
+    await RecordingStore.instance.save(_r);
+  }
+
+  Future<void> _withdraw(Acknowledgement a) =>
+      withdrawAck(context, a, withdraw: (a) => _setAck(a, withdraw: true), restore: _setAck);
+
   @override
   Widget build(BuildContext context) {
     final hz = context.hz;
@@ -86,7 +103,7 @@ class _FindingsScreenState extends State<FindingsScreen> {
       body: FutureBuilder(
         future: _version,
         builder: (context, snapshot) {
-          final findings = findingsOf(_r, currentVersion: snapshot.data);
+          final split = splitFindings(_r, findingsOf(_r, currentVersion: snapshot.data));
           final primary = <Widget>[
             // Problem description in the user's words.
             Kennung(s.findingsProblem),
@@ -110,35 +127,51 @@ class _FindingsScreenState extends State<FindingsScreen> {
             ],
             const SizedBox(height: Gap.section * 2),
 
-            // Automatische Hinweise.
+            // Automatic hints: open ones first, each can be marked as OK for this package; the
+            // acknowledged ones follow in a closed group.
             Kennung(s.findingsHints),
             const SizedBox(height: HzSpace.s8),
-            if (findings.isEmpty)
-              Text(s.findingsNoHints, style: muted)
+            if (split.open.isEmpty)
+              Text(split.acknowledged.isEmpty ? s.findingsNoHints : s.ackCount(split.acknowledged.length), style: muted)
             else
-              for (final f in findings)
+              for (final f in split.open)
                 Padding(
                   padding: const EdgeInsets.only(bottom: HzSpace.s8),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      HorizontBadge(
-                        switch (f.level) {
-                          FindingLevel.critical => HorizontStatus.critical,
-                          FindingLevel.warning => HorizontStatus.warning,
-                          FindingLevel.info => HorizontStatus.info,
-                        },
-                        label: switch (f.level) {
-                          FindingLevel.critical => s.findingLevelCritical,
-                          FindingLevel.warning => s.findingLevelWarning,
-                          FindingLevel.info => s.findingLevelInfo,
-                        },
+                      Padding(
+                        padding: const EdgeInsets.only(top: HzSpace.s12),
+                        child: HorizontBadge(
+                          switch (f.level) {
+                            FindingLevel.critical => HorizontStatus.critical,
+                            FindingLevel.warning => HorizontStatus.warning,
+                            FindingLevel.info => HorizontStatus.info,
+                          },
+                          label: switch (f.level) {
+                            FindingLevel.critical => s.findingLevelCritical,
+                            FindingLevel.warning => s.findingLevelWarning,
+                            FindingLevel.info => s.findingLevelInfo,
+                          },
+                        ),
                       ),
                       const SizedBox(width: HzSpace.s8),
-                      Expanded(child: SelectableText(f.text)),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: HzSpace.s12),
+                          child: SelectableText(f.text),
+                        ),
+                      ),
+                      HintAckButton(subject: f.text, onPressed: () => _acknowledge(f)),
                     ],
                   ),
                 ),
+            HintAckGroup(
+              children: [
+                for (final (f, a) in split.acknowledged)
+                  HintAckTile(ack: a, title: f.text, onWithdraw: () => _withdraw(a)),
+              ],
+            ),
             const SizedBox(height: Gap.section * 2),
 
             // User comments on telegrams, charts, points in time.

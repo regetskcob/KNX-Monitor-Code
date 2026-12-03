@@ -7,13 +7,13 @@
 #   tool/sync_public_source.sh [--push] [--no-build]
 #
 # Without --push the commit stays local in the checkout for review.
-# Checkout: $PUBLIC_CODE_DIR (default ~/dev/knx-monitor/KNX-Monitor-Code),
+# Checkout: $PUBLIC_CODE_DIR (default ~/dev/kalkar-it/knx-monitor/KNX-Monitor-Code),
 # cloned if missing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PUBLIC_CODE=regetskcob/KNX-Monitor-Code
-DIR=${PUBLIC_CODE_DIR:-$HOME/dev/knx-monitor/KNX-Monitor-Code}
+DIR=${PUBLIC_CODE_DIR:-$HOME/dev/kalkar-it/knx-monitor/KNX-Monitor-Code}
 push=0 build=''
 for arg in "$@"; do
   case "$arg" in

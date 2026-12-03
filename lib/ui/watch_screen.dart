@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';
@@ -20,6 +20,7 @@ import 'dali_watch.dart';
 import 'figure_box.dart' show RowCard, RowColumns;
 import '../model/dali.dart';
 import 'plan_screen.dart';
+import 'sender_watch.dart';
 import 'statistics_screen.dart' show FigureBox;
 
 /// Turns a watcher for [address] on or off (bell in the detail sheet). Plus.
@@ -37,7 +38,11 @@ Future<void> toggleWatch(BuildContext context, int address) async {
 
 /// All watchers: on/off, with or without sound, delete, create new.
 class WatchScreen extends StatelessWidget {
-  const WatchScreen({super.key});
+  const WatchScreen({super.key, this.seenSenders});
+
+  /// Senders heard since connecting (not our own), for "take current senders as known"; `null`
+  /// outside the live monitor.
+  final Set<int> Function()? seenSenders;
 
   Future<void> _add(BuildContext context) async {
     final rule = await showDialog<WatchRule>(context: context, builder: (_) => const _NewWatchDialog());
@@ -99,18 +104,26 @@ class WatchScreen extends StatelessWidget {
                 child: ListView(
                   padding: Gap.page,
                   children: [
-                    // DALI gateways known: the template for their faults is one tap away.
-                    if (DaliStore.instance.gateways.any((g) => g.trusted)) ...[
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: OutlinedButton.icon(
-                          onPressed: () => addDaliWatch(context),
-                          icon: const Icon(AppIcons.light, size: HzIconSize.row),
-                          label: Text(s.daliWatchTemplate),
-                        ),
-                      ),
-                      const SizedBox(height: Gap.section),
-                    ],
+                    // Templates: new senders (one per device), DALI faults when gateways are known.
+                    Wrap(
+                      spacing: HzSpace.s8,
+                      runSpacing: HzSpace.s8,
+                      children: [
+                        if (!rules.any((r) => r.watchesSenders))
+                          OutlinedButton.icon(
+                            onPressed: () => addSenderWatch(context, seenSenders: seenSenders),
+                            icon: const Icon(AppIcons.topology, size: HzIconSize.row),
+                            label: Text(s.usTemplate),
+                          ),
+                        if (DaliStore.instance.gateways.any((g) => g.trusted))
+                          OutlinedButton.icon(
+                            onPressed: () => addDaliWatch(context),
+                            icon: const Icon(AppIcons.light, size: HzIconSize.row),
+                            label: Text(s.daliWatchTemplate),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Gap.section),
                     if (rules.isEmpty) ...[
                       Text(explain, style: theme.textTheme.bodyMedium?.copyWith(color: hz.textMuted)),
                       const SizedBox(height: Gap.section),
@@ -132,7 +145,7 @@ class WatchScreen extends StatelessWidget {
                       if (columns == 1)
                         for (final (i, r) in rules.indexed) ...[
                           if (i > 0) const Divider(height: Lines.hairline),
-                          _RuleRow(rule: r),
+                          _RuleRow(rule: r, seenSenders: seenSenders),
                         ]
                       else
                         // Down the first column, then the next. Every column keeps its place even
@@ -146,7 +159,8 @@ class WatchScreen extends StatelessWidget {
                                 child: RowCard(
                                   flat: true,
                                   children: [
-                                    for (final r in rules.skip(c * perColumn).take(perColumn)) _RuleRow(rule: r),
+                                    for (final r in rules.skip(c * perColumn).take(perColumn))
+                                      _RuleRow(rule: r, seenSenders: seenSenders),
                                   ],
                                 ),
                               ),
@@ -168,9 +182,10 @@ class WatchScreen extends StatelessWidget {
 }
 
 class _RuleRow extends StatelessWidget {
-  const _RuleRow({required this.rule});
+  const _RuleRow({required this.rule, this.seenSenders});
 
   final WatchRule rule;
+  final Set<int> Function()? seenSenders;
 
   /// Removes the watcher at once and offers to bring it back.
   Future<void> _remove(BuildContext context) async {
@@ -195,40 +210,65 @@ class _RuleRow extends StatelessWidget {
     final theme = Theme.of(context);
     final hz = context.hz;
     final rules = WatchRules.instance;
-    final name = CatalogStore.instance.info(rule.address)?.name;
     final meta = theme.textTheme.bodySmall?.copyWith(color: hz.textFaint);
-    final details = [
-      // A flag rule (DALI fault) says what it watches in its title.
-      ?(rule.bits == null ? rule.condition.valueText : rule.title),
-      // Name the sound explicitly: many do not read the bell alone as a switch;
-      // the switch next to it is "active".
-      rule.sound ? s.watchWithSound : s.watchSilent,
-    ].join(metaSeparator);
+    final sound = rule.sound ? s.watchWithSound : s.watchSilent;
+    final Widget about;
+    if (rule.known case final known?) {
+      // New senders: what counts as known instead of an address.
+      final devices = CatalogStore.instance.catalog.devices.length;
+      about = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(rule.describe(), style: theme.textTheme.bodyLarge),
+          Text(
+            [if (devices > 0) s.usProjectDevices(devices), s.usKnownCount(known.length), sound].join(metaSeparator),
+            style: meta,
+          ),
+        ],
+      );
+    } else {
+      final name = CatalogStore.instance.info(rule.address)?.name;
+      final details = [
+        // A flag rule (DALI fault) says what it watches in its title.
+        ?(rule.bits == null ? rule.condition.valueText : rule.title),
+        // Name the sound explicitly: many do not read the bell alone as a switch;
+        // the switch next to it is "active".
+        sound,
+      ].join(metaSeparator);
+      about = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (name != null) Text(name, style: theme.textTheme.bodyLarge),
+          // Only the address in Monaspace, condition and sound in the text font.
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: formatGroup(rule.address),
+                  style: context.mono(meta).copyWith(fontWeight: FontWeight.w600),
+                ),
+                TextSpan(text: '$metaSeparator$details'),
+              ],
+            ),
+            style: meta,
+          ),
+        ],
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: HzSpace.s8),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (name != null) Text(name, style: theme.textTheme.bodyLarge),
-                // Only the address in Monaspace, condition and sound in the text font.
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: formatGroup(rule.address),
-                        style: context.mono(meta).copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      TextSpan(text: '$metaSeparator$details'),
-                    ],
-                  ),
-                  style: meta,
-                ),
-              ],
+          Expanded(child: about),
+          if (rule.watchesSenders)
+            IconButton(
+              tooltip: s.usKnown,
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => KnownSendersDialog(seenSenders: seenSenders),
+              ),
+              icon: Icon(AppIcons.list, color: hz.textMuted),
             ),
-          ),
           IconButton(
             tooltip: s.watchSound,
             isSelected: rule.sound,

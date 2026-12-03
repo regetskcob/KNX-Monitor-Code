@@ -94,6 +94,8 @@ void main() {
       expect(aktor.name, 'Schaltaktor 4-fach');
       expect(aktor.product, 'Schaltaktor 4-fach');
       expect(aktor.manufacturer, 'MDT technologies');
+      expect(aktor.manufacturerId, 'M-0083');
+      expect(aktor.orderNumber, 'ACT-1');
       expect(aktor.location, 'EG › Küche');
       expect(aktor.description, 'Schrank');
       expect(aktor.serial, '0083AABBCCDD');

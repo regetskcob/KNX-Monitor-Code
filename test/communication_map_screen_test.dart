@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -9,6 +9,7 @@ import 'package:knx_monitor/knx/telegram.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
 import 'package:knx_monitor/model/telegram_log.dart';
 import 'package:knx_monitor/ui/communication_map_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 void main() {
   testWidgets('Werkzeug startet mit der Übersicht; Zurück führt zur Übersicht', (tester) async {
@@ -35,7 +36,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         home: Builder(

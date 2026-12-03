@@ -8,7 +8,7 @@ import 'package:knx_monitor/ui/support_package_screen.dart';
 import 'package:knx_monitor/ui/tool_shell.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -43,6 +43,7 @@ import 'package:knx_monitor/model/weekly_report.dart' show ListeningLog;
 import 'package:knx_monitor/ui/weekly_report_screen.dart';
 import 'package:horizont/horizont.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // Goldens des Horizont-Redesigns: Demo-Haus mit fester Uhr, hell und dunkel,
 // Textgröße 1.0 und 2.0, je Formfaktor. Sie rendern mit den gebündelten
@@ -140,7 +141,7 @@ void main() {
           theme: theme,
           locale: const Locale('de'),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: home,
         ),
       ),
@@ -580,7 +581,7 @@ void main() {
         theme: AppTheme.light(),
         locale: const Locale('de'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: LogView(data: log, title: const Kennung('Demo-Haus'), exportTitle: 'Demo'),
       ),
     );
@@ -617,7 +618,7 @@ void main() {
           theme: AppTheme.light(),
           locale: const Locale('de'),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: Builder(
             builder: (context) {
               home = context;
@@ -676,7 +677,7 @@ void main() {
         theme: AppTheme.light(),
         locale: const Locale('de'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: const ToolHubScreen(hub: ToolHub.checks),
       ),
     );

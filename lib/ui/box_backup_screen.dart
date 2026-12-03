@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -116,8 +116,11 @@ class BoxBackupClient {
         );
         return result.status == ShareResultStatus.dismissed ? null : '';
       }
-      final dir = await FilePicker.getDirectoryPath(dialogTitle: s.boxBackupChooseFolder);
-      if (dir == null) return null;
+      // Desktop only (phones share above), so the picked URI is always a file URI.
+      final picked = await FilePicker.pickDirectory(dialogTitle: s.boxBackupChooseFolder);
+      if (picked == null) return null;
+      final path = picked.toFilePath();
+      final dir = path.length > 1 && path.endsWith(Platform.pathSeparator) ? path.substring(0, path.length - 1) : path;
       var target = File('$dir/$name');
       for (var n = 2; await target.exists(); n++) {
         target = File('$dir/${name.replaceFirst(RegExp(r'\.zip$'), '')} ($n).zip');

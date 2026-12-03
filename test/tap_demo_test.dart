@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/export/telegram_files.dart';
@@ -27,6 +27,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'memory_storage.dart';
 
+import 'package:knx_monitor/l10n/delegates.dart';
+
 /// A tunnel whose tap points the test sets.
 class _Taps extends KnxTunnel {
   _Taps() : super('test');
@@ -35,7 +37,7 @@ class _Taps extends KnxTunnel {
 Widget _app(Widget child, {String locale = 'de'}) => MaterialApp(
   theme: AppTheme.light(),
   locale: Locale(locale),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: SingleChildScrollView(child: child)),
 );
@@ -255,7 +257,7 @@ void main() {
               theme: AppTheme.light(),
               locale: const Locale('de'),
               supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              localizationsDelegates: appLocalizationsDelegates,
               home: LogView(
                 data: log,
                 tunnel: tunnel,
@@ -421,7 +423,7 @@ void main() {
         MaterialApp(
           theme: AppTheme.light(),
           locale: const Locale('de'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: TelegramDetails(telegram: t, tunnel: null, history: [t]),
@@ -472,7 +474,7 @@ void main() {
             theme: AppTheme.light(),
             locale: const Locale('de'),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             home: LogView(
               data: log,
               tunnel: tunnel,
@@ -515,7 +517,7 @@ void main() {
           theme: AppTheme.light(),
           locale: const Locale('de'),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: LogView(
             data: log,
             tunnel: tunnel,
@@ -717,7 +719,7 @@ void main() {
       MaterialApp(
         theme: AppTheme.light(),
         locale: const Locale('de'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: TopologyScreen(log: log, onFilter: (_) {}),
       ),

@@ -58,6 +58,8 @@
   (resources.Get "css/horizont/components.css")
   (resources.Get "css/teaser.css")
   | resources.Concat "css/teaser.css" | minify | fingerprint }}
+{{- /* The headline font, needed on the first screen. */}}
+<link rel="preload" href="{{ "fonts/archivo/Archivo.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 {{- /* Structured data: the site, the app (free, its publisher, GitHub) and
        this page about it. Platforms only those available today. */}}

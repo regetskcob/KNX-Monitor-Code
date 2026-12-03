@@ -22,6 +22,9 @@ abstract final class AppIcons {
   static const collapse = HorizontSymbols.expandLess;
   static const installation = HorizontSymbols.home;
   static const check = HorizontSymbols.check;
+
+  /// A hint acknowledged as intended ("i.O.").
+  static const acknowledge = HorizontSymbols.doneAll;
   static const close = HorizontSymbols.close;
   static IconData get more => horizontMoreSymbol(defaultTargetPlatform);
   static const sidebarShow = HorizontSymbols.leftPanelOpen;
@@ -39,6 +42,9 @@ abstract final class AppIcons {
   static const filter = HorizontSymbols.filterList;
   static const sensors = HorizontSymbols.sensors;
   static const secure = HorizontSymbols.lock;
+
+  /// Safe mode (asks before every write); not a lock, which marks settings fixed by a rule.
+  static const safeMode = HorizontSymbols.shield;
   static const brightness = HorizontSymbols.lightMode;
   static const blinds = HorizontSymbols.blinds;
   static const light = HorizontSymbols.lightbulb;
@@ -49,6 +55,7 @@ abstract final class AppIcons {
   static const weather = HorizontSymbols.cloud;
   static const energy = HorizontSymbols.electricMeter;
   static const dateTime = HorizontSymbols.schedule;
+  static const date = HorizontSymbols.calendarToday;
   static const touch = HorizontSymbols.touchApp;
   static const diagnostics = HorizontSymbols.troubleshoot;
   // To the support team: the same symbol as „Fehler melden“ (report a bug); the octagon stays
@@ -58,6 +65,9 @@ abstract final class AppIcons {
   /// Save a file, including the full backup.
   static const save = HorizontSymbols.save;
   static const cloudSync = HorizontSymbols.cloud;
+
+  /// Sync now (company storage).
+  static const sync = HorizontSymbols.sync;
   static const projectCheck = HorizontSymbols.factCheck;
   static const commissioning = HorizontSymbols.assignmentTurnedIn;
   static const notify = HorizontSymbols.notificationsActive;
@@ -79,6 +89,7 @@ abstract final class AppIcons {
   static const write = HorizontSymbols.edit;
   static const send = HorizontSymbols.upload;
   static const read = HorizontSymbols.download;
+  static const download = HorizontSymbols.download;
   static const reply = HorizontSymbols.reply;
   static const copy = HorizontSymbols.contentCopy;
   static IconData get share => horizontShareSymbol(defaultTargetPlatform);
@@ -103,6 +114,12 @@ abstract final class AppIcons {
   static const tapBack = HorizontSymbols.link;
   static const box = HorizontSymbols.router;
   static const history = HorizontSymbols.history;
+
+  /// Comparing two project states.
+  static const compare = HorizontSymbols.compareArrows;
+
+  /// Swapping the two sides of a comparison.
+  static const swap = HorizontSymbols.swapHoriz;
   static const language = HorizontSymbols.translate;
   static const bookmark = HorizontSymbols.bookmarks;
   static const bookmarkAdd = HorizontSymbols.bookmarkAdd;
@@ -148,6 +165,15 @@ abstract final class AppIcons {
   static const qrCode = HorizontSymbols.qrCode2;
   static const qrScan = HorizontSymbols.qrCodeScanner;
   static const manual = HorizontSymbols.menuBook;
+
+  /// Scene inspector (DPT 17/18).
+  static const scene = HorizontSymbols.movie;
+
+  /// "Who switched?": the trigger of every write to an address.
+  static const whoSwitched = HorizontSymbols.touchApp;
+
+  /// Night filter.
+  static const night = HorizontSymbols.nightlightRound;
 
   /// Fault hunting with the Busclear Box.
   static const hunt = HorizontSymbols.bugReport;

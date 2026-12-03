@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -19,6 +19,8 @@ import 'package:knx_monitor/ui/telegram_row.dart' show formatDate;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'memory_storage.dart';
+
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // The new parts of issue #5 on the smallest phone at text size 2.0 (375 × 667 pt, real fonts)
 // and on a wide window: nothing overflows, and the actions do what they say.
@@ -105,7 +107,7 @@ void main() {
         theme: AppTheme.dark(),
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,

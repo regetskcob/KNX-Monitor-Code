@@ -181,15 +181,55 @@ Images exist for amd64 and arm64 only, so a Raspberry Pi needs the 64-bit OS
 | `TZ` | Time zone for the daily history files, e.g. `Europe/Berlin`. |
 | `MQTT_HOST`, `MQTT_PORT`, `MQTT_USER`, `MQTT_PASSWORD`, `MQTT_SSL` | Optional MQTT broker (port 1883 by default, `MQTT_SSL=true` for TLS). |
 | `MQTT_DISCOVERY=false` | Leave out the Home Assistant discovery topics (recommended for ioBroker). |
-| `MQTT_TELEGRAMS=true` | Every group telegram as JSON to `knx_monitor/telegram/…`, for your own database. Fields and options: [telegram stream](https://github.com/regetskcob/KNX-Monitor/blob/main/ha-addon/knx_monitor/DOCS.md#every-telegram-to-mqtt-preview). |
+| `MQTT_TELEGRAMS=true` | Every group telegram as JSON to `knx_monitor/telegram/…`, for your own database. Fields and options: [telegram stream](https://github.com/regetskcob/KNX-Monitor/blob/main/ha-addon/knx_monitor/DOCS.md#every-telegram-to-mqtt). |
 | `MQTT_REPEATS=true`, `MQTT_SECURE_TELEGRAMS=true` | Telegram stream: include repeated telegrams, and decrypted KNX Data Secure telegrams. |
 | `MQTT_RAW=true`, `MQTT_RAW_ONLY=true` | Telegram stream: add the raw data (cEMI frame, priority, key), or send only raw data without names and values. |
 | `MQTT_RETAIN_VALUES=true` | Telegram stream: also the last value per address to `knx_monitor/value/…`, retained, only when it changes. |
 | `MQTT_FILTER` | Telegram stream: only these group addresses, e.g. `1/#,3/2/#,4/1/7`. |
-| | The telegram stream can also be set in the app (Tools › Data export), without a restart; the app's settings then take precedence over these variables until reset there. |
+| | The telegram stream can also be set in the app (Exports › Continuous › Data export, in expert mode), without a restart; the app's settings then take precedence over these variables until reset there. |
 | `MQTT_INSTALLATION` | Telegram stream: installation ID in `inst`, to tell several servers apart in one database. |
 | `SILENT_AFTER_HOURS` | Busclear integration: report an address as "stopped sending" only after this many hours without a telegram (default `12`, 1 to 168). Time without recording does not count. |
 | `HEALTH_CHECK` | `true`: the server checks the recorded traffic of today and yesterday once a day (about 3 o'clock) and on request of the Busclear integration (service `knx_monitor.run_health_check`, sensors "Health" and "Health findings"): wrong payload lengths, implausible or stuck readings, repeats, unanswered reads, addresses that stopped sending. It only reads the history and sends nothing on the bus, also without `READ_ONLY`. Default off. |
+
+## Data export
+
+Counters and values for your own Grafana, off by default. Switch it on in the
+app under Exports › Continuous › Data export (expert mode); the settings are
+kept in `./data`, no variable is needed.
+
+- **Prometheus:** the server serves `/metrics` on its own port (default 9464,
+  changeable in the app), only to private addresses and only with the bearer
+  token the app shows once. With `network_mode: host` (the default in
+  `compose.yaml`) the port is open on the host as it is. In bridge mode publish
+  it as well, e.g. `-p 9464:9464`, or in `compose.yaml`:
+
+  ```yaml
+      ports:
+        - "8765:8765"
+        - "9464:9464"
+  ```
+
+  If you change the port in the app, publish that port instead
+  (`-p <port>:<port>`), otherwise Prometheus gets no connection.
+
+  Scrape config for Prometheus:
+
+  ```yaml
+  scrape_configs:
+    - job_name: busclear
+      authorization:
+        credentials: <token from the app>
+      static_configs:
+        - targets: ["192.168.1.10:9464"]
+  ```
+
+- **InfluxDB 1 or 2:** the server sends to the address you enter; nothing to
+  publish, as the connection goes out.
+- **Grafana:** the same page saves dashboard templates for Prometheus, InfluxDB
+  with Flux and InfluxDB with InfluxQL.
+- **MQTT:** every telegram to your broker, see `MQTT_TELEGRAMS` above.
+
+Details: [data export](https://github.com/regetskcob/KNX-Monitor/blob/main/ha-addon/knx_monitor/DOCS.md#data-export).
 
 ## Home Assistant Container
 

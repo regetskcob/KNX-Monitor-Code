@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.14.0
+
+- Project comparison (Pro): compare any two imported project states and see
+  which group addresses and devices were added, removed or changed, with
+  filters, search and a PDF for the customer on your letterhead.
+- Switching cycles (Plus): how often each relay channel switches, from up to
+  30 days of history, with a projection per year, the remaining life based on
+  100,000 cycles, and warnings for flapping channels and heavy wear.
+- Watcher on new senders (Plus): alerts once per individual address on the bus
+  that is not in the project, with a list of known senders, "mark as known"
+  and "learn current senders". The app, the add-on and the Box check it.
+- Acknowledge hints as intended: any hint in the analysis, the project check
+  or a diagnostics package can be marked as OK with a reason. It leaves the
+  counts but stays visible and is listed in the reports.
+- Cause chain tools (Plus): a scene inspector (who reacts to which scene
+  number, with which value and delay, and what changed after a teach-in),
+  "Who switched?" for one address over the recording, 24 hours or 7 days, and
+  response times over the long-term history.
+- Device drawings are matched by manufacturer and order number from the
+  project, so more devices get their own drawing.
+- Home planner: `.knxplan` packages open the app from mail, messenger or
+  files, with help in the app.
+- Android: Wi-Fi is no longer required, so the app installs on devices with
+  Ethernet only.
+- Names learned by teach-in count everywhere in the add-on and on the Busclear
+  Box: watchers, events, MQTT and InfluxDB export, reports and the MCP tools
+  show them, not only alarm notifications. Learned device names fill in the
+  sender names. Several devices teaching in the same installation merge their
+  names instead of overwriting each other. The server refuses broken name
+  files.
+- Every telegram to MQTT
+  ([#11](https://github.com/regetskcob/KNX-Monitor/issues/11)) is no longer a
+  preview. Topics and fields stay as they are: new fields may be added,
+  existing ones keep their name and meaning, so databases built on the stream
+  keep working.
+- Data export: a third Grafana template with InfluxQL queries for InfluxDB 1
+  (and InfluxDB 2 with a database mapping), next to Prometheus and Flux.
+- Docs: data export in Docker (port 9464 in bridge mode, scrape config), the
+  Telegraf example keeps on/off values of DPT 1 as numbers, and the menu path
+  Exports › Continuous › Data export.
+
 ## 1.13.0
 
 - Operate from the device drawing: a chip "Operate" above actuator and push

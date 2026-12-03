@@ -515,7 +515,7 @@ class DataExporter {
 /// - `PUT /api/export` → change ([admin] only); `generatedToken` exactly once
 /// - `PUT /api/export/mqtt` → change the MQTT telegram stream or `{"reset": true}` ([admin] only)
 /// - `POST /api/export/test` → sample to InfluxDB ([admin] only)
-/// - `GET /api/export/grafana?kind=prometheus|influxdb` → Grafana template
+/// - `GET /api/export/grafana?kind=prometheus|influxdb|influxql` → Grafana template
 Future<bool> serveExport(HttpRequest request, DataExporter exporter, {required bool admin}) async {
   final path = request.uri.path;
   if (path != '/api/export' && !path.startsWith('/api/export/')) return false;

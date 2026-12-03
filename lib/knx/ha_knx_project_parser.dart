@@ -70,6 +70,8 @@ GroupCatalog parseHaKnxProject(Map<String, Object?> project, {Iterable<String> h
       name: text(d['name']) ?? product ?? s.projectDefaultDevice,
       product: product,
       manufacturer: manufacturer,
+      manufacturerId: mid == null ? null : 'M-${mid.group(1)!.toUpperCase()}',
+      orderNumber: text(d['order_number']),
       location: switch (locationOf[ia]) {
         final l? when l.isNotEmpty => l,
         _ => null,

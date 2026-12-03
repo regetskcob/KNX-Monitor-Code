@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import '../knx/telegram.dart';
 
 import '../platform/storage.dart';
+import 'acknowledgement.dart';
 import 'installation.dart';
 
 /// A comment in a recording: what happened at a point in time, attached either
@@ -268,25 +269,45 @@ class AnnotationStore extends ChangeNotifier {
   AppStorage Function() storage = () => InstallationStore.instance.storage;
 
   List<Annotation> _all = [];
+  List<Acknowledgement> _acks = [];
+  Acknowledgements _ackIndex = Acknowledgements.none;
   Set<String> _telegramKeys = {};
 
-  /// All comments, by time.
+  /// All comments, by time. Acknowledged hints are not among them ([acknowledgements]).
   List<Annotation> get all => List.unmodifiable(_all);
 
+  /// Hints acknowledged as intended, newest first. Stored in the same file as the comments.
+  List<Acknowledgement> get acknowledgementList => List.unmodifiable(_acks.reversed);
+
+  /// Lookup of [acknowledgementList] by kind and address.
+  Acknowledgements get acknowledgements => _ackIndex;
+
   Future<void> load() async {
-    _all =
-        await readStored(
-          storage(),
-          _path,
-          (text) => [for (final a in jsonDecode(text) as List) Annotation.fromJson((a as Map).cast())],
-        ) ??
-        [];
+    final (notes, acks) =
+        await readStored(storage(), _path, (text) {
+          final notes = <Annotation>[];
+          final acks = <Acknowledgement>[];
+          for (final e in jsonDecode(text) as List) {
+            final j = (e as Map).cast<String, Object?>();
+            if (Acknowledgement.isEntry(j)) {
+              acks.add(Acknowledgement.fromJson(j));
+            } else {
+              notes.add(Annotation.fromJson(j));
+            }
+          }
+          return (notes, acks);
+        }) ??
+        (<Annotation>[], <Acknowledgement>[]);
+    _all = notes;
+    _acks = acks;
     _index();
     notifyListeners();
   }
 
   void _index() {
     _all.sort((a, b) => a.time.compareTo(b.time));
+    _acks.sort((a, b) => a.time.compareTo(b.time));
+    _ackIndex = Acknowledgements(_acks);
     _telegramKeys = {
       for (final a in _all)
         if (a.telegram case final t?) telegramKey(t.time, t.source, t.destination),
@@ -336,15 +357,31 @@ class AnnotationStore extends ChangeNotifier {
     }
   }
 
+  /// Marks a hint as intended; replaces an earlier acknowledgement of the same kind and address.
+  Future<void> acknowledge(Acknowledgement a) async {
+    _acks
+      ..removeWhere((x) => x.key == a.key)
+      ..add(a);
+    await _save();
+  }
+
+  /// Takes an acknowledgement back: the hint counts again.
+  Future<void> withdraw(Acknowledgement a) async {
+    _acks.removeWhere((x) => x.key == a.key);
+    await _save();
+  }
+
   Future<void> _save() async {
     _index();
-    await storage().write(_path, jsonEncode([for (final a in _all) a.toJson()]));
+    await storage().write(_path, jsonEncode([for (final a in _all) a.toJson(), for (final a in _acks) a.toJson()]));
     notifyListeners();
   }
 
   @visibleForTesting
   void debugReset() {
     _all = [];
+    _acks = [];
+    _ackIndex = Acknowledgements.none;
     _telegramKeys = {};
   }
 }

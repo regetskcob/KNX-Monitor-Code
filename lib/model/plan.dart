@@ -73,6 +73,9 @@ enum Feature {
   /// Service report for the customer.
   serviceReport(Tier.pro),
 
+  /// Comparison of two project states (old/new) as proof of work for the customer, with PDF.
+  projectComparison(Tier.pro),
+
   /// Installations as customer records with visit history.
   customerRecords(Tier.pro),
 
@@ -89,6 +92,10 @@ enum Feature {
   /// statistics and charts: a pure evaluation of what was overheard, for anyone
   /// with their own installation, not a tool for customer jobs.
   loadValues(Tier.plus),
+
+  /// Switching cycles per relay channel with a wear hint. Plus, like load values
+  /// and statistics: a pure evaluation of what was overheard.
+  switchCycles(Tier.plus),
 
   /// Photo documentation of the distribution board and QR labels.
   siteDocs(Tier.pro),
@@ -110,6 +117,9 @@ enum Feature {
   standardCheck(Tier.pro, listed: false),
   siteNotes(Tier.pro, listed: false),
   siteSurvey(Tier.pro, listed: false),
+
+  /// Verteiler-Doku auf dem Desktop (company edition).
+  boardDocs(Tier.pro, listed: false),
 
   /// Pro Team: company, storage, send log, four-eyes acceptance, queries.
   /// The separate Pro Team tier does not exist yet; until then it is tied to Pro.

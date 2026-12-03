@@ -4,7 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizont/horizont.dart';
@@ -19,6 +19,7 @@ import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/box_screens.dart';
 import 'package:knx_monitor/ui/log_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // Layout auf großen Bildschirmen (z. B. 34″ 21:9, 3440 × 1440 bei Faktor 1),
 // mit Demo-Haus, nach build/layout/ (nicht im Repo). Nur auf Wunsch:
@@ -75,7 +76,7 @@ void main() {
             theme: AppTheme.dark(),
             locale: const Locale('de'),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             home: LogView(data: log, title: const Kennung('Demo-Haus'), exportTitle: 'Demo', initialTab: tab),
           ),
         );
@@ -114,7 +115,7 @@ void main() {
             theme: AppTheme.light(),
             locale: Locale(lang),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             home: LogView(
               data: log,
               title: Kennung(lang == 'de' ? 'Demo-Haus' : 'Demo house'),
@@ -158,7 +159,7 @@ void main() {
             theme: AppTheme.light(),
             locale: Locale(lang),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             home: BoxSetupScreen(link: link, deviceName: 'iPhone', setup: setup),
           ),
         ),

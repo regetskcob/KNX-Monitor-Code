@@ -8,12 +8,12 @@
 # --push      pushes the commit.
 # --release   also tags v<version from manifest.json> and creates the GitHub
 #             release HACS offers as the update (implies --push).
-# Checkout: $HA_INTEGRATION_DIR (default ~/dev/knx-monitor/KNX-Monitor-HA).
+# Checkout: $HA_INTEGRATION_DIR (default ~/dev/kalkar-it/knx-monitor/KNX-Monitor-HA).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 REPO=regetskcob/KNX-Monitor-HA
-DIR=${HA_INTEGRATION_DIR:-$HOME/dev/knx-monitor/KNX-Monitor-HA}
+DIR=${HA_INTEGRATION_DIR:-$HOME/dev/kalkar-it/knx-monitor/KNX-Monitor-HA}
 push=0 release=0
 for arg in "$@"; do
   case "$arg" in

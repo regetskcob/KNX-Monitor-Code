@@ -91,6 +91,7 @@ Important files under `files/`:
 | `installations.json` | List of installations |
 | `installations/<id>/catalog.json` | The project (group addresses, devices, datapoint types) |
 | `installations/<id>/history/YYYY-MM-DD.ndjson` | Recorded telegrams, one JSON object per line |
+| `installations/<id>/annotations.json` | Comments and hints marked as OK, one list (see [Hints marked as OK](diagnostics-package.md#hints-marked-as-ok)) |
 
 The stored keyring (value inside `keyrings.json`) is the decrypted part of an ETS
 keyring that the app needs, as written by `KeyringStore.import`

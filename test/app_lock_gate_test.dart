@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
 import 'package:knx_monitor/model/app_lock.dart';
@@ -10,11 +10,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'window.dart';
 
+import 'package:knx_monitor/l10n/delegates.dart';
+
 Widget _app() => MaterialApp(
   theme: AppTheme.light(),
   locale: const Locale('de'),
   supportedLocales: AppLocalizations.supportedLocales,
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationsDelegates,
   builder: (context, child) => AppLockGate(child: child!),
   home: const Scaffold(body: TextField(key: Key('geheim'))),
 );

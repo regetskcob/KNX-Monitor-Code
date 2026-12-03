@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -19,6 +19,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'memory_storage.dart';
 import 'window.dart';
+
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Liest die echten Dateien, optional mit Ersatz für einzelne Pfade.
 class _FileBundle extends CachingAssetBundle {
@@ -119,7 +121,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         home: TemplateGalleryScreen(bundle: _FileBundle()),

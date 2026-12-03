@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart' show DateUtils;
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/knx/knx_tunnel.dart';
 import 'package:knx_monitor/knx/shared_tunnel.dart';

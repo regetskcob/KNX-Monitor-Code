@@ -215,6 +215,7 @@ class MainActivity : FlutterFragmentActivity() {
                         call.argument<String>("title") ?: "Busclear",
                         call.argument<String>("body") ?: "",
                         call.argument<Boolean>("silent") == true,
+                        call.argument<String>("kind") == "notice",
                     )
                     result.success(null)
                 }
@@ -257,14 +258,15 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    /// Wächter und Alarme als Mitteilung; gleiche [id] ersetzt die vorige
+    /// Wächter, Alarme und Hinweise als Mitteilung; gleiche [id] ersetzt die vorige
     /// Mitteilung derselben Adresse (wie auf iOS). Ohne Erlaubnis zeigt
     /// Android nichts an, das ist dann gewollt.
-    private fun notify(id: String, title: String, body: String, silent: Boolean) {
+    private fun notify(id: String, title: String, body: String, silent: Boolean, notice: Boolean) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         // Wächter (silent): eigener Kanal ohne Ton und Vibration – Ton und
         // Vibration steuert die App selbst; Alarme mit dem Ton des Systems.
-        val channel = if (silent) WATCH_CHANNEL else ALERT_CHANNEL
+        // Hinweise (notice): ruhiger Kanal, damit sie nicht wie ein Alarm wirken.
+        val channel = if (silent) WATCH_CHANNEL else if (notice) NOTICE_CHANNEL else ALERT_CHANNEL
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 if (silent) {
@@ -273,6 +275,8 @@ class MainActivity : FlutterFragmentActivity() {
                             setSound(null, null)
                             enableVibration(false)
                         }
+                } else if (notice) {
+                    NotificationChannel(NOTICE_CHANNEL, channelName("Hinweise", "Notices"), NotificationManager.IMPORTANCE_DEFAULT)
                 } else {
                     NotificationChannel(ALERT_CHANNEL, channelName("Alarme", "Alarms"), NotificationManager.IMPORTANCE_HIGH)
                 }
@@ -287,7 +291,8 @@ class MainActivity : FlutterFragmentActivity() {
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, channel)
         } else {
-            Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH)
+            Notification.Builder(this)
+                .setPriority(if (notice) Notification.PRIORITY_DEFAULT else Notification.PRIORITY_HIGH)
         }
         // On the lock screen only that something happened: names and values of the
         // installation stay hidden until the device is unlocked.
@@ -302,6 +307,7 @@ class MainActivity : FlutterFragmentActivity() {
             .setContentTitle("Busclear")
             .setContentText(
                 if (silent) channelName("Wächter ausgelöst", "Watcher triggered")
+                else if (notice) channelName("Neuer Hinweis", "New notice")
                 else channelName("Alarm ausgelöst", "Alarm triggered")
             )
             .setContentIntent(open)
@@ -452,7 +458,8 @@ class MainActivity : FlutterFragmentActivity() {
     private fun setMulticastLock(enabled: Boolean) {
         if (enabled) {
             if (multicastLock?.isHeld == true) return
-            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            // Geräte nur mit LAN haben keinen WifiManager; dort gibt es nichts zu sperren.
+            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return
             multicastLock = wifi.createMulticastLock("knx-routing").apply {
                 setReferenceCounted(false)
                 acquire()
@@ -470,6 +477,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun joinWifi(ssid: String, password: String, done: (String) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return done("unsupported")
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI)) return done("unsupported")
         leaveWifi()
         val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val specifier = WifiNetworkSpecifier.Builder().setSsid(ssid).setWpa2Passphrase(password).build()
@@ -509,6 +517,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val NOTIFY_REQUEST = 4203
         private const val ALERT_CHANNEL = "alerts"
         private const val WATCH_CHANNEL = "watch"
+        private const val NOTICE_CHANNEL = "notice"
         private const val SECRET_LABEL = "Busclear secret"
     }
 

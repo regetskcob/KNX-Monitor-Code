@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:horizont/horizont.dart';
 
@@ -16,6 +16,7 @@ import '../platform/addon.dart';
 import '../platform/title_bar_inset.dart';
 import '../theme/tokens.dart';
 import '../model/analysis.dart';
+import '../model/annotation.dart';
 import '../model/expert_mode.dart';
 import '../model/plan.dart';
 import '../model/filter.dart';
@@ -209,6 +210,8 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
     SavedCharts.instance.useScope(_store.catalog.projectName ?? widget.gateway ?? '');
     _store.addListener(_rebuild);
     ExpertMode.instance.addListener(_rebuild);
+    // Acknowledging a hint changes the marks in the list.
+    AnnotationStore.instance.addListener(_rebuild);
     ToolShell.instance.open.addListener(_onSidebar);
     // Tool pages show the menu of the first (outer) monitor; a recording that
     // opens its own view on top of it does not replace it.
@@ -240,6 +243,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
     _scrolledUnder.dispose();
     _store.removeListener(_rebuild);
     ExpertMode.instance.removeListener(_rebuild);
+    AnnotationStore.instance.removeListener(_rebuild);
     ToolShell.instance.open.removeListener(_onSidebar);
     if (ToolShell.instance.menu == _moreMenu) ToolShell.instance.menu = null;
     _search.dispose();
@@ -444,7 +448,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
       t,
       tunnel: widget.tunnel,
       history: history,
-      issues: issuesOf(t, _data),
+      issues: issuesOf(t, _data, includeAcknowledged: true),
       gateway: widget.gateway,
       onFilter: _filterAndReturn,
       onOpenChart: _openChart,
@@ -506,7 +510,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
         t,
         tunnel: widget.tunnel,
         history: _data.forAddress(t.destination),
-        issues: issuesOf(t, _data),
+        issues: issuesOf(t, _data, includeAcknowledged: true),
         gateway: widget.gateway,
         filtered: _search.text.trim() == t.destinationText,
         onFilter: _toggleFilter,
@@ -1360,7 +1364,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
         telegram: _tab == LogTab.overview ? (_data.latest[t.destination] ?? t) : t,
         tunnel: widget.tunnel,
         history: _data.forAddress(t.destination),
-        issues: issuesOf(t, _data),
+        issues: issuesOf(t, _data, includeAcknowledged: true),
         gateway: widget.gateway,
         onClose: () => _focus(null),
         filtered: _search.text.trim() == t.destinationText,
@@ -1369,6 +1373,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
         onOpenDevice: _openDevice,
         onOpenMap: _openMap,
         around: _data.log,
+        aroundLog: _data,
       ),
     );
   }
@@ -1642,7 +1647,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
           IconButton(
             key: _menuKey,
             tooltip: s.menuTitle,
-            icon: Icon(AppIcons.more),
+            icon: MenuDot(counts: [for (final t in widget.tools) ?t.count], child: Icon(AppIcons.more)),
             onPressed: () => showMoreMenu(context, _moreMenu, anchor: _menuKey.currentContext!),
           ),
       ],

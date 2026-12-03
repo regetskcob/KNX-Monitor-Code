@@ -17,6 +17,13 @@
   alt:
     de: "Gesundheit auf Android: stumme Adressen, falsche Datentypen und Wiederholungen auf einen Blick"
     en: "Health check on Android: silent addresses, wrong data types and repeats at a glance"
+# The map once more for the landing page (also in the expert strip).
+- file: map-phone.png
+  kind: phone
+  group: everyday
+  alt:
+    de: "Kommunikationskarte: wer an eine Gruppenadresse sendet und wer zuhört"
+    en: "Communication map: who sends to a group address and who listens"
 - file: live-ipad.png
   kind: tablet
   group: everyday

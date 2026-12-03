@@ -1,4 +1,5 @@
 import '../knx/group_catalog.dart';
+import 'acknowledgement.dart';
 import 'coupler_filter.dart';
 import 'device_inventory.dart';
 import 'project_check.dart';
@@ -86,6 +87,32 @@ enum EtsTaskKind {
 
   /// Whether it belongs in the group address import (name, datapoint type, new address).
   bool get importable => this == dpt || this == learnedName || this == learnedNew || this == rename;
+
+  /// The hint of the project check this task comes from; `null` for what is not a hint there
+  /// (corrections from the app, inventory, company standard).
+  HintKind? get hintKind => switch (this) {
+    noName || noDpt => HintKind.incomplete,
+    withoutSender => HintKind.withoutSender,
+    withoutReceiver => HintKind.withoutReceiver,
+    mainGroup1415 => HintKind.mainGroup1415,
+    filterNotForwarded => HintKind.filterNotForwarded,
+    statusWithoutTransmit => HintKind.statusWithoutTransmit,
+    readWithoutReadFlag => HintKind.readWithoutReadFlag,
+    multipleReadAnswers => HintKind.multipleReadAnswers,
+    objectWithoutCommunication => HintKind.objectWithoutCommunication,
+    multipleSenders => HintKind.multipleSenders,
+    deviceWithoutLinks => HintKind.deviceWithoutLinks,
+    crowdedLine => HintKind.crowdedLine,
+    dpt ||
+    learnedName ||
+    learnedNew ||
+    rename ||
+    notInProject ||
+    serialMismatch ||
+    missingOnBus ||
+    filterCrossLine ||
+    standardDeviation => null,
+  };
 }
 
 /// Communication object of a device: device, number and text.
@@ -160,6 +187,12 @@ class EtsTask {
   /// Whether the object sends to [group] ([GroupLink.sends]).
   final bool sends;
 
+  /// Acknowledgement of this task's hint in [acks], if any.
+  Acknowledgement? acknowledgementIn(Acknowledgements acks) => switch (kind.hintKind) {
+    final h? => acks.of(h, group: group, device: kind == EtsTaskKind.crowdedLine ? (line ?? 0) << 8 : device),
+    null => null,
+  };
+
   /// Only a notice (intended or not), not a definite deviation.
   bool get hint => switch (kind) {
     EtsTaskKind.multipleSenders ||
@@ -187,7 +220,14 @@ typedef EtsImportEntry = ({int address, String name, Dpt? dpt, String? descripti
 /// the app, what was learned without a project, and the device inventory. Data only, so
 /// the PDF can be created in the background.
 class EtsTasks {
-  EtsTasks._(this.groups, this.devices, this.project, this.imports, {required this.hasFlags});
+  EtsTasks._(
+    this.groups,
+    this.devices,
+    this.project,
+    this.imports, {
+    required this.hasFlags,
+    this.acknowledged = const [],
+  });
 
   /// [project] is the imported project (without learned data or corrected
   /// names), [names] the names corrected in the app, [learned] the learned data,
@@ -200,6 +240,7 @@ class EtsTasks {
     List<InventoryEntry> inventory = const [],
     List<EtsDeviation> deviations = const [],
     List<FilterObservation> observations = const [],
+    Acknowledgements? acknowledgements,
   }) {
     learned ??= GroupCatalog.empty;
     final lint = ProjectLint.of(project);
@@ -344,18 +385,39 @@ class EtsTasks {
         return (a.object ?? -1).compareTo(b.object ?? -1);
       });
     }
+    final projectTasks = [
+      for (final l in lint.crowdedLines) EtsTask(EtsTaskKind.crowdedLine, line: l.line, count: l.devices),
+      for (final MapEntry(key: line, value: count) in filter.openByLine.entries)
+        EtsTask(EtsTaskKind.filterCrossLine, line: line, count: count),
+      for (final d in deviations)
+        if (d.line case final line?) EtsTask(EtsTaskKind.standardDeviation, line: line, name: d.text),
+    ];
+    // Hints acknowledged as intended are no tasks; the PDF lists them with the reason. Once per
+    // acknowledgement and kind, even if the task stood on several objects.
+    final acknowledged = <(EtsTask, Acknowledgement)>[];
+    if (acknowledgements != null && !acknowledgements.isEmpty) {
+      final seen = <String>{};
+      bool keep(EtsTask t) {
+        final a = t.acknowledgementIn(acknowledgements);
+        if (a == null) return true;
+        if (seen.add('${a.key}|${t.kind.name}')) acknowledged.add((t, a));
+        return false;
+      }
+
+      groups.retainWhere(keep);
+      for (final list in devices.values) {
+        list.retainWhere(keep);
+      }
+      devices.removeWhere((_, list) => list.isEmpty);
+      projectTasks.retainWhere(keep);
+    }
     return EtsTasks._(
       groups,
       Map.fromEntries(devices.entries.toList()..sort((a, b) => a.key.compareTo(b.key))),
-      [
-        for (final l in lint.crowdedLines) EtsTask(EtsTaskKind.crowdedLine, line: l.line, count: l.devices),
-        for (final MapEntry(key: line, value: count) in filter.openByLine.entries)
-          EtsTask(EtsTaskKind.filterCrossLine, line: line, count: count),
-        for (final d in deviations)
-          if (d.line case final line?) EtsTask(EtsTaskKind.standardDeviation, line: line, name: d.text),
-      ],
+      projectTasks,
       imports.values.toList()..sort((a, b) => a.address.compareTo(b.address)),
       hasFlags: lint.hasFlags,
+      acknowledged: acknowledged,
     );
   }
 
@@ -371,6 +433,9 @@ class EtsTasks {
   /// Addresses for the group address import: changed datapoint types, corrected
   /// and learned names and new addresses, one entry per address.
   final List<EtsImportEntry> imports;
+
+  /// Hints acknowledged as intended, with the acknowledgement: not tasks, listed for the record.
+  final List<(EtsTask, Acknowledgement)> acknowledged;
 
   /// Whether the project contains flags; otherwise the flag checks are missing
   /// (re-import the project).

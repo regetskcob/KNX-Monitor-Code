@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/demo_tunnel.dart';
@@ -16,13 +16,15 @@ import 'package:knx_monitor/ui/group_address_picker.dart';
 
 import 'memory_storage.dart';
 
+import 'package:knx_monitor/l10n/delegates.dart';
+
 Telegram _t(int ga, DateTime time, {TelegramType type = TelegramType.write}) =>
     Telegram(time: time, source: 0x110A, destination: ga, type: type, data: Uint8List.fromList([1]), isSmall: true);
 
 Widget _app(Widget home) => MaterialApp(
   theme: AppTheme.light(),
   locale: const Locale('de'),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: home,
 );

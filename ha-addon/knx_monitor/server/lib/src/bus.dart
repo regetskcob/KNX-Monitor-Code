@@ -375,7 +375,7 @@ class BusService {
        availability = Availability(data) {
     final send = notify ?? ({required id, required title, required message}) async {};
     alarms = AlarmWatch(data, notify: send, onChange: _alarmEvent);
-    watchers = WatchRuleSet(data, notify: send);
+    watchers = WatchRuleSet(data, notify: send, ownAddresses: _ownAddresses);
     dali = DaliWatch(
       data,
       dptOf: alarms.dptOf,
@@ -473,8 +473,22 @@ class BusService {
 
   /// What this server can do beyond the basics; the app asks before it relies on it (status
   /// `features`): `bitsCheck` = watchers on flags (check kind `bits`), `dali` = faults per
-  /// luminaire and the emergency lighting log are handled here.
-  static const features = ['bitsCheck', 'dali'];
+  /// luminaire and the emergency lighting log are handled here, `sendersCheck` = watchers on new
+  /// senders (check kind `senders`).
+  static const features = ['bitsCheck', 'dali', 'sendersCheck'];
+
+  /// Individual addresses of our own interfaces (main connection, tap points): the watcher on new
+  /// senders leaves them out. Addresses seen before a reconnect stay ours.
+  Set<int> _ownAddresses() {
+    _ownSeen.addAll({
+      ?_link?.address,
+      for (final t in _tapState.values)
+        if (t['address'] case final int a) a,
+    });
+    return _ownSeen;
+  }
+
+  final _ownSeen = <int>{};
 
   /// Data export to Prometheus and InfluxDB; off until the user enables it.
   late final DataExporter exporter;

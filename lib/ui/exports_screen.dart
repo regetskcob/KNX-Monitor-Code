@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';
@@ -471,7 +471,8 @@ class _ExportsScreenState extends State<ExportsScreen> {
         if (expert)
           CardRow(
             title: s.dataExportTitle,
-            meta: '${s.dataExportInflux}$metaSeparator${s.dataExportPrometheus}',
+            meta: s.dataExportMeta,
+            chevron: true,
             onTap: () => pushTool<void>(context, (_) => const DataExportScreen()),
           ),
       ],

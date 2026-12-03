@@ -26,8 +26,9 @@ final class IncomingRefused extends IncomingFile {
 }
 
 /// Extensions of the files the app opens from outside: handover package, fault report, customer
-/// files (`lib/export/handover_package.dart`, `lib/export/customer_file.dart`).
-const _extensions = ['.knxhandover', '.knxreport', '.knxcustomers'];
+/// files (`lib/export/handover_package.dart`, `lib/export/customer_file.dart`) and the home plan
+/// package of the home planner.
+const _extensions = ['.knxhandover', '.knxreport', '.knxcustomers', '.knxplan'];
 
 /// Path from the launch arguments (Windows, Linux): the first argument with our
 /// extension, as a path or `file:` URI. Everything else (switches, foreign files,

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/export/pdf_export.dart';
@@ -11,6 +11,7 @@ import 'package:knx_monitor/model/customer.dart';
 import 'package:knx_monitor/model/resident_manual.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/resident_manual_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 GroupInfo _g(int a, String name, {String? path, Dpt? dpt, List<GroupLink> links = const []}) =>
     GroupInfo(address: a, name: name, path: path, dpt: dpt, links: links);
@@ -101,7 +102,7 @@ void main() {
       theme: AppTheme.light(),
       locale: const Locale('de'),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const ResidentManualScreen(),
     );
     CatalogStore.instance.catalog = GroupCatalog.empty;

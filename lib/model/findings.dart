@@ -1,13 +1,14 @@
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
+import 'acknowledgement.dart';
 import 'availability.dart';
 import 'recording.dart';
 
 /// How serious a finding is.
 enum FindingLevel { critical, warning, info }
 
-/// An automatic finding from a diagnostic package.
-typedef Finding = ({FindingLevel level, String text});
+/// An automatic finding from a diagnostic package; [kind] identifies it for acknowledging.
+typedef Finding = ({FindingLevel level, String text, HintKind kind});
 
 /// Findings from the technical details, traffic and log of a diagnostic package,
 /// most important first: what usually matters first when debugging.
@@ -19,53 +20,73 @@ List<Finding> findingsOf(Recording r, {String? currentVersion}) {
   final traffic = (tech['traffic'] as Map?)?.cast<String, Object?>() ?? const {};
   final app = (tech['app'] as Map?)?.cast<String, Object?>() ?? const {};
   final out = <Finding>[];
+  void add(FindingLevel level, String text, HintKind kind) => out.add((level: level, text: text, kind: kind));
 
   if (connection['error'] case final String error when error.isNotEmpty) {
-    out.add((level: FindingLevel.critical, text: s.findingConnectionError(error)));
+    add(FindingLevel.critical, s.findingConnectionError(error), HintKind.connectionError);
   } else if (connection['state'] case final String state when state != 'connected') {
-    out.add((level: FindingLevel.warning, text: s.findingConnectionState(state)));
+    add(FindingLevel.warning, s.findingConnectionState(state), HintKind.connectionState);
   }
   final rejected = (secure['telegramsRejected'] as num?)?.toInt() ?? 0;
-  if (rejected > 0) out.add((level: FindingLevel.critical, text: s.findingSecureRejected(rejected)));
+  if (rejected > 0) add(FindingLevel.critical, s.findingSecureRejected(rejected), HintKind.secureRejected);
   final withoutKey = (secure['telegramsWithoutKey'] as num?)?.toInt() ?? 0;
-  if (withoutKey > 0) out.add((level: FindingLevel.warning, text: s.findingSecureWithoutKey(withoutKey)));
+  if (withoutKey > 0) add(FindingLevel.warning, s.findingSecureWithoutKey(withoutKey), HintKind.secureWithoutKey);
 
   final total = (traffic['telegrams'] as num?)?.toInt() ?? r.telegrams.length;
   final repeated = (traffic['repeated'] as num?)?.toInt() ?? r.telegrams.where((t) => t.repeated).length;
   if (total > 0 && repeated * 20 > total) {
-    out.add((level: FindingLevel.warning, text: s.findingRepeated(repeated, (repeated * 100 / total).round())));
+    add(FindingLevel.warning, s.findingRepeated(repeated, (repeated * 100 / total).round()), HintKind.repeatedShare);
   }
   final peak = peakPerSecond(r.telegrams);
-  if (peak > peakLoadLimit) out.add((level: FindingLevel.warning, text: s.findingPeakLoad(peak)));
+  if (peak > peakLoadLimit) add(FindingLevel.warning, s.findingPeakLoad(peak), HintKind.peakLoad);
   final unanswered = (traffic['unansweredReads'] as num?)?.toInt() ?? 0;
-  if (unanswered > 0) out.add((level: FindingLevel.warning, text: s.findingUnansweredReads(unanswered)));
+  if (unanswered > 0) add(FindingLevel.warning, s.findingUnansweredReads(unanswered), HintKind.unansweredReads);
   final confirmErrors = r.telegrams.where((t) => t.confirmError).length;
-  if (confirmErrors > 0) out.add((level: FindingLevel.warning, text: s.findingConfirmErrors(confirmErrors)));
+  if (confirmErrors > 0) add(FindingLevel.warning, s.findingConfirmErrors(confirmErrors), HintKind.confirmErrors);
 
   final outages = [
     for (final o in (tech['availability'] as List?) ?? const [])
       if (o is Map) Outage.fromJson(o.cast()),
   ];
   if (outages.isNotEmpty) {
-    out.add((level: FindingLevel.warning, text: s.findingOutages(outages.length, outageSummary(outages))));
+    add(FindingLevel.warning, s.findingOutages(outages.length, outageSummary(outages)), HintKind.outages);
   }
 
   final restarts = (tech['restarts'] as List?)?.length ?? 0;
-  if (restarts > 0) out.add((level: FindingLevel.warning, text: s.findingRestarts(restarts)));
+  if (restarts > 0) add(FindingLevel.warning, s.findingRestarts(restarts), HintKind.restarts);
 
   final log = [...?(d['log'] as List?)?.cast<String>()];
   final errors = log.where(isErrorLine).length;
-  if (errors > 0) out.add((level: FindingLevel.info, text: s.findingLogErrors(errors)));
+  if (errors > 0) add(FindingLevel.info, s.findingLogErrors(errors), HintKind.logErrors);
 
   if (app['version'] case final String version
       when currentVersion != null && compareVersions(version, currentVersion) < 0) {
-    out.add((level: FindingLevel.info, text: s.findingOldVersion(version, currentVersion)));
+    add(FindingLevel.info, s.findingOldVersion(version, currentVersion), HintKind.oldVersion);
   }
   if (app['mode'] case final String mode when mode != 'release') {
-    out.add((level: FindingLevel.info, text: s.findingBuildMode(mode)));
+    add(FindingLevel.info, s.findingBuildMode(mode), HintKind.buildMode);
   }
-  if (r.telegrams.isEmpty) out.add((level: FindingLevel.info, text: s.findingNoTelegrams));
+  if (r.telegrams.isEmpty) add(FindingLevel.info, s.findingNoTelegrams, HintKind.noTelegrams);
   return out;
+}
+
+/// The findings of [r] split into open ones and those acknowledged in the package, each with its
+/// acknowledgement.
+({List<Finding> open, List<(Finding, Acknowledgement)> acknowledged}) splitFindings(
+  Recording r,
+  List<Finding> findings,
+) {
+  final acks = packageAcknowledgements(r);
+  final open = <Finding>[];
+  final acknowledged = <(Finding, Acknowledgement)>[];
+  for (final f in findings) {
+    if (acks.of(f.kind) case final a?) {
+      acknowledged.add((f, a));
+    } else {
+      open.add(f);
+    }
+  }
+  return (open: open, acknowledged: acknowledged);
 }
 
 /// From this many telegrams in one second, a peak counts as a finding: TP1 at

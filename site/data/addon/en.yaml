@@ -66,7 +66,7 @@ options:
     - { term: "Watchers", value: "`watcher_notifications`: notification for watchers, on by default." }
     - { term: "Push", value: "`notify_service`: additionally as push through a notify service, e.g. `notify.mobile_app_iphone`." }
     - { term: "Card", value: "`dashboard_card`: registers the dashboard card \"Busclear chart\" as a resource, on by default." }
-    - { term: "Telegrams", value: "`mqtt_telegrams`: preview, sends every telegram as JSON to `knx_monitor/telegram/1/2/3`, with name, DPT and value where the ETS project knows them. Off by default; feedback welcome in [issue #11](https://github.com/regetskcob/KNX-Monitor/issues/11)." }
+    - { term: "Telegrams", value: "`mqtt_telegrams`: sends every telegram as JSON to `knx_monitor/telegram/1/2/3`, with name, DPT and value where the ETS project knows them. Off by default; can also be set in the app under Exports › Continuous › Data export (expert mode), without a restart." }
     - { term: "Secure", value: "`mqtt_secure_telegrams`: also sends telegrams protected by KNX Data Secure, then decrypted. Anyone who can read the broker sees exactly the values the encryption is meant to protect. Off by default." }
 
 faq:

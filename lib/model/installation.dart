@@ -674,8 +674,8 @@ class InstallationStore extends ChangeNotifier {
       await deleteCorruptCopies(storage, f);
     }
     if (Betrieb.enabled) {
-      // GaPlanStore, SiteNotes and SiteSurveyStore of the company edition.
-      for (final f in const ['ga_plan.json', 'site_notes.json', 'site_survey.json']) {
+      // GaPlanStore, SiteNotes, SiteSurveyStore and BoardStore of the company edition.
+      for (final f in const ['ga_plan.json', 'site_notes.json', 'site_survey.json', 'boards.json']) {
         await storage.delete(f);
       }
     }

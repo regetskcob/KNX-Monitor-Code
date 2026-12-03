@@ -11,6 +11,10 @@ class ServerFeatures extends ValueNotifier<Set<String>> {
   /// The server checks watchers of the kind `bits` (flags of a datapoint, e.g. DALI diagnostics).
   bool get bitsCheck => value.contains('bitsCheck');
 
+  /// The server checks watchers of the kind `senders` (new senders on the bus) and leaves out its
+  /// own interfaces.
+  bool get sendersCheck => value.contains('sendersCheck');
+
   /// The server reports DALI faults per luminaire and keeps the emergency lighting log.
   bool get dali => value.contains('dali');
 

@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/box_screens.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 Future<void> pumpLocalized(WidgetTester tester, Widget child) => tester.pumpWidget(
   MaterialApp(
     theme: AppTheme.light(),
     locale: const Locale('de'),
     supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     home: Scaffold(body: child),
   ),
 );

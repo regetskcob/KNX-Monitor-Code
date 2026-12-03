@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/demo_tunnel.dart';
@@ -15,6 +15,8 @@ import 'package:knx_monitor/ui/cause_chain_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'window.dart';
+
+import 'package:knx_monitor/l10n/delegates.dart';
 
 final _t0 = DateTime(2026, 10, 29, 20);
 
@@ -39,7 +41,7 @@ void main() {
       theme: AppTheme.light(),
       locale: const Locale('de'),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       home: Scaffold(
         body: CauseChainView(telegram: command, log: log),
       ),

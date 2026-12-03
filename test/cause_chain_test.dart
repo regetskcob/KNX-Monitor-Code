@@ -92,7 +92,7 @@ void main() {
       title: (t) => _catalog[t.destination]?.name ?? t.destinationText,
       device: (pa) => '${formatIndividual(pa)} ${_catalog.devices[pa]?.name ?? ''}'.trim(),
     );
-    expect(text, 'Szene „Szene Abend“ kam von 1.1.200 Visualisierung, 180 ms später meldeten 6 Geräte zurück.');
+    expect(text, 'Szene „Szene Abend“ kam von 1.1.200 Visualisierung, 180 ms später reagierten 6 Geräte.');
   });
 
   test('Logik: Präsenz löst Flurlicht aus, Rückmeldung zeigt auf den Befehl', () {
@@ -111,6 +111,12 @@ void main() {
     expect(back.kind, ChainKind.feedback);
     expect(back.cause?.telegram, same(command));
     expect(back.reactions, isEmpty);
+
+    // Von der Präsenz aus: die Logik hört darauf, ihr Befehl ist die Folge,
+    // obwohl „Präsenz“ als Zustand gilt; die Rückmeldung des Aktors dagegen nicht.
+    final forward = CauseChain.of(presence, log, _catalog);
+    expect(forward.followUps.single.telegram, same(command));
+    expect(forward.feedbacks, isEmpty);
   });
 
   test('Messwert hat keinen Auslöser, auch wenn der Sensor auf die Adresse davor hört', () {

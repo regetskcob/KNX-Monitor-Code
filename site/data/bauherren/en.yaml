@@ -1,7 +1,7 @@
 hero:
-  kennung: First stage built · apps still in testing
+  kennung: In the add-on, on the box and on Linux · apps in testing
   title: What should your home be able to do?
-  lead: The home builder package starts with your everyday life and leads through room book and floor plan to clear documents for your electrician. A check on the finished bus is planned for later.
+  lead: The home builder package starts with your everyday life and leads through room book and floor plan to clear documents for your electrician. After moving in, the same plan helps you check that everything works as planned.
   primary: Play through your day
   secondary: Try the floor plan
   scene_alt: Drawing of a house in section, with lights and blinds changing during the day
@@ -351,40 +351,40 @@ plan:
 electrician:
   label: With your electrician
   title: Documents your electrician can work with.
-  text: You go through the plan with your electrician and hand over a clean list. Coordination runs through these documents, not in the app.
+  text: You give your electrician the plan as a file or as a clean list. They ask questions and propose changes, you decide and approve a version. No account, no cloud.
   points:
   - term: Room book
     value: Wishes per room, priority and the type of every light and socket
   - term: Channels
     value: Switching, dimming, blinds and heating, each with reserve. Your contractor decides on actuators and the distribution board
   - term: Without Plus
-    value: Wishes with eight moments, room book, one level with floor plan, channel count, PDF without dimensions, CSV and the home plan file
+    value: Wishes with eight moments, room book, one level with floor plan, channel count, PDF without dimensions, CSV, the home plan file and passing it on to your electrician
   - term: With Plus
-    value: More levels and outdoor area, checks, weather rules, deadlines by type of construction, quote check, PDF with dimensions and DXF
+    value: More levels and outdoor area, checks, weather rules, deadlines by type of construction, quote check, rough-in list, cost estimate, PDF with dimensions, DXF and linking plus the walk after moving in
   - term: Deadlines
     value: What should be settled before pouring concrete, rough-in and plastering, matched to your type of construction
 technical:
-  label: Planned
-  title: Later the floor plan should become a view of your bus.
-  text: This isn't built yet. Devices from the plan are meant to get their group addresses, so you see states and telegrams where they happen in the house. This is planned without the package too, with any floor plan of your own.
+  label: After moving in
+  title: The plan becomes a view of your bus.
+  text: Devices from the plan get their group addresses, from the ETS project, from taught-in names or by pressing a button. Then you see telegrams where they happen in the house and go through room by room. The bus on the floor plan works without the package too, with any floor plan of your own.
   points:
   - term: Plan vs. actual
     value: 'A guided walk through the room book: trigger, look, tick off, note defects'
   - term: Bus
     value: Telegrams flash at the device, silent devices stand out
   - term: Coordinate
-    value: Questions and proposed changes together with your contractor right on the plan, approved versions
+    value: Questions and proposed changes from your contractor right on the plan, approved versions as an agreement
   - term: Focus
     value: A technical view for diagnosis and checks. Daily control stays with Home Assistant or your visualisation
 state:
   label: Status
-  title: The first stage is built, the apps are still in testing.
-  text: In the app it's called "Plan a home". You can't download it yet, the apps aren't public. The demos on this page show the idea.
+  title: Built and in use, the store apps are still in testing.
+  text: In the app it's called "Plan a home". Planning has been there since version 1.9.2, passing it on, after moving in and the bus on the floor plan since 1.12.0. More on the [home building](/en/hausbau/) page.
   points:
-  - term: Built
-    value: Planning without a bus and without ETS, from wishes to documents
-  - term: Not included yet
-    value: Coordination with your contractor, the plan vs. actual walk and the view on the bus
+  - term: Where
+    value: In the [Home Assistant add-on](/en/addon/), on the [Busclear Box](/en/box/) and in the Linux app. In the apps for iPhone, iPad, Mac and Android it's still in testing
+  - term: Included
+    value: Planning without a bus and without ETS, passing it on to your electrician, linking and the walk after moving in, the bus on the floor plan
   - term: Classification
     value: Function catalogue and deadlines are put together to the best of our knowledge and haven't had a professional review yet. The catalogue starts with 27 entries. Your contractor has the last word
   - term: Have your say
@@ -401,5 +401,7 @@ faq:
     a: On your device. You can pass them on as a file, yourself and only if you want to.
   - q: Do I need a finished KNX installation?
     a: No, planning works without a bus and without ETS.
-  - q: When will it be available?
-    a: The first stage comes with the apps, which are still in testing. So we aren't naming a date. News on [Instagram](https://www.instagram.com/busclear.app/).
+  - q: Where do I get it?
+    a: The package is already in the [Home Assistant add-on](/en/addon/), on the [Busclear Box](/en/box/) and in the Linux app. The store apps are still in testing, so we aren't naming a date for them. News on [Instagram](https://www.instagram.com/busclear.app/).
+  - q: How does the plan get to my electrician?
+    a: Under Pass on you share it as a file ending in .knxplan, by mail, messenger or a cloud of your choice. They open it in Busclear, ask questions, propose changes and send their reply back as a file. Whatever you accept goes into the plan.

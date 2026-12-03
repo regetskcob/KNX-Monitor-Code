@@ -1,7 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../export/diagnostics_bundle.dart';
@@ -321,9 +321,22 @@ class _RecordingRow extends StatelessWidget {
 
 /// A recording with all views of the monitor, without reading/writing.
 class RecordingScreen extends StatefulWidget {
-  const RecordingScreen({super.key, required this.recording, this.showFindings = false});
+  const RecordingScreen({
+    super.key,
+    required this.recording,
+    this.showFindings = false,
+    this.stored = true,
+    this.originNote,
+  });
 
   final Recording recording;
+
+  /// `false`: only for viewing (e.g. a clip someone sent along with a question); it is not in the
+  /// recording store, so there is nothing to rename, replay or delete.
+  final bool stored;
+
+  /// One line on where it comes from, above the list.
+  final String? originNote;
 
   /// Whether to show the finding right away (freshly opened diagnostics package).
   final bool showFindings;
@@ -439,7 +452,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
       gateway: _r.gateway,
       floatingStart: _r.telegrams.isEmpty ? null : PlayerBar(player: _player),
       title: _RecordingTitle(recording: _r),
-      banner: RecordingOriginNote(recording: _r),
+      banner: RecordingOriginNote(recording: _r, extra: widget.originNote),
       actions: [
         if (_r.diagnostics != null)
           IconButton(tooltip: s.findingsTitle, onPressed: _findings, icon: const Icon(AppIcons.report)),
@@ -469,18 +482,20 @@ class _RecordingScreenState extends State<RecordingScreen> {
         ),
       ],
       menuFooter: () => [
-        MenuAction(icon: AppIcons.edit, title: s.recordingEditMenu, onTap: _edit),
-        // Real replay only in expert mode and with a connection.
-        if (ExpertMode.instance.value)
-          MenuAction(
-            icon: AppIcons.send,
-            title: s.replayMenu,
-            danger: true,
-            feature: Feature.busReplay,
-            enabled: _replayTunnel != null,
-            onTap: _replay,
-          ),
-        MenuAction(icon: AppIcons.delete, title: s.recordingDeleteMenu, danger: true, onTap: _delete),
+        if (widget.stored) ...[
+          MenuAction(icon: AppIcons.edit, title: s.recordingEditMenu, onTap: _edit),
+          // Real replay only in expert mode and with a connection.
+          if (ExpertMode.instance.value)
+            MenuAction(
+              icon: AppIcons.send,
+              title: s.replayMenu,
+              danger: true,
+              feature: Feature.busReplay,
+              enabled: _replayTunnel != null,
+              onTap: _replay,
+            ),
+          MenuAction(icon: AppIcons.delete, title: s.recordingDeleteMenu, danger: true, onTap: _delete),
+        ],
       ],
     );
   }
@@ -1212,9 +1227,12 @@ class _RecordingImportDialogState extends State<RecordingImportDialog> {
 /// file, or from before the current project state, so its names are those of then. Nothing for
 /// every other recording.
 class RecordingOriginNote extends StatelessWidget {
-  const RecordingOriginNote({super.key, required this.recording});
+  const RecordingOriginNote({super.key, required this.recording, this.extra});
 
   final Recording recording;
+
+  /// Another line from the caller (where a clip comes from).
+  final String? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -1226,6 +1244,7 @@ class RecordingOriginNote extends StatelessWidget {
         final from = store.currentStateFrom;
         final first = r.telegrams.isEmpty ? r.started : r.telegrams.first.time;
         final lines = [
+          ?extra,
           if (r.imported case final origin?)
             '${s.recImportedFrom(origin.file)}$metaSeparator${recordingFormatLabel(origin.format)}',
           if (from != null && first.isBefore(from)) s.projectStateRecordingNote(formatDate(from)),

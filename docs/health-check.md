@@ -22,8 +22,8 @@ Off by default.
 | Docker | `HEALTH_CHECK=true` |
 | Busclear Box | `HEALTH_CHECK=yes` in `knx-box.txt` before the first boot ([knx-box.md](knx-box.md)), later `HEALTH_CHECK="true"` in `/etc/knx-box/env` |
 
-The server reads the setting at start. The app shows under Tools › Data export
-› Home Assistant whether the check is on and when it last ran.
+The server reads the setting at start. The app shows under Exports › Continuous ›
+Data export › Home Assistant (expert mode) whether the check is on and when it last ran.
 
 ## It never sends
 

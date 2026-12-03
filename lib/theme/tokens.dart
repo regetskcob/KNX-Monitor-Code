@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 /// Spacing of the app, named by purpose, values from Horizont's 4-point grid. Page margin: [gutter]
@@ -60,6 +60,12 @@ abstract final class Lines {
 
   /// Walls in the floor plan.
   static const wall = HzLine.wall;
+
+  /// Margin around a room name in the floor plan, on a ground in the floor colour.
+  static const labelPad = HzSpace.s2;
+
+  /// Opacity of that ground: devices underneath stay faintly visible.
+  static const labelAlpha = 0.85;
 }
 
 /// Maximum content widths per screen type.

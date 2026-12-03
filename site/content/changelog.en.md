@@ -7,6 +7,19 @@ slug: "changelog"
 ---
 What the latest versions of Busclear brought, newest first. App, Home Assistant add-on and Busclear Box share one version number. Every version is on [GitHub](https://github.com/regetskcob/KNX-Monitor/releases); in Home Assistant the add-on shows the same notes before an update.
 
+## 1.14.0 – 2 Dec 2026
+
+- Project comparison (Pro): compare any two imported project states and see which group addresses and devices were added, removed or changed, with filters, search and a PDF for the customer on your letterhead.
+- Switching cycles (Plus): how often each relay channel switches, from up to 30 days of history, with a projection per year, the remaining life based on 100,000 cycles, and warnings for flapping channels and heavy wear.
+- Watcher on new senders (Plus): alerts once per individual address on the bus that is not in the project, with a list of known senders, "mark as known" and "learn current senders". The app, the add-on and the Box check it.
+- Acknowledge hints as intended: any hint in the analysis, the project check or a diagnostics package can be marked as OK with a reason. It leaves the counts but stays visible and is listed in the reports.
+- Cause chain tools (Plus): a scene inspector (who reacts to which scene number, with which value and delay, and what changed after a teach-in), "Who switched?" for one address over the recording, 24 hours or 7 days, and response times over the long-term history.
+- Learned names count everywhere: watchers, events, MQTT and InfluxDB export, reports and the MCP tools in the add-on and on the Box show them. Several devices teaching in the same installation merge their names instead of overwriting each other.
+- Data export and the telegram stream to MQTT ([#11](https://github.com/regetskcob/KNX-Monitor/issues/11)) are no longer a preview, with a Grafana template using InfluxQL for InfluxDB 1.
+- Device drawings are matched by manufacturer and order number from the project, so more devices get their own drawing.
+- Home planner: `.knxplan` packages open the app from mail, messenger or files, with help in the app.
+- Android: Wi-Fi is no longer required, so the app installs on devices with Ethernet only.
+
 ## 1.13.1 – 22 Nov 2026 (app beta)
 
 - KNX RF for testing ([#13](https://github.com/regetskcob/KNX-Monitor/issues/13)): with the app on an interface on the radio medium (IP-RF coupler, RF USB stick), the device sheet shows radio signal, battery and lost and repeated telegrams for RF devices. Health check and weekly overview report a low battery and a weak radio link. In the demo house the hallway smoke detector is an RF device. Through a media coupler onto TP this information does not arrive. Feedback with real RF devices please in the issue.

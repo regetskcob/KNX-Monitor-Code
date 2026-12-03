@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
 import 'package:knx_monitor/model/crash_guard.dart';
@@ -15,6 +15,7 @@ import 'package:knx_monitor/ui/connect_screen.dart' show CrashNotice;
 import 'package:knx_monitor/ui/crash_banner.dart';
 import 'package:knx_monitor/ui/server_restarts.dart';
 import 'package:knx_monitor/ui/support_package_screen.dart' show CrashIssueCard, SupportPackageScreen, SystemCrashCard;
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Shortened from a real macOS 15 report: header line, then the body.
 String ips({String proc = 'Busclear', String capture = '2026-11-06 14:32:07.4410 +0100'}) =>
@@ -199,7 +200,7 @@ void main() {
 
   Widget app(Widget child) => MaterialApp(
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('de'),
     home: Scaffold(body: child),
@@ -339,7 +340,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         navigatorKey: navigator,

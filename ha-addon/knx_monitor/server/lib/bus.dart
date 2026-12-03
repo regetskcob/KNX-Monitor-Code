@@ -2,6 +2,7 @@
 library;
 
 export 'src/alarms.dart';
+export 'src/app_catalog.dart';
 export 'src/bus.dart';
 export 'src/cemi_policy.dart';
 export 'src/charts.dart';

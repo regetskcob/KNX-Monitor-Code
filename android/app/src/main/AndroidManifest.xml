@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The Wi-Fi permissions below imply a required Wi-Fi feature, which would
+         hide the app from devices on Ethernet only (TV boxes, panels). Wi-Fi is
+         helpful (box pairing, multicast search) but not essential. -->
+    <uses-feature android:name="android.hardware.wifi" android:required="false"/>
     <!-- KNXnet/IP over UDP to the gateway in the local network -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -62,7 +66,7 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="knxmonitor" android:host="login-callback"/>
             </intent-filter>
-            <!-- Handover package, fault report and customer files from mail, messenger, file manager.
+            <!-- Handover package, fault report, customer files and home plan from mail, messenger, file manager.
                  Many senders only say octet-stream for an unknown extension and do not
                  reveal the name in the content:// path; the app refuses anything that is
                  not one of its packages with a message (size limit in incoming_file.dart). -->
@@ -73,6 +77,7 @@
                 <data android:mimeType="application/vnd.knx-monitor.handover"/>
                 <data android:mimeType="application/vnd.knx-monitor.report"/>
                 <data android:mimeType="application/vnd.knx-monitor.customers"/>
+                <data android:mimeType="application/vnd.knx-monitor.homeplan"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
             <!-- By extension, with and without MIME type. pathPattern has no greedy ".*":
@@ -94,6 +99,9 @@
                 <data android:pathPattern=".*\\.knxcustomers"/>
                 <data android:pathPattern=".*\\..*\\.knxcustomers"/>
                 <data android:pathPattern=".*\\..*\\..*\\.knxcustomers"/>
+                <data android:pathPattern=".*\\.knxplan"/>
+                <data android:pathPattern=".*\\..*\\.knxplan"/>
+                <data android:pathPattern=".*\\..*\\..*\\.knxplan"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -109,6 +117,9 @@
                 <data android:pathPattern=".*\\.knxcustomers"/>
                 <data android:pathPattern=".*\\..*\\.knxcustomers"/>
                 <data android:pathPattern=".*\\..*\\..*\\.knxcustomers"/>
+                <data android:pathPattern=".*\\.knxplan"/>
+                <data android:pathPattern=".*\\..*\\.knxplan"/>
+                <data android:pathPattern=".*\\..*\\..*\\.knxplan"/>
             </intent-filter>
         </activity>
         <service

@@ -7,6 +7,7 @@ import 'package:knx_monitor/knx/demo_tunnel.dart';
 import 'package:knx_monitor/knx/knx_tunnel.dart';
 import 'package:knx_monitor/knx/telegram.dart';
 import 'package:knx_monitor/model/cause_chain.dart';
+import 'package:knx_monitor/model/scene_inspector.dart';
 
 void main() {
   test('Verbindungsart heißt Demo-Haus, nicht UDP (Forenpaket)', () {
@@ -117,6 +118,34 @@ void main() {
         async.flushTimers();
         tunnel.dispose();
       });
+    });
+  });
+
+  test('Demo: die Szene im Wohnzimmer für den Szenen-Inspektor, mit Lernen und Dimmzeit', () {
+    fakeAsync((async) {
+      DemoTunnel.clock = () => async.getClock(DateTime(2026, 11, 11, 10)).now();
+      final tunnel = DemoTunnel();
+      final seen = <Telegram>[];
+      tunnel.telegrams.listen(seen.add);
+      tunnel.connect();
+      async.elapse(const Duration(minutes: 10));
+      final catalog = demoCatalog();
+      expect(CauseChain.isScene(catalog[DemoScene.address]), isTrue);
+      final profiles = SceneInspector.profiles(SceneInspector.calls(DemoScene.address, seen, catalog));
+      expect(profiles.map((p) => p.scene), [1, 2]);
+      final evening = profiles.first;
+      expect(evening.learns, isNotEmpty);
+      expect(evening.learnedAt, isNotNull);
+      // Schaltaktor, Dimmaktor und Jalousieaktor reagieren auf jeden Aufruf, der Dimmer mit
+      // einem Zwischenwert; gezählt wird sein Endwert.
+      final channels = {for (final r in evening.reactions) formatGroup(r.address)};
+      expect(channels, {'1/1/0', '1/3/0', '3/0/0'});
+      expect(evening.steady, isTrue);
+      expect(profiles.last.steady, isTrue);
+      tunnel.disconnect();
+      async.flushTimers();
+      tunnel.dispose();
+      DemoTunnel.clock = DateTime.now;
     });
   });
 

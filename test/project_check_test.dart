@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/demo_tunnel.dart';
@@ -13,6 +13,7 @@ import 'package:knx_monitor/l10n/app_localizations.dart';
 import 'package:knx_monitor/model/telegram_log.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/project_check_screen.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 void main() {
   final temp = parseGroup('2/0/0')!;
@@ -241,7 +242,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         home: ProjectCheckScreen(log: TelegramLog(), onFilter: (_) {}),
@@ -280,7 +281,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         home: ProjectCheckScreen(log: TelegramLog(), onFilter: (_) {}),

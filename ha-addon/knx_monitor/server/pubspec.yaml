@@ -13,7 +13,7 @@ dependencies:
   crypto: ^3.0.8
   # KNX protocol core and bus connections, open source (github.com/regetskcob/dart-knx).
   knx: ^0.2.3
-  knx_io: ^0.1.0
+  knx_io: ^0.1.1
   mqtt_client: ^10.14.0
   pdf: ^3.13.1
   pointycastle: ^4.0.0

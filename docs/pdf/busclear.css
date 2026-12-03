@@ -1,0 +1,55 @@
+/* The redesign of busclear.de (November 2026) for every printed document:
+   the Box guide (docs/pdf/knx-hat), the manufacturer PDFs and the partner
+   presentations (intern/partner-unterlagen). Loaded after each document's own
+   style.css; changes only the look, not the layout of the pages.
+
+   Headlines in Archivo (bundled with the site, OFL), heavy and tight; body in
+   Mona Sans as before; soft rounded cards instead of hairline boxes; badges
+   as pills; dark bands as the site's stage with a lattice of bus dots. */
+
+@font-face { font-family: "Archivo"; src: url("../../site/static/fonts/archivo/Archivo.woff2") format("woff2-variations");
+  font-weight: 100 900; font-stretch: 62% 125%; }
+
+:root {
+  --bc-heavy: "Archivo", "Mona Display", "Helvetica Neue", sans-serif;
+  --bc-ink: #121417;
+  --bc-green: #4F9A3C;
+  --bc-shadow: 0 0.3mm 0 #E3E3DC, 0 3mm 8mm -5mm rgb(0 0 0 / 0.28);
+}
+
+/* Headlines: heavy grotesk instead of the light serif. */
+h1, h2, .lead, .cover h1 { font-family: var(--bc-heavy); }
+h1 { font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; }
+h2 { font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; }
+h3 { font-family: var(--bc-heavy); font-weight: 700; letter-spacing: -0.01em; }
+.lead { font-family: "Mona Sans", "Mona", sans-serif; font-weight: 400; color: #5C5E57; }
+
+/* The app tile like on the site: rounded, with a soft shadow. */
+.lockup img, .lock img { box-shadow: 0 0.3mm 0.6mm rgb(0 0 0 / 0.1), 0 2.4mm 6mm -2mm rgb(0 0 0 / 0.3); }
+.lockup span, .lock { font-family: var(--bc-heavy); font-weight: 800; letter-spacing: -0.02em; }
+
+/* Cards: no hairline, rounded, lifted. */
+.card, .ask { border: 0 !important; border-radius: 4mm; box-shadow: var(--bc-shadow); background: #fff; }
+.card.tint, .ask { background: #E8F2DC; box-shadow: none; }
+.card.warn { box-shadow: none; }
+figure img { border-radius: 3mm; }
+
+/* Badges as pills. */
+.badge { border-radius: 999px; padding: 1mm 3mm; }
+
+/* Dark bands and code: the stage of the site, ink with green bus dots. */
+.dark-band, pre {
+  color: #E7E7E0;
+  border-radius: 4mm;
+  background-color: var(--bc-ink);
+  background-image: radial-gradient(rgb(79 154 60 / 0.4) 0.35mm, transparent 0.45mm);
+  background-size: 5mm 5mm;
+}
+
+/* The horizon at the top of each page: the bus green, a touch stronger. */
+.page::after { background: var(--bc-green); }
+.horizon { background: var(--bc-green); }
+
+/* Steps: the number as a small green pill instead of a rule. */
+.step { border-top: 0; }
+.step .n, .way .n { display: inline-block; padding: 0.6mm 2.4mm; border-radius: 999px; background: #E8F2DC; }

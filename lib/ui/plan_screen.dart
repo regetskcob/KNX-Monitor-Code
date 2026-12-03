@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:horizont/horizont.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -58,8 +58,10 @@ String featureName(Feature f) => switch (f) {
   Feature.homePlan => s.hpTitle,
   Feature.plantReport => s.plantTitle,
   Feature.loadValues => s.loadTitle,
+  Feature.switchCycles => s.scTitle,
   Feature.letterhead => s.companyFeature,
   Feature.serviceReport => s.srFeature,
+  Feature.projectComparison => s.pcTitle,
   Feature.customerRecords => s.customerFeature,
   Feature.handover => s.handoverFeature,
   Feature.handoverReceive => s.handoverReceiveFeature,
@@ -72,6 +74,7 @@ String featureName(Feature f) => switch (f) {
   Feature.gaAssistant => Betrieb.enabled ? s.bizAssistantTitle : '',
   Feature.standardCheck => Betrieb.enabled ? s.bizCheckTitle : '',
   Feature.siteNotes => Betrieb.enabled ? s.bizNotesTitle : '',
+  Feature.boardDocs => Betrieb.enabled ? s.bdTitle : '',
   Feature.siteSurvey => Betrieb.enabled ? s.bizSurveyTitle : '',
 };
 

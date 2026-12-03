@@ -340,6 +340,8 @@ GroupCatalog anonymizeCatalog(GroupCatalog c, {required bool keepNames, required
         name: keepNames ? scrub(d.name) : (scrub.maybe(d.product) ?? formatIndividual(d.address)),
         product: scrub.maybe(d.product),
         manufacturer: d.manufacturer,
+        manufacturerId: d.manufacturerId,
+        orderNumber: d.orderNumber,
         location: keepNames ? scrub.maybe(d.location) : null,
         description: keepNames ? scrub.maybe(d.description) : null,
         tunnelOf: d.tunnelOf,

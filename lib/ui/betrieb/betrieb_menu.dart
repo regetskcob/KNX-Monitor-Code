@@ -6,8 +6,14 @@ import 'package:flutter/widgets.dart';
 
 import '../../knx/knx_tunnel.dart';
 import '../../knx/telegram.dart';
+import '../../model/telegram_log.dart';
 import '../more_menu.dart';
 
 List<MenuToggle> betriebToggles() => const [];
 
-List<ToolEntry> betriebTools(BuildContext context, {KnxTunnel? tunnel, List<Telegram> history = const []}) => const [];
+List<ToolEntry> betriebTools(
+  BuildContext context, {
+  KnxTunnel? tunnel,
+  List<Telegram> history = const [],
+  TelegramLog? log,
+}) => const [];

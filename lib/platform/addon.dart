@@ -202,7 +202,7 @@ abstract final class Addon {
     };
   }
 
-  /// Grafana template (`prometheus` or `influxdb`).
+  /// Grafana template (`prometheus`, `influxdb` with Flux or `influxql`).
   static Future<Map<String, Object?>> grafanaTemplate(String kind) => impl.addonGet('api/export/grafana?kind=$kind');
 
   // --- Busclear Box only ------------------------------------------------------------

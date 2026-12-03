@@ -34,10 +34,12 @@ class DeviceArt {
   });
 
   final String id;
+
+  /// KNX manufacturer ID ("M-0083"); with [orderNumbers] the key that maps a device to its artwork.
   final String manufacturer;
 
-  /// Manufacturer name as in the ETS project (prototype mapping, until the
-  /// catalog stores the manufacturer ID).
+  /// Manufacturer name as in the ETS project, for catalogs without the
+  /// manufacturer ID ([DeviceArtCatalog.of]).
   final String? manufacturerName;
   final List<String> orderNumbers;
   final String? product;
@@ -204,6 +206,10 @@ class ArtIndicator {
   }
 }
 
+/// Order number in the form used for matching: upper case, without spaces ("akd-0401.02 " and
+/// "AKD-0401.02" are the same product).
+String orderNumberKey(String orderNumber) => orderNumber.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+
 /// Rectangle from `{x, y, w, h}` in mm.
 Rect? _rect(Object? r) => r is Map
     ? Rect.fromLTWH(
@@ -238,20 +244,43 @@ class DeviceArtCatalog {
     }
   }();
 
-  /// Artwork for the device once [load] has finished. Matched by manufacturer and
-  /// order number; as long as the catalog does not store both, by manufacturer
-  /// name and the product text, which starts with the order number
-  /// (prototype).
+  /// Artwork for the device once [load] has finished, or `null` (the app then draws the device).
+  ///
+  /// Matched by manufacturer ID and order number ([DeviceInfo.manufacturerId],
+  /// [DeviceInfo.orderNumber]), the key of the manifests. If the catalog knows both and manifests of
+  /// that manufacturer are keyed by ID, they alone decide: an unknown order number gets no artwork,
+  /// even if the product text looks alike. Otherwise (older imports, ETS CSV, demo, manifests keyed
+  /// by name) the manufacturer name and the product text decide, which in the ETS usually starts
+  /// with the order number.
   DeviceArt? of(DeviceInfo? device) {
-    final product = device?.product;
+    if (device == null) return null;
+    final all = _all ?? const <DeviceArt>[];
+    if ((device.manufacturerId, device.orderNumber) case (final id?, final order?)) {
+      final key = orderNumberKey(order);
+      var knownMaker = false;
+      for (final a in all) {
+        if (a.manufacturer.toUpperCase() != id.toUpperCase()) continue;
+        knownMaker = true;
+        if (a.orderNumbers.any((o) => orderNumberKey(o) == key)) return a;
+      }
+      // Manifests of this manufacturer are keyed by ID: the order number alone decides.
+      if (knownMaker) return null;
+    }
+    final product = device.product;
     if (product == null) return null;
-    for (final a in _all ?? const <DeviceArt>[]) {
-      final maker = device!.manufacturer;
+    for (final a in all) {
+      final maker = device.manufacturer;
       if (maker != a.manufacturer && maker != a.manufacturerName) continue;
-      // ETS product texts usually start with the order number.
       if (a.product == product || a.orderNumbers.any((o) => product == o || product.startsWith('$o '))) return a;
     }
     return null;
+  }
+
+  /// Replaces the index with [all], for tests.
+  @visibleForTesting
+  void debugUse(List<DeviceArt> all) {
+    _all = all;
+    _loading = Future.value();
   }
 
   @visibleForTesting

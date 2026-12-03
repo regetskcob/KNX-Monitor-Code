@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../catalog_store.dart';
@@ -11,6 +11,7 @@ import '../export/ets_ga_export.dart';
 import '../export/pdf_export.dart';
 import '../export/widget_capture.dart';
 import '../l10n/locale_controller.dart';
+import '../model/annotation.dart';
 import '../model/betrieb_mode.dart';
 import '../model/betrieb/standard_check_text.dart';
 import '../model/device_art.dart';
@@ -82,6 +83,7 @@ Future<EtsTasks> currentEtsTasks({TelegramLog? log}) async {
     inventory: DeviceInventory.lastFor(InstallationStore.instance.active.id),
     deviations: deviations,
     observations: observations,
+    acknowledgements: AnnotationStore.instance.acknowledgements,
   );
 }
 

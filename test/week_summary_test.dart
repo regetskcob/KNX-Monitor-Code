@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/locale_controller.dart';
 import 'package:knx_monitor/model/week_summary.dart';
@@ -6,6 +6,7 @@ import 'package:knx_monitor/model/week_summary_prefs.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/week_summary_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// Answer of `/api/summary` as the server writes it (shortened).
 Map<String, Object?> sample({List<Map<String, Object?>>? findings}) => {
@@ -90,7 +91,7 @@ void main() {
     theme: AppTheme.light(),
     locale: const Locale('de'),
     supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     home: Scaffold(body: SingleChildScrollView(child: child)),
   );
 

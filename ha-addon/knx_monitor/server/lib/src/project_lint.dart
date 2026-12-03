@@ -1,7 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:knx/knx.dart';
+
+import 'app_catalog.dart';
 
 /// The project as the app stores it for the server (`catalog.json`, `GroupCatalog.toJson()` in
 /// the app), reduced to what the project check needs.
@@ -78,12 +79,16 @@ class LintCatalog {
     );
   }
 
-  /// `catalog.json` in [data]; empty without a project.
-  static Future<LintCatalog> load(Directory data) async {
-    final file = File('${data.path}/catalog.json');
-    if (!await file.exists()) return LintCatalog(const {}, const {});
+  /// The installation's project in [data] as the app shows it: `catalog.json` with the names
+  /// learned by teach-in and the names corrected in the app ([loadAppCatalog]). With [projectOnly]
+  /// the imported project as it is, without either (what goes back to the ETS). Empty without
+  /// both.
+  static Future<LintCatalog> load(Directory data, {bool projectOnly = false}) async {
     try {
-      return LintCatalog.fromJson(jsonDecode(await file.readAsString()) as Map<String, Object?>);
+      final json = projectOnly
+          ? await readCatalogFile(File('${data.path}/$appCatalogFile'))
+          : await loadAppCatalog(data);
+      return json == null ? LintCatalog(const {}, const {}) : LintCatalog.fromJson(json);
     } on Object {
       return LintCatalog(const {}, const {});
     }

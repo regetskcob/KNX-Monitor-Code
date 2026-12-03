@@ -3,6 +3,7 @@ import '../knx/group_catalog.dart';
 import '../knx/telegram.dart';
 import 'analysis.dart';
 import 'commissioning.dart' show isStatusGroup;
+import 'switch_cycles.dart';
 import 'telegram_log.dart';
 
 /// Group address that occurs on the bus but is not in the project.
@@ -43,6 +44,7 @@ class ProjectCheck {
     this.neverSeen,
     this.total, {
     this.centralOffOn = const [],
+    this.cycleHints = const [],
   });
 
   factory ProjectCheck.of(TelegramLog log) {
@@ -80,6 +82,11 @@ class ProjectCheck {
       }
     }
 
+    // Relay channels that flap or wear out quickly, from the same telegrams.
+    final cycles = checkDevices
+        ? (CycleCounter(cycleSourcesOfProject())..add(log.log)).result
+        : const <ChannelCycles>[];
+
     int byCount<T>(T a, T b, int Function(T) count) => count(b).compareTo(count(a));
     return ProjectCheck._(
       unknownAddresses.values.toList()..sort((a, b) => byCount(a, b, (x) => x.count)),
@@ -92,6 +99,10 @@ class ProjectCheck {
       log.log.length,
       centralOffOn: [for (final e in centralOffOn.entries) (address: e.key, count: e.value)]
         ..sort((a, b) => a.address.compareTo(b.address)),
+      cycleHints: [
+        for (final c in cycles)
+          if (c.hint != null) c,
+      ]..sort((a, b) => b.transitions.compareTo(a.transitions)),
     );
   }
 
@@ -107,6 +118,10 @@ class ProjectCheck {
 
   /// Central-off addresses (by name) that received a 1.
   final List<({int address, int count})> centralOffOn;
+
+  /// Relay channels with a switching-cycle hint ([ChannelCycles.hint]), most
+  /// switching operations first.
+  final List<ChannelCycles> cycleHints;
 }
 
 /// Checks on the ETS project itself, without bus traffic: flags of the

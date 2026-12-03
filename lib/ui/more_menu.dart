@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:horizont/horizont.dart';
 
 import '../l10n/locale_controller.dart';
@@ -105,10 +106,14 @@ class ToolEntry {
     this.expertOnly = false,
     this.feature,
     this.hub,
+    this.count,
   });
 
   /// The page this tool is listed on instead of the menu itself ([ToolHub]); `null`: in the menu.
   final ToolHub? hub;
+
+  /// How much waits in the tool (open questions …), shown next to the title while above zero.
+  final ValueListenable<int>? count;
 
   /// Requires a tier: locked with a badge, tapping opens the paywall.
   final Feature? feature;
@@ -163,12 +168,23 @@ class MenuAction {
 
 /// A switch in the menu (expert mode, notifications …).
 class MenuToggle {
-  const MenuToggle({required this.icon, required this.title, required this.value, required this.onChanged});
+  const MenuToggle({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.enabled = true,
+    this.subtitle,
+  });
 
   final IconData icon;
   final String title;
   final bool value;
   final ValueChanged<bool> onChanged;
+
+  /// Locked (set elsewhere, e.g. by a rule): shown, but cannot be changed; [subtitle] says why.
+  final bool enabled;
+  final String? subtitle;
 }
 
 /// Content of the "Mehr" (more) menu: tools by group, data, settings.
@@ -432,25 +448,32 @@ class _MoreListState extends State<_MoreList> {
     final data = menu.menuActions(menu.data);
     final footer = menu.menuActions(menu.footer);
     final hidden = expert ? 0 : menu.tools.where((t) => t.expertOnly).length;
-    Widget toolRow(ToolEntry t) => HorizontSidebarItem(
-      icon: t.icon,
-      label: t.title,
-      tooltip: t.subtitle,
-      selected: t.title == widget.active,
-      onTap: () => _open(t),
-      trailing: switch (t.feature) {
-        final f? when !Plan.instance.allows(f) => TierBadge(f.tier),
-        _ => null,
-      },
+    Widget toolRow(ToolEntry t) => _Counted(
+      count: t.count,
+      builder: (n) => HorizontSidebarItem(
+        icon: t.icon,
+        label: t.title,
+        tooltip: t.subtitle,
+        selected: t.title == widget.active,
+        count: n > 0 ? formatInt(n) : null,
+        onTap: () => _open(t),
+        trailing: switch (t.feature) {
+          final f? when !Plan.instance.allows(f) => TierBadge(f.tier),
+          _ => null,
+        },
+      ),
     );
     Widget toggleRow(MenuToggle t) => HorizontSidebarItem(
       icon: t.icon,
       label: t.title,
-      onTap: () => setState(() {
-        t.onChanged(!t.value);
-      }),
-      trailing: Switch.adaptive(
-        value: t.value,
+      tooltip: t.subtitle,
+      onTap: t.enabled
+          ? () => setState(() {
+              t.onChanged(!t.value);
+            })
+          : null,
+      trailing: _ToggleTrailing(
+        toggle: t,
         onChanged: (v) => setState(() {
           t.onChanged(v);
         }),
@@ -555,19 +578,23 @@ class _MoreListState extends State<_MoreList> {
     // Without expert mode they are already under "Werkzeuge" (tools).
     final dataTools = expert ? visible.where((t) => t.group == ToolGroup.data).toList() : const <ToolEntry>[];
     final learnTools = expert ? visible.where((t) => t.group == ToolGroup.learn).toList() : const <ToolEntry>[];
-    Widget toolTile(ToolEntry t) => _Tile(
-      dense: widget.popover,
-      icon: t.icon,
-      title: t.title,
-      subtitle: widget.popover ? null : t.subtitle,
-      tooltip: t.subtitle,
-      selected: t.title == widget.active,
-      onTap: () => _open(t),
-      trailing: switch (t.feature) {
-        final f? when !Plan.instance.allows(f) => TierBadge(f.tier),
-        _ => null,
-      },
-      chevron: true,
+    Widget toolTile(ToolEntry t) => _Counted(
+      count: t.count,
+      builder: (n) => _Tile(
+        dense: widget.popover,
+        icon: t.icon,
+        title: t.title,
+        subtitle: widget.popover ? null : t.subtitle,
+        tooltip: t.subtitle,
+        selected: t.title == widget.active,
+        onTap: () => _open(t),
+        trailing: switch (t.feature) {
+          final f? when !Plan.instance.allows(f) => TierBadge(f.tier),
+          _ when n > 0 => MenuCount(n),
+          _ => null,
+        },
+        chevron: true,
+      ),
     );
     // Tools that only expert mode shows.
     final hidden = expert ? 0 : menu.tools.where((t) => t.expertOnly).length;
@@ -639,11 +666,14 @@ class _MoreListState extends State<_MoreList> {
                             dense: widget.popover,
                             icon: t.icon,
                             title: t.title,
-                            onTap: () => setState(() {
-                              t.onChanged(!t.value);
-                            }),
-                            trailing: Switch.adaptive(
-                              value: t.value,
+                            subtitle: t.subtitle,
+                            onTap: t.enabled
+                                ? () => setState(() {
+                                    t.onChanged(!t.value);
+                                  })
+                                : null,
+                            trailing: _ToggleTrailing(
+                              toggle: t,
                               onChanged: (v) => setState(() {
                                 t.onChanged(v);
                               }),
@@ -693,6 +723,38 @@ class _MoreListState extends State<_MoreList> {
                 }),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Switch of a menu toggle. Locked ([MenuToggle.enabled] false): a lock and the state as a
+/// word instead of a switch, which would look tappable and then do nothing.
+class _ToggleTrailing extends StatelessWidget {
+  const _ToggleTrailing({required this.toggle, required this.onChanged});
+
+  final MenuToggle toggle;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (toggle.enabled) return Switch.adaptive(value: toggle.value, onChanged: onChanged);
+    final hz = context.hz;
+    final state = toggle.value ? s.menuToggleLockedOn : s.menuToggleLockedOff;
+    return Semantics(
+      label: '$state, ${s.menuToggleLocked}',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: HzSpace.s8, end: HzSpace.s4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: HzSpace.s4,
+            children: [
+              Icon(AppIcons.locked, size: HzIconSize.row, color: hz.textMuted),
+              Text(state, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: hz.textMuted)),
+            ],
+          ),
         ),
       ),
     );
@@ -770,6 +832,70 @@ class _Section extends StatelessWidget {
   }
 }
 
+/// Rebuilds [builder] with the current [count]; without one, with zero.
+class _Counted extends StatelessWidget {
+  const _Counted({required this.count, required this.builder});
+
+  final ValueListenable<int>? count;
+  final Widget Function(int count) builder;
+
+  @override
+  Widget build(BuildContext context) => switch (count) {
+    final c? => ValueListenableBuilder<int>(valueListenable: c, builder: (_, n, _) => builder(n)),
+    null => builder(0),
+  };
+}
+
+/// How much waits in a tool: accent dot and the number, read out as "3 open".
+class MenuCount extends StatelessWidget {
+  const MenuCount(this.count, {super.key});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: s.menuCountOpen(count),
+    child: ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: HzSpace.s8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: HzSpace.s4,
+          children: [
+            const HorizontDot(size: HzSpace.s8),
+            Text(formatInt(count), style: context.hzTheme.count.copyWith(color: context.hz.accent)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The menu button with a dot while a tool has something waiting ([ToolEntry.count]).
+class MenuDot extends StatelessWidget {
+  const MenuDot({super.key, required this.counts, required this.child});
+
+  final List<ValueListenable<int>> counts;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (counts.isEmpty) return child;
+    return ListenableBuilder(
+      listenable: Listenable.merge(counts),
+      builder: (context, _) {
+        final n = counts.fold<int>(0, (sum, c) => sum + c.value);
+        return Badge(
+          isLabelVisible: n > 0,
+          smallSize: HzSpace.s8,
+          backgroundColor: context.hz.accent,
+          child: Semantics(label: n > 0 ? s.menuCountOpen(n) : null, child: child),
+        );
+      },
+    );
+  }
+}
+
 /// Row: muted icon, title, optional subtitle. Dangerous actions (disconnect,
 /// clear) carry symbol and word in critical.
 class _Tile extends StatelessWidget {
@@ -804,7 +930,9 @@ class _Tile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? tooltip;
-  final VoidCallback onTap;
+
+  /// `null`: shown, but not tappable (a locked switch); unlike [enabled] not faded.
+  final VoidCallback? onTap;
   final Widget? trailing;
   final bool chevron;
   final bool enabled;

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/group_catalog.dart';
@@ -17,6 +17,8 @@ import 'package:knx_monitor/ui/project_check_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'memory_storage.dart';
+
+import 'package:knx_monitor/l10n/delegates.dart';
 
 final _ga = parseGroup('1/0/1')!;
 final _other = parseGroup('1/0/2')!;
@@ -257,7 +259,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('de'),
         home: ProjectCheckScreen(log: log, onFilter: (_) {}),

@@ -205,10 +205,10 @@ packages:
     dependency: "direct main"
     description:
       name: knx_io
-      sha256: "005371da9838cebb3014fccbcd57c66d060714936bd0ca30d23738a95cc8fa3e"
+      sha256: "3644bfa3f786fb1d20b1461b6e0eada8dd4a0bc0d34f4144716938bc58c654f9"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.1.1"
   logging:
     dependency: transitive
     description:

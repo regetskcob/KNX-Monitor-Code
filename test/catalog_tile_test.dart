@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -7,6 +7,7 @@ import 'package:knx_monitor/l10n/locale_controller.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/catalog_actions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// The hint "no group addresses" above the overview, as a new user without a project sees it.
 /// On a 440 pt phone (iPhone Pro Max) its buttons stood beside the text and squeezed it to one
@@ -48,7 +49,7 @@ void main() {
             theme: AppTheme.light(),
             locale: Locale(language),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             home: Scaffold(
               body: Padding(
                 padding: const EdgeInsets.all(16),

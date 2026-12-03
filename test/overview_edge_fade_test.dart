@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizont/horizont.dart';
 import 'package:knx_monitor/catalog_store.dart';
@@ -9,6 +9,7 @@ import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/edge_fade.dart';
 import 'package:knx_monitor/ui/log_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 /// The overview slides under the activity box with a soft edge, but only once it has scrolled:
 /// at the top the first heading stays sharp.
@@ -31,7 +32,7 @@ void main() {
         theme: AppTheme.light(),
         locale: const Locale('de'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: LogView(data: log, title: const Kennung('Demo-Haus'), exportTitle: 'Demo'),
       ),
     );

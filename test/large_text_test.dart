@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +35,7 @@ import 'package:knx_monitor/ui/sound_ack_screen.dart';
 import 'package:knx_monitor/ui/teach_in_screen.dart';
 import 'package:knx_monitor/ui/weekly_report_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // Große Schrift auf dem kleinsten Telefon (iPhone 13 mini, 375 × 667 pt,
 // Textgröße 2.0) mit den echten Schriften: kein Überlauf und kein Wort, das
@@ -141,7 +142,7 @@ void main() {
         theme: AppTheme.dark(),
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,

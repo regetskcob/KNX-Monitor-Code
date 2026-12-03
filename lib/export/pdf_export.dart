@@ -24,6 +24,7 @@ import '../model/ets_task_text.dart';
 import '../model/ets_tasks.dart';
 import '../model/health.dart';
 import '../model/plant_report.dart';
+import '../model/project_comparison.dart';
 import '../model/resident_manual.dart';
 import '../model/service_report.dart';
 import '../model/statistics.dart';
@@ -35,6 +36,7 @@ import '../ui/history_chart.dart' show ChartKind, chartLabel;
 
 part 'pdf_customer_docs.dart';
 part 'pdf_labels.dart';
+part 'pdf_project_comparison.dart';
 
 // Same values as [Palette] in the app (Horizont, light; as constants for pdf widgets).
 const pdfInk = PdfColor.fromInt(0xFF1B1C19); // Palette.ink
@@ -985,6 +987,46 @@ Future<Uint8List> buildEtsTasksPdf(
           count: tasks.project.length,
           pw.Column(children: [for (final (i, t) in tasks.project.indexed) taskRow(t, i)]),
         ),
+      // Hints marked as OK in the app: no task, but on record with the reason.
+      if (tasks.acknowledged.isNotEmpty)
+        ...pdfSection(
+          s.ackGroupTitle,
+          fonts,
+          count: tasks.acknowledged.length,
+          pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, (t, a)) in tasks.acknowledged.indexed)
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                  decoration: pdfRowDecoration(i),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        title(t),
+                        style: pdfStyle(PdfPt.body, font: fonts.semibold, color: _positive),
+                      ),
+                      pw.Text(
+                        t.kind == EtsTaskKind.crowdedLine
+                            ? formatIndividual((t.line ?? 0) << 8)
+                            : t.group != null
+                            ? groupText(t.group!)
+                            : deviceText(t.device!),
+                        style: data,
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Text(s.ackReportLine(a.reason), style: body),
+                      pw.Text(
+                        a.by == null ? s.ackMeta(pdfDate(a.time)) : s.ackMetaBy(a.by!, pdfDate(a.time)),
+                        style: small,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       if (ordered.isNotEmpty)
         ...pdfSection(
           s.etsOverview,
@@ -1670,6 +1712,24 @@ class PlantReportPdf extends PdfJob {
   final DateTime? nextMaintenance;
 }
 
+/// Comparison of two project states for the customer; [before] and [after] name the states.
+class ProjectComparisonPdf extends PdfJob {
+  const ProjectComparisonPdf(
+    this.comparison, {
+    required this.before,
+    required this.after,
+    this.customer = '',
+    this.site = '',
+    this.project,
+  });
+  final ProjectComparison comparison;
+  final String before;
+  final String after;
+  final String customer;
+  final String site;
+  final String? project;
+}
+
 /// Job of an extension (Bauherren-Paket, company edition) that builds its PDF itself with the
 /// building blocks of this file.
 abstract class ExtensionPdfJob extends PdfJob {
@@ -1722,6 +1782,14 @@ Future<Uint8List> _buildJob(PdfJob job) {
       site: j.site,
       project: j.project,
       nextMaintenance: j.nextMaintenance,
+    ),
+    ProjectComparisonPdf j => buildProjectComparisonPdf(
+      j.comparison,
+      before: j.before,
+      after: j.after,
+      customer: j.customer,
+      site: j.site,
+      project: j.project,
     ),
     ExtensionPdfJob j => j.build(),
   };

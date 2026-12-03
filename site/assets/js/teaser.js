@@ -154,12 +154,14 @@
     const more = document.querySelector('.tz-more');
     // The cable ends above the FAQ, which spans both columns.
     const sections = [...document.querySelectorAll('.hz-feld-section:not(.tz-section--faq)')];
-    const facts = sections[0]?.querySelector('.hz-facts');
+    // The thread runs down the gutter left of the sections' words (the
+    // words and screens take both content columns).
+    const words0 = sections[0]?.querySelector(':scope > div');
     for (const s of sensors) s.hidden = true;
     lamp?.classList.remove('is-placed');
     load?.setAttribute('d', '');
     geo = null;
-    if (!more || !facts) {
+    if (!more || !words0) {
       thread.style.display = 'none';
       return;
     }
@@ -188,11 +190,10 @@
       return;
     }
     const m = rect(more);
-    const f = rect(facts);
     const yA = m.top - 32;
     const xL = m.left - 40;
     const yB = m.bottom + 24;
-    const xG = f.left - 16;
+    const xG = rect(words0).left - 20;
     const yE = rect(sections.at(-1)).bottom;
     // The way down ends a curve's length above the split (below).
     const pts = [[x0, y0], [x0, yA], [xL, yA], [xL, yB], [xG, yB], [xG, yE - 14]];
@@ -211,7 +212,7 @@
       let seg = 0;
       const slots = s.dataset.slot.split(' ');
       // In the empty space under a section's facts, right of the thread.
-      const gap = slots.includes('gap') && document.getElementById(s.dataset.section);
+      const gap = slots.includes('gap') && document.getElementById(s.dataset.section)?.querySelector('.hz-facts') && document.getElementById(s.dataset.section);
       if (gap) {
         // The list stretches to the row; its last entry is where it ends.
         const fl = rect(gap.querySelector('.hz-facts > :last-child'));

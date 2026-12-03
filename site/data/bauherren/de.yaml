@@ -1,7 +1,7 @@
 hero:
-  kennung: Erste Stufe gebaut · Apps noch im Test
+  kennung: Im Add-on, auf der Box und unter Linux · Apps im Test
   title: Was soll dein Haus einmal können?
-  lead: Das Bauherren-Paket beginnt bei deinem Alltag und führt über Raumbuch und Grundriss zu klaren Unterlagen für deinen Elektriker. Die Prüfung am fertigen Bus ist für später geplant.
+  lead: Das Bauherren-Paket beginnt bei deinem Alltag und führt über Raumbuch und Grundriss zu klaren Unterlagen für deinen Elektriker. Nach dem Einzug prüfst du mit demselben Plan, ob alles tut, was geplant war.
   primary: Alltag durchspielen
   secondary: Grundriss ausprobieren
   scene_alt: Zeichnung eines Hauses im Schnitt, in dem Licht und Rollläden über den Tag wechseln
@@ -351,40 +351,40 @@ plan:
 electrician:
   label: Mit dem Elektriker
   title: Unterlagen, mit denen dein Elektriker weiterarbeiten kann.
-  text: Du gehst den Plan mit deinem Elektriker durch und gibst ihm eine saubere Aufstellung mit. Die Abstimmung läuft dabei über diese Unterlagen, nicht in der App.
+  text: Du gibst deinem Elektriker den Plan als Datei oder als saubere Aufstellung. Er stellt Fragen und schlägt Änderungen vor, du entscheidest und gibst einen Stand frei. Ohne Konto und ohne Cloud.
   points:
   - term: Raumbuch
     value: Wünsche je Raum, Priorität und welche Art jede Leuchte und Steckdose hat
   - term: Kanalbedarf
     value: Schalten, Dimmen, Jalousie und Heizung, jeweils mit Reserve. Aktoren und Verteiler legt dein Fachbetrieb fest
   - term: Ohne Plus
-    value: Wünschen mit acht Momenten, Raumbuch, eine Ebene mit Grundriss, Kanalbedarf, PDF ohne Maße, CSV und die Hausplan-Datei
+    value: Wünschen mit acht Momenten, Raumbuch, eine Ebene mit Grundriss, Kanalbedarf, PDF ohne Maße, CSV, die Hausplan-Datei und das Weitergeben an den Elektriker
   - term: Mit Plus
-    value: Weitere Ebenen und Außenbereich, Prüfungen, Wetterregeln, Fristen je Bauart, Angebots-Check, PDF mit Maßen und DXF
+    value: Weitere Ebenen und Außenbereich, Prüfungen, Wetterregeln, Fristen je Bauart, Angebots-Check, Rohbau-Liste, Kostenüberschlag, PDF mit Maßen, DXF sowie Zuordnen und Rundgang nach dem Einzug
   - term: Fristen
     value: Was vor dem Betonieren, der Rohinstallation und dem Verputzen feststehen sollte, passend zur Bauart
 technical:
-  label: Geplant
-  title: Später soll der Grundriss zum Blick auf deinen Bus werden.
-  text: Das ist noch nicht gebaut. Geräte aus dem Plan sollen ihre Gruppenadressen bekommen, damit du Zustände und Telegramme dort siehst, wo sie im Haus passieren. Geplant ist das auch ohne das Paket, mit jedem eigenen Grundriss.
+  label: Nach dem Einzug
+  title: Aus dem Plan wird der Blick auf deinen Bus.
+  text: Die Geräte aus dem Plan bekommen ihre Gruppenadressen, aus dem ETS-Projekt, aus angelernten Namen oder per Tastendruck. Dann siehst du Telegramme dort, wo sie im Haus passieren, und gehst Raum für Raum durch. Den Bus auf dem Grundriss gibt es auch ohne das Paket, mit jedem eigenen Grundriss.
   points:
   - term: Soll-Ist
     value: 'Geführter Rundgang durchs Raumbuch: auslösen, hinschauen, abhaken, Mängel notieren'
   - term: Bus
     value: Telegramme blinken am Gerät, stumme Geräte fallen auf
   - term: Abstimmen
-    value: Fragen und Änderungsvorschläge gemeinsam mit dem Fachbetrieb direkt am Plan, freigegebene Stände
+    value: Fragen und Änderungsvorschläge des Fachbetriebs direkt am Plan, freigegebene Stände als Absprache
   - term: Fokus
     value: Eine technische Ansicht für Diagnose und Prüfung. Für die tägliche Bedienung bleibt Home Assistant oder deine Visualisierung
 state:
   label: Stand
-  title: Die erste Stufe ist gebaut, die Apps sind noch im Test.
-  text: In der App heißt sie „Haus planen“. Herunterladen kannst du sie noch nicht, die Apps sind nicht öffentlich. Die Demos auf dieser Seite zeigen die Idee.
+  title: Gebaut und im Einsatz, die Store-Apps sind noch im Test.
+  text: In der App heißt es „Haus planen“. Planen gibt es seit Version 1.9.2, Weitergeben, Nach dem Einzug und der Bus auf dem Grundriss seit 1.12.0. Mehr dazu auf der Seite [Hausbau](/hausbau/).
   points:
-  - term: Gebaut
-    value: Planen ohne Bus und ohne ETS, von den Wünschen bis zu den Unterlagen
-  - term: Noch nicht dabei
-    value: Abstimmung mit dem Fachbetrieb, Soll-Ist-Rundgang und die Ansicht am Bus
+  - term: Wo
+    value: Im [Home-Assistant-Add-on](/addon/), auf der [Busclear Box](/box/) und in der Linux-App. In den Apps für iPhone, iPad, Mac und Android ist es noch im Test
+  - term: Dabei
+    value: Planen ohne Bus und ohne ETS, Weitergeben an den Elektriker, Zuordnen und Rundgang nach dem Einzug, Bus auf dem Grundriss
   - term: Einstufung
     value: Funktionskatalog und Fristen entstehen nach bestem Wissen und sind noch nicht fachlich geprüft. Der Katalog startet mit 27 Einträgen. Dein Fachbetrieb hat das letzte Wort
   - term: Mitreden
@@ -401,5 +401,7 @@ faq:
     a: Auf deinem Gerät. Weitergeben kannst du sie als Datei, selbst und nur, wenn du willst.
   - q: Brauche ich dafür eine fertige KNX-Anlage?
     a: Nein, die Planung läuft ganz ohne Bus und ohne ETS.
-  - q: Wann kommt es?
-    a: Die erste Stufe kommt mit den Apps, und die sind noch im Test. Einen Termin nennen wir deshalb nicht. Neuigkeiten gibt es auf [Instagram](https://www.instagram.com/busclear.app/).
+  - q: Wo bekomme ich es?
+    a: Im [Home-Assistant-Add-on](/addon/), auf der [Busclear Box](/box/) und in der Linux-App gibt es das Paket schon. Die Apps aus den Stores sind noch im Test, einen Termin nennen wir dafür nicht. Neuigkeiten gibt es auf [Instagram](https://www.instagram.com/busclear.app/).
+  - q: Wie kommt der Plan zu meinem Elektriker?
+    a: Unter Weitergeben teilst du ihn als Datei mit der Endung .knxplan, per Mail, Messenger oder Cloud deiner Wahl. Er öffnet sie in Busclear, stellt Fragen und schlägt Änderungen vor und schickt dir seine Antwort als Datei zurück. Was du annimmst, landet im Plan.

@@ -6737,7 +6737,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ackCount(int count) {
-    return '$count telegrams';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hints marked as OK',
+      one: '1 hint marked as OK',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -7172,6 +7178,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnDemoNote => 'Demo house: what you teach in here is kept only until you leave the demo.';
+
+  @override
+  String get tisNamesOnBox =>
+      'Your Busclear Box knows these names too: notifications, watchers, export and Home Assistant show them instead of the addresses.';
+
+  @override
+  String get tisNamesInAddon =>
+      'The add-on knows these names too: notifications, watchers, export and Home Assistant show them instead of the addresses.';
 
   @override
   String get learnRoomSuggestions =>
@@ -8012,7 +8026,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reactExplain =>
-      'Per channel, the time from a write command to the first status feedback (up to 3 s), from the current log. 50–300 ms is typical; much more points to a busy bus, filtering couplers or slow logic.';
+      'Per channel the time from the write command to the first status feedback (up to 3 s), from the chosen period: the capture or, with the long-term history, the last 24 hours or 7 days. 50–300 ms is usual; much more points to a busy bus, couplers with filters or a slow logic.';
 
   @override
   String get reactEmpty => 'No measurement yet: switch or move something whose status feedback is in the project.';
@@ -10098,7 +10112,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataExportTitle => 'Data export';
 
   @override
-  String get dataExportTool => 'Counters and values to InfluxDB or Prometheus, with a Grafana template';
+  String get dataExportTool => 'Counters and values to InfluxDB or Prometheus, with Grafana templates';
 
   @override
   String get dataExportIntro =>
@@ -10170,16 +10184,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataExportSave => 'Save';
 
   @override
-  String get dataExportGrafana => 'Grafana template';
+  String get dataExportGrafana => 'Grafana templates';
 
   @override
-  String get dataExportGrafanaHint => 'Load it in Grafana under Dashboards › Import and choose the data source.';
+  String get dataExportGrafanaHint =>
+      'Save the template for your data source, load it in Grafana under Dashboards › Import and choose the data source.';
 
   @override
-  String get dataExportGrafanaPrometheus => 'Save for Prometheus';
+  String get dataExportGrafanaPrometheus => 'Prometheus';
 
   @override
-  String get dataExportGrafanaInflux => 'Save for InfluxDB';
+  String get dataExportGrafanaInflux => 'InfluxDB 2 (Flux)';
+
+  @override
+  String get dataExportGrafanaInfluxQl => 'InfluxDB 1 (InfluxQL)';
+
+  @override
+  String get dataExportMeta => 'InfluxDB, Prometheus, MQTT';
+
+  @override
+  String get dataExportGrafanaOutdated =>
+      'The server does not know this template yet. Please update the add-on, Docker server or box.';
+
+  @override
+  String dataExportGrafanaFailed(String message) {
+    return 'Template not loaded: $message';
+  }
+
+  @override
+  String get dataExportGrafanaInfluxQlMeta => 'InfluxDB 1, or 2 with a database mapping (DBRP)';
+
+  @override
+  String get dataExportGrafanaInfluxMeta => 'InfluxDB 2, or 1.8 with Flux enabled';
+
+  @override
+  String get dataExportGrafanaPrometheusMeta => 'Scraped from /metrics';
 
   @override
   String get dataExportBindError => 'The port is in use. Please choose another one.';
@@ -11372,7 +11411,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diagContentSystemCrash => 'System crash report: kind and module';
 
   @override
-  String get dataExportMqtt => 'MQTT: every telegram (preview)';
+  String get dataExportMqtt => 'MQTT: every telegram';
 
   @override
   String get dataExportMqttOff =>
@@ -13209,5 +13248,655 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String plainFindingRfLost(String name) {
     return '„$name“ has a weak radio link';
+  }
+
+  @override
+  String get bdTitle => 'Distribution boards';
+
+  @override
+  String get causeRangeCapture => 'Capture';
+
+  @override
+  String get causeRangeDay => '24 hours';
+
+  @override
+  String get causeRangeWeek => '7 days';
+
+  @override
+  String get causeRangeLabel => 'Period';
+
+  @override
+  String causeReading(int done, int total) {
+    return 'Reading history, day $done of $total …';
+  }
+
+  @override
+  String get causeNoHistory => 'There is no long-term history for this period, only the capture is shown.';
+
+  @override
+  String get causeNoHistoryDetail => 'Switch on the long-term history under Recordings.';
+
+  @override
+  String get causeHistoryError => 'The long-term history could not be read.';
+
+  @override
+  String get causeRetry => 'Try again';
+
+  @override
+  String get causeLockedText => 'Cause chain, “Who switched?”, scene inspector and response times are part of Plus.';
+
+  @override
+  String get causeLockedDetail =>
+      'They show what triggered a telegram and what followed. Try them for free in the demo house.';
+
+  @override
+  String get causeUnlock => 'See Plus';
+
+  @override
+  String get causePickAddress => 'Choose address';
+
+  @override
+  String get causeOtherAddress => 'Other address';
+
+  @override
+  String causeLast(String time) {
+    return 'last $time';
+  }
+
+  @override
+  String get chainExplain =>
+      'The cause chain shows what happened on the bus around a telegram.\n\nTrigger: a telegram up to 1.5 s before to an address the sender listens to according to the ETS project, such as the presence detector before the logic, or the command before a status feedback.\n\nFeedback and follow-up: what devices listening to the address sent up to 2 s after.\n\nAt the same time, unrelated: arrived at the same time, but the project shows no connection. Without an ETS project with associations only this proximity in time remains. Measured values such as temperatures get no trigger because they are sent cyclically or on change.';
+
+  @override
+  String get chainInfo => 'How the cause chain works';
+
+  @override
+  String get sceneInspTitle => 'Scene inspector';
+
+  @override
+  String get sceneInspTool => 'What does each scene really trigger?';
+
+  @override
+  String get sceneInspOpen => 'Inspect scene';
+
+  @override
+  String get sceneInspExplain =>
+      'Per scene number, which addresses reacted after the recall with which value, how fast and on how many recalls. It is based on the associations in the ETS project: a device that listens to the scene address counts as reacting.\n\nA scene that does not end the same way every time is marked: an actuator was missing or reported a different value. Teach-in (DPT 18.001 with bit 7 set) stores the current state in the actuators as the scene; it is listed separately because nothing switches.';
+
+  @override
+  String get sceneInspAddresses => 'Scene addresses';
+
+  @override
+  String get sceneInspNoScenes => 'The project has no scene address (DPT 17 or 18).';
+
+  @override
+  String get sceneInspNoScenesDetail => 'Choose the address yourself, such as the one of your scene button.';
+
+  @override
+  String sceneInspCaptureCalls(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recalls in the capture',
+      one: '1 recall in the capture',
+      zero: 'not recalled in the capture',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sceneInspEmpty => 'The address was not recalled in this period.';
+
+  @override
+  String get sceneInspEmptyDetail => 'Recall the scene or choose a longer period.';
+
+  @override
+  String sceneInspScene(int number) {
+    return 'Scene $number';
+  }
+
+  @override
+  String sceneInspCalls(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count recalls', one: '1 recall');
+    return '$_temp0';
+  }
+
+  @override
+  String sceneInspFrom(String sender) {
+    return 'from $sender';
+  }
+
+  @override
+  String sceneInspLearned(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'taught in $count times',
+      one: 'taught in once',
+    );
+    return '$_temp0, last $time';
+  }
+
+  @override
+  String sceneInspNoReaction(String time) {
+    return 'No device reacted within $time.';
+  }
+
+  @override
+  String sceneInspSeenLabel(int count, int total) {
+    return 'on $count of $total recalls';
+  }
+
+  @override
+  String get sceneInspVaries => 'changing values';
+
+  @override
+  String sceneInspSteady(String time) {
+    return 'Every recall ended the same way, after $time.';
+  }
+
+  @override
+  String get sceneInspUnsteady => 'The recalls did not always end the same way.';
+
+  @override
+  String get sceneInspByTime =>
+      'Without an ETS project it is not known who listens to the address. Shown is what other devices sent shortly after.';
+
+  @override
+  String get whoSwTitle => 'Who switched?';
+
+  @override
+  String get whoSwTool => 'Every write to an address with its trigger';
+
+  @override
+  String get whoSwExplain =>
+      'For one address every write in the chosen period, grouped by trigger: the device that sent and, if recognizable, the address it reacted to, such as a logic after the presence detector. Without a trigger the device sent on its own: a push button, a visualization or a timer.\n\nWith the long-term history the search reaches back up to seven days. Without an ETS project with associations the sender remains.';
+
+  @override
+  String get whoSwIntro => 'Choose an address, such as the light that comes on by itself.';
+
+  @override
+  String get whoSwIntroDetail => 'Busclear lists every write with sender and trigger.';
+
+  @override
+  String get whoSwRecent => 'Recently switched';
+
+  @override
+  String get whoSwNight => 'Only at night';
+
+  @override
+  String get whoSwNightHint => '10 pm–6 am';
+
+  @override
+  String get whoSwEmpty => 'Nobody wrote to the address in this period.';
+
+  @override
+  String get whoSwEmptyFiltered => 'No write matches the filter.';
+
+  @override
+  String get whoSwEvents => 'Writes';
+
+  @override
+  String get whoSwTriggers => 'Triggers';
+
+  @override
+  String get whoSwOwn => 'no trigger before';
+
+  @override
+  String whoSwVia(String device) {
+    return 'via $device';
+  }
+
+  @override
+  String whoSwCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count times', one: 'once');
+    return '$_temp0';
+  }
+
+  @override
+  String whoSwShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get whoSwOpen => 'Who switched this?';
+
+  @override
+  String get whoSwEmptyDetail => 'Choose a longer period, or switch once to see it here.';
+
+  @override
+  String get whoSwAtNight => 'At night';
+
+  @override
+  String causeYesterday(String time) {
+    return 'yesterday $time';
+  }
+
+  @override
+  String sceneInspBeforeLearn(String values) {
+    return 'before the teach-in $values';
+  }
+
+  @override
+  String get sceneInspSinceLearn => 'compared from then on';
+
+  @override
+  String get sceneInspEmptyDetailWeek => 'Recall the scene to see it here.';
+
+  @override
+  String get whoSwEmptyDetailWeek => 'Switch once to see it here.';
+
+  @override
+  String get whoSwResetFilter => 'Reset filters';
+
+  @override
+  String menuCountOpen(int count) {
+    return '$count open';
+  }
+
+  @override
+  String get menuToggleLockedOn => 'on';
+
+  @override
+  String get menuToggleLockedOff => 'off';
+
+  @override
+  String get menuToggleLocked => 'locked';
+
+  @override
+  String get usTitle => 'New senders';
+
+  @override
+  String get usTemplate => 'Report new senders';
+
+  @override
+  String get usExplain =>
+      'Alerts once per device as soon as a sender shows up on the bus that is neither in the project nor marked as known – such as a foreign device or ETS access through an interface. Your own interface does not count.';
+
+  @override
+  String get usNoProject =>
+      'No project loaded: without a project the watcher knows no devices. Take the senders currently on the bus as known.';
+
+  @override
+  String get usNeedsBaseline =>
+      'Load a project or let the monitor listen for a while so there are senders to take over.';
+
+  @override
+  String get usLearn => 'Take current senders as known';
+
+  @override
+  String usSeenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count senders since connecting',
+      one: '1 sender since connecting',
+      zero: 'No senders heard yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usProjectDevices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices in the project',
+      one: '1 device in the project',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usKnownCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count others known',
+      one: '1 other known',
+      zero: 'no others known',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usKnown => 'Known senders';
+
+  @override
+  String get usKnownEmpty => 'No senders marked as known yet. Devices from the project always count as known.';
+
+  @override
+  String usKnownRemove(String sender) {
+    return 'Stop treating as known: $sender';
+  }
+
+  @override
+  String get usLearnNow => 'Take current senders';
+
+  @override
+  String usLearned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count senders taken over',
+      one: '1 sender taken over',
+      zero: 'No new senders taken over',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usMarkKnown => 'Mark as known';
+
+  @override
+  String usMarked(String sender) {
+    return '$sender now counts as known';
+  }
+
+  @override
+  String usHit(String sender, String group) {
+    return 'New sender $sender to $group';
+  }
+
+  @override
+  String get usNewSender => 'New sender: not in the project and not marked as known';
+
+  @override
+  String get pcTitle => 'Project comparison';
+
+  @override
+  String get pcAction => 'Compare two states';
+
+  @override
+  String get pcExplain =>
+      'Compares two imported project states: which group addresses and devices are new, were removed or changed, with name, data type, group, description, associations, product, manufacturer, location and serial number.\n\nAs a PDF on your letterhead it becomes proof of work for the customer: what changed between the old and the new ETS state.\n\nEvery import of a changed project creates a new state. The state before and the current one are preselected.';
+
+  @override
+  String get pcBefore => 'Before';
+
+  @override
+  String get pcAfter => 'After';
+
+  @override
+  String get pcSwap => 'Swap before and after';
+
+  @override
+  String get pcNeedTwo => 'A comparison needs at least two project states.';
+
+  @override
+  String get pcNeedTwoDetail => 'Import the changed ETS project to create a new state.';
+
+  @override
+  String get pcSameState => 'Before and after are the same state.';
+
+  @override
+  String get pcSameStateDetail => 'Pick two different states above.';
+
+  @override
+  String get pcNoDifferences => 'Nothing changed between the two states.';
+
+  @override
+  String get pcNoMatch => 'No change matches the filter.';
+
+  @override
+  String get pcShowAll => 'Show all';
+
+  @override
+  String get pcFilterAll => 'All';
+
+  @override
+  String get pcAdded => 'New';
+
+  @override
+  String get pcRemoved => 'Removed';
+
+  @override
+  String get pcChanged => 'Changed';
+
+  @override
+  String get pcGroups => 'Group addresses';
+
+  @override
+  String get pcFilterGroups => 'Addresses';
+
+  @override
+  String get pcDevices => 'Devices';
+
+  @override
+  String get pcSearch => 'Search name or address';
+
+  @override
+  String get pcTotal => 'Changes';
+
+  @override
+  String get pcFieldName => 'Name';
+
+  @override
+  String get pcFieldPath => 'Group';
+
+  @override
+  String get pcFieldDpt => 'Data type';
+
+  @override
+  String get pcFieldDescription => 'Description';
+
+  @override
+  String get pcFieldLinks => 'Associations';
+
+  @override
+  String get pcFieldProduct => 'Product';
+
+  @override
+  String get pcFieldManufacturer => 'Manufacturer';
+
+  @override
+  String get pcFieldLocation => 'Location';
+
+  @override
+  String get pcFieldSerial => 'Serial number';
+
+  @override
+  String get pcFieldMedium => 'Medium';
+
+  @override
+  String pcLinksSame(int count) {
+    return 'Associations changed ($count)';
+  }
+
+  @override
+  String get pcEmpty => 'empty';
+
+  @override
+  String get pcPdf => 'PDF for the customer';
+
+  @override
+  String pcPdfResult(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries changed between the two states.',
+      one: '1 entry changed between the two states.',
+      zero: 'Nothing changed between the two states.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcPdfNote =>
+      'Compared are the imported ETS projects: group addresses and devices with name, data type, group, description, associations, product, manufacturer, location and serial number. Created with Busclear.';
+
+  @override
+  String get scTitle => 'Switching cycles';
+
+  @override
+  String get scTool => 'Switching operations per relay channel, yearly projection, wear';
+
+  @override
+  String scExplain(int days, int hours) {
+    return 'Counts how often each channel of a switch actuator turns on and off: from the long-term history (up to $days days) and the running capture. The status feedback counts, without one the switching commands; equal values in a row do not count. If the whole bus is silent for more than $hours hours, that time does not count as observed. The app requests nothing.';
+  }
+
+  @override
+  String scAssumption(String life) {
+    return 'Assumed: an electrical life of $life switching cycles per relay at rated load, a typical value from data sheets of KNX switch actuators. The project does not know your device\'s values; with LED drivers and other capacitive loads a relay often lasts much shorter. Every change counts as one cycle, so the estimate errs on the cautious side.';
+  }
+
+  @override
+  String scRulesExplain(int burst, int minutes, int years, int hours) {
+    return 'Hints appear at $burst or more changes within $minutes minutes (flapping detector, logic loop) or at a rate at which the assumed life lasts less than $years years. Average and projection only from $hours hours of observation.';
+  }
+
+  @override
+  String get scChannels => 'Channels';
+
+  @override
+  String get scTotal => 'Cycles';
+
+  @override
+  String scObserved(String observed, String from, String to) {
+    return '$observed observed, $from to $to';
+  }
+
+  @override
+  String scObservedDays(String days) {
+    return '$days days';
+  }
+
+  @override
+  String get scConspicuous => 'Conspicuous';
+
+  @override
+  String get scAllChannels => 'All channels';
+
+  @override
+  String scChannel(String label) {
+    return 'Channel $label';
+  }
+
+  @override
+  String get scFromStatus => 'from status feedback';
+
+  @override
+  String get scFromCommand => 'from switching command';
+
+  @override
+  String scRate(String perDay, String perYear) {
+    return 'Ø $perDay a day · ≈ $perYear a year';
+  }
+
+  @override
+  String scLife(String years) {
+    return 'At this rate the assumed life lasts about $years years';
+  }
+
+  @override
+  String scLifeAbove(int years) {
+    return 'At this rate the assumed life lasts more than $years years';
+  }
+
+  @override
+  String get scNoSwitching => 'Did not switch in this period';
+
+  @override
+  String get scNoProjection => 'Observed too briefly for an average and a projection';
+
+  @override
+  String scShortNotice(String observed, int hours) {
+    return 'Only $observed observed so far. Average and projection need $hours hours; with the long-term history switched on the app counts over days.';
+  }
+
+  @override
+  String get scElectronic => 'Electronic output: no relay wear';
+
+  @override
+  String scHintFlapping(int count, int minutes, String when) {
+    return 'Switches in quick succession: $count changes within $minutes minutes on $when. Probably a flapping presence detector or a logic loop.';
+  }
+
+  @override
+  String scHintHeavy(String perDay, String years) {
+    return 'Switches about $perDay times a day; at this rate the assumed life lasts only about $years years. Probably a very short follow-up time or logic that switches too often.';
+  }
+
+  @override
+  String get scNone => 'No relay channels found';
+
+  @override
+  String get scNoneDetail =>
+      'Counted are switching channels of DIN rail actuators with a switching address (DPT 1) in the ETS project.';
+
+  @override
+  String scReading(int done, int total) {
+    return 'Reading history: $done of $total days';
+  }
+
+  @override
+  String get scCheckTitle => 'Conspicuously many switching cycles';
+
+  @override
+  String get scCheckHint =>
+      'Channels that switch in quick succession or wear out their relay quickly. More under switching cycles.';
+
+  @override
+  String scCheckFlapping(int count, int minutes) {
+    return '$count changes within $minutes minutes';
+  }
+
+  @override
+  String scCheckHeavy(String perDay) {
+    return 'about $perDay times a day';
+  }
+
+  @override
+  String get scOtherChannels => 'Other channels';
+
+  @override
+  String get ackAction => 'Mark as OK';
+
+  @override
+  String get ackDialogTitle => 'Mark hint as OK';
+
+  @override
+  String get ackDialogIntro =>
+      'The hint then no longer counts as a warning. It stays visible with your explanation under “Marked as OK”, in reports too, and can be withdrawn at any time.';
+
+  @override
+  String get ackReasonLabel => 'Why is this fine here?';
+
+  @override
+  String get ackReasonHint => 'e.g. the time comes through a tunnel on purpose';
+
+  @override
+  String get ackReasonRequired => 'Please give a short reason.';
+
+  @override
+  String get ackConfirm => 'Mark as OK';
+
+  @override
+  String get ackWithdraw => 'Withdraw';
+
+  @override
+  String get ackWithdrawn => 'Acknowledgement withdrawn, the hint counts again.';
+
+  @override
+  String get ackGroupTitle => 'Marked as OK';
+
+  @override
+  String get ackGroupHint =>
+      'Intended particularities of this installation. They no longer count as findings; withdrawn, they count again.';
+
+  @override
+  String ackReportLine(String reason) {
+    return 'Marked as OK: $reason';
+  }
+
+  @override
+  String ackMeta(String date) {
+    return 'Marked on $date';
+  }
+
+  @override
+  String ackMetaBy(String name, String date) {
+    return 'Marked by $name on $date';
   }
 }

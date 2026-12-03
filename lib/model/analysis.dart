@@ -2,6 +2,8 @@ import '../catalog_store.dart';
 import '../knx/group_catalog.dart';
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
+import 'acknowledgement.dart';
+import 'annotation.dart';
 import 'commissioning.dart' show isStatusGroup;
 import 'telegram_log.dart';
 import '../knx/secure/keyring_store.dart';
@@ -65,6 +67,23 @@ enum TelegramIssue {
 
   /// A real problem (warning color) rather than mere information.
   final bool warning;
+
+  /// The same hint as the project check names it, for acknowledging.
+  HintKind get kind => switch (this) {
+    repeated => HintKind.repeated,
+    notConfirmed => HintKind.notConfirmed,
+    unanswered => HintKind.unanswered,
+    sizeMismatch => HintKind.sizeMismatch,
+    unknownAddress => HintKind.unknownAddress,
+    unknownDevice => HintKind.unknownDevice,
+    unusualHop => HintKind.unusualHop,
+    centralOffOn => HintKind.centralOffOn,
+    plainOnSecured => HintKind.plainOnSecured,
+  };
+
+  /// Acknowledgement of this issue on [t] (by destination or, for sender issues, by source).
+  Acknowledgement? acknowledgementOn(Telegram t, Acknowledgements acks) =>
+      acks.of(kind, group: t.destination, device: t.source);
 }
 
 /// Expected payload length per DPT main group; 0 = value in the APCI (≤ 6 bits).
@@ -82,7 +101,26 @@ int? expectedSize(Dpt dpt) => switch (dpt.main) {
 
 /// Anomalies of [t] in the context of [log] and the imported project.
 /// [securedGroups]: addresses with a Data Secure key; by default those of the loaded keyring.
-List<TelegramIssue> issuesOf(Telegram t, TelegramLog log, {Set<int>? securedGroups}) {
+/// Issues acknowledged as intended ([acknowledged], by default those of the installation) are left
+/// out unless [includeAcknowledged]: they no longer count, mark or filter.
+List<TelegramIssue> issuesOf(
+  Telegram t,
+  TelegramLog log, {
+  Set<int>? securedGroups,
+  bool includeAcknowledged = false,
+  Acknowledgements? acknowledged,
+}) {
+  final all = _issuesOf(t, log, securedGroups: securedGroups);
+  if (includeAcknowledged || all.isEmpty) return all;
+  final acks = acknowledged ?? AnnotationStore.instance.acknowledgements;
+  if (acks.isEmpty) return all;
+  return [
+    for (final i in all)
+      if (i.acknowledgementOn(t, acks) == null) i,
+  ];
+}
+
+List<TelegramIssue> _issuesOf(Telegram t, TelegramLog log, {Set<int>? securedGroups}) {
   final store = CatalogStore.instance;
   final catalog = store.catalog;
   final info = catalog[t.destination];

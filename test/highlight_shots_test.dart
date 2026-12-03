@@ -4,7 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:horizont/horizont.dart';
@@ -20,6 +20,7 @@ import 'package:knx_monitor/ui/charts_screen.dart';
 import 'package:knx_monitor/ui/log_view.dart';
 import 'package:knx_monitor/ui/topology_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:knx_monitor/l10n/delegates.dart';
 
 // Große Bilder für die Highlights der Landingpage (Mac, 1440 × 900 @2x, dunkel)
 // aus dem Demo-Haus nach site/static/images/highlights/. Nur auf Wunsch:
@@ -94,7 +95,7 @@ void main() {
           theme: AppTheme.dark(),
           locale: const Locale('de'),
           supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: home(log),
         ),
       ),
