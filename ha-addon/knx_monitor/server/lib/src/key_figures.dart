@@ -95,7 +95,7 @@ class KeyFigures {
     final history = _historyBytes;
     return {
       'connected': bus.state == 'connected',
-      'recording': bus.config.enabled,
+      'recording': bus.config.enabled && !bus.recorder.paused,
       'per_minute': _round(_perMinute),
       'repeats_per_minute': _round(_repeatsPerMinute),
       'today': bus.today,

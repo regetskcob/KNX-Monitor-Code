@@ -187,6 +187,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get errorNetworkUnreachable => 'The network is not reachable. Check Wi-Fi or VPN.';
+
+  @override
+  String get errorHostUnknown => 'The address was not found. Check the name or IP address.';
+
+  @override
+  String get errorConnectionRefused => 'The other side refuses the connection. Check address and port.';
+
+  @override
+  String get errorConnectionClosed => 'The other side closed the connection.';
+
+  @override
+  String get errorNetworkOther => 'Network error. Check Wi-Fi, address and port.';
+
+  @override
   String get errorNotConnected => 'Not connected.';
 
   @override
@@ -568,6 +583,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monitorClear => 'Clear monitor';
 
   @override
+  String monitorCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count telegrams cleared',
+      one: '1 telegram cleared',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get monitorImport => 'Import ETS project or CSV …';
 
   @override
@@ -590,6 +616,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monitorPause => 'Pause display';
+
+  @override
+  String get deskMenuMonitor => 'Monitor';
+
+  @override
+  String get deskSearch => 'Search';
+
+  @override
+  String get deskExport => 'Export …';
+
+  @override
+  String get deskMenuWindow => 'Window';
+
+  @override
+  String get deskMenuEdit => 'Edit';
+
+  @override
+  String get deskUndo => 'Undo';
+
+  @override
+  String get deskRedo => 'Redo';
+
+  @override
+  String get deskCut => 'Cut';
+
+  @override
+  String get deskCopy => 'Copy';
+
+  @override
+  String get deskPaste => 'Paste';
+
+  @override
+  String get deskSelectAll => 'Select All';
+
+  @override
+  String get deskSpeech => 'Speech';
+
+  @override
+  String get deskMenuView => 'View';
+
+  @override
+  String get deskMenuHelp => 'Help';
+
+  @override
+  String get deskWebsite => 'Busclear Website';
 
   @override
   String get monitorConnectionLost => 'Connection lost.';
@@ -3963,6 +4034,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chartsClear => 'Remove all';
 
   @override
+  String get chartsRemoveSeries => 'Remove from chart';
+
+  @override
   String get chartsResize => 'Drag to resize charts';
 
   @override
@@ -4497,6 +4571,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Under-voltage: the power supply delivers too little. Use a 5.1 V, 3 A supply, 5 A for a Pi 5.';
 
   @override
+  String get boxHealthDataOnSdCard =>
+      'The SSD is missing or could not be mounted: the box is storing on the SD card right now, apart from the previous history. Check cable and SSD and restart the box.';
+
+  @override
   String get boxHealthThrottled =>
       'The Pi is throttling because of heat right now. The case needs more air or a heat sink.';
 
@@ -4743,6 +4821,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planNothingRestored => 'No previous purchases found.';
+
+  @override
+  String get planLoadingOffers => 'Loading prices …';
 
   @override
   String get planNoOffers => 'The offers can’t be loaded right now. Please check your internet connection.';
@@ -6446,7 +6527,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourConnectText =>
-      'Search for the gateway or enter its address, then connect. UDP works with every interface; TCP, routing and KNX IP Secure are under connection type. Each site keeps its own installation with gateway, project and settings.';
+      'Search for the gateway or enter its address, then connect. UDP works with every interface; TCP, routing and KNX IP Secure are under connection type. Every installation gets its own entry in the app, with gateway, project and settings.';
 
   @override
   String get tourChipSearch => 'Find gateway';
@@ -9158,6 +9239,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customerNotes => 'Notes';
 
   @override
+  String customerCopyField(String field) {
+    return 'Copy $field';
+  }
+
+  @override
   String get customerInterval => 'Maintenance interval in months';
 
   @override
@@ -9511,7 +9597,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bizCheckTitle => 'Check against the standard';
 
   @override
-  String get bizNotesTitle => 'Site notes';
+  String get bizNotesTitle => 'Installation notes';
 
   @override
   String get etsTitleStandard => 'Deviation from the standard';
@@ -10687,6 +10773,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Storage full: the box is not recording right now. Older days have already been removed. Free some space or shorten the retention and it resumes by itself.';
 
   @override
+  String get boxLowSpaceElsewhere =>
+      'Storage full with other data: Busclear kept its history, because deleting it would free little space, and is not recording right now. Free some space on the device and it resumes by itself.';
+
+  @override
+  String get addonRecordingPaused => 'Recording paused (over MQTT). The same switch resumes it.';
+
+  @override
   String get cloudSyncFeature => 'Sync between your devices';
 
   @override
@@ -11247,6 +11340,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String boxPlainRefused(String address) {
     return '$address is not on your local network and can only be reached unencrypted (HTTP). The app does not send the access there: anyone on the way could read it. Create a new QR code on the box\'s page over HTTPS and scan it, or connect to the box on your own network.';
   }
+
+  @override
+  String get boxCertTitle => 'Use encryption?';
+
+  @override
+  String boxCertBody(String fingerprint) {
+    return 'The box reports a certificate. With it the app talks to the box encrypted from now on and trusts only this one. The box sent it unencrypted, though: only use it if you are in your own network or the box\'s Wi-Fi right now.\n\nFingerprint: $fingerprint';
+  }
+
+  @override
+  String get boxCertKeep => 'Keep unencrypted';
+
+  @override
+  String get boxCertUse => 'Use certificate';
 
   @override
   String get boxReplaceTitle => 'Replace the paired box?';
@@ -13000,6 +13107,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The box could not process the request. Try again; if it keeps happening, the diagnostics package helps.';
 
   @override
+  String get boxExportBusy => 'An export is already running. Please wait until it has finished.';
+
+  @override
+  String get boxNoHistoryYet => 'No history has been recorded yet.';
+
+  @override
   String get addonDisconnected => 'The connection to the add-on was lost.';
 
   @override
@@ -13577,6 +13690,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String usKnownRemoved(String sender) {
+    return '$sender no longer known';
+  }
+
+  @override
   String get usLearnNow => 'Take current senders';
 
   @override
@@ -13631,6 +13749,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pcNeedTwoDetail => 'Import the changed ETS project to create a new state.';
+
+  @override
+  String get pcImport => 'Import ETS project';
 
   @override
   String get pcSameState => 'Before and after are the same state.';
@@ -13739,7 +13860,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scExplain(int days, int hours) {
-    return 'Counts how often each channel of a switch actuator turns on and off: from the long-term history (up to $days days) and the running capture. The status feedback counts, without one the switching commands; equal values in a row do not count. If the whole bus is silent much longer than usual (at least half an hour, at the latest after $hours hours), that time does not count as observed. The app requests nothing.';
+    return 'Counts how often each channel of a switch actuator turns on and off: from the long-term history (up to $days days) and the running capture. The status feedback counts, without one the switching commands; equal values in a row do not count. Time without recording (app closed, no bus connection, Box or add-on off) does not count as observed; a quiet bus while recording does, at night too. For older history without this information, a silence counts as a gap when it is much longer than usual (at least half an hour, at the latest after $hours hours). The app requests nothing.';
   }
 
   @override

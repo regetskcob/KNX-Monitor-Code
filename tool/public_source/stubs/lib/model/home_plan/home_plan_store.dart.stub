@@ -22,4 +22,6 @@ class HomePlanStore {
   static const previousImageDir = 'home_plan_previous_images';
 
   Future<void> load() async {}
+
+  Future<void> flush() async {}
 }

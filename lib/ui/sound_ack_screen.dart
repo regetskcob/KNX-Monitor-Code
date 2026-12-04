@@ -73,7 +73,8 @@ class _AckSoundTestState extends State<_AckSoundTest> {
   }
 }
 
-/// "Klangquittung" (sound acknowledgement) button for [target]: highlighted while it runs.
+/// "Klangquittung" (sound acknowledgement) button for [target]. While it runs the speaker turns into
+/// the stop symbol (like the checklist), so the state does not hang on colour alone.
 class SoundAckButton extends StatelessWidget {
   const SoundAckButton({super.key, required this.target});
 
@@ -87,10 +88,11 @@ class SoundAckButton extends StatelessWidget {
       builder: (context, _) {
         final on = SoundAck.instance.target == target;
         return IconButton(
-          tooltip: on ? s.ackStop : s.ackTitle,
+          tooltip: on ? s.ackStop : lockedLabel(s.ackTitle, Feature.soundAck),
           isSelected: on,
           onPressed: () => toggleSoundAck(context, target),
-          icon: Icon(AppIcons.ack, color: on ? hz.accentText : hz.textMuted),
+          icon: Icon(AppIcons.ack, color: hz.textMuted),
+          selectedIcon: Icon(AppIcons.stop, color: hz.accentText),
         );
       },
     );

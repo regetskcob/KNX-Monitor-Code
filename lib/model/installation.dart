@@ -14,7 +14,6 @@ import '../platform/file_cipher.dart';
 import '../platform/storage.dart';
 import 'annotation.dart';
 import 'box_keyring_consent.dart';
-import 'betrieb_mode.dart';
 import 'export_history.dart';
 import 'commissioning.dart';
 import 'connection_options.dart';
@@ -199,6 +198,31 @@ class InstallationStore extends ChangeNotifier {
     'snapshot.json',
   ];
 
+  /// Further files of an installation that only [delete] removes (the migration in [_migrate]
+  /// predates them). Together with [files], [_paperDirs] and the history this is everything
+  /// the stores write into the installation's folder.
+  static const _moreFiles = [
+    'annotations.json',
+    'fault_hunt.json',
+    // Written only in the add-on, for the server: harmless to delete here.
+    'watch_rules.json',
+    'charts.json',
+    // GaPlanStore, SiteNotes, SiteSurveyStore and BoardStore of the company edition: also when it is
+    // switched off now, their files may still be there from before.
+    'ga_plan.json',
+    'site_notes.json',
+    'site_survey.json',
+    'boards.json',
+  ];
+
+  /// All single files [delete] removes, for the test that compares them with the stores.
+  @visibleForTesting
+  static const deletedFiles = [...files, ..._moreFiles];
+
+  /// All folders [delete] empties, for the same test.
+  @visibleForTesting
+  static const deletedDirs = [..._paperDirs, _historyDir];
+
   /// Folders with the installation's documents; deleted along with it (customer data).
   static const _paperDirs = [
     'protocols',
@@ -208,6 +232,8 @@ class InstallationStore extends ChangeNotifier {
     HomePlanStore.imageDir,
     HomePlanStore.previousImageDir,
     FloorViewStore.imageDir,
+    // Exported files of the installation (export history with its index).
+    'exports',
   ];
   static const _historyDir = 'history';
 
@@ -671,16 +697,10 @@ class InstallationStore extends ChangeNotifier {
       boxList = {...boxList}..remove(id);
     }
     final storage = ScopedStorage(AppStorage.instance, 'installations/$id/');
-    for (final f in files) {
+    for (final f in deletedFiles) {
       await storage.delete(f);
       // Copies a store moved aside as unreadable are the installation's data too.
       await deleteCorruptCopies(storage, f);
-    }
-    if (Betrieb.enabled) {
-      // GaPlanStore, SiteNotes, SiteSurveyStore and BoardStore of the company edition.
-      for (final f in const ['ga_plan.json', 'site_notes.json', 'site_survey.json', 'boards.json']) {
-        await storage.delete(f);
-      }
     }
     for (final f in await storage.list(_historyDir)) {
       await storage.delete('$_historyDir/${f.name}');
@@ -941,6 +961,7 @@ class InstallationStore extends ChangeNotifier {
   Future<void> switchTo(String id) async {
     if (!switchable || id == active.id || byId(id) == null) return;
     await HistoryStore.instance.flush(); // Buffered data still belongs to the previous one
+    await HomePlanStore.instance.flush(); // A pending edit of the home plan, too
     _activeId = id;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_activeKey, id);

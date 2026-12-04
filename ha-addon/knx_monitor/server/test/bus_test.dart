@@ -157,6 +157,30 @@ void main() {
       return _WsClient(ws, server);
     }
 
+    test('no connected heartbeat while recording is paused or the disk is full', () async {
+      await bus.update({'enabled': true, 'host': '127.0.0.1', 'port': gw.port});
+      await until(() => bus.state == 'connected');
+      List<String> beats() => [
+        for (final f in Directory('${data.path}/status').listSync().whereType<File>())
+          if (f.uri.pathSegments.last.startsWith('availability-'))
+            ...f.readAsLinesSync().where((l) => l.contains('"c"')),
+      ];
+      await bus.heartbeatNow();
+      expect(beats(), hasLength(1));
+      // Paused time must show as a gap, not as a quiet bus that was recorded.
+      bus.recorder.paused = true;
+      await bus.heartbeatNow();
+      expect(beats(), hasLength(1));
+      bus.recorder
+        ..paused = false
+        ..lowSpace = true;
+      await bus.heartbeatNow();
+      expect(beats(), hasLength(1));
+      bus.recorder.lowSpace = false;
+      await bus.heartbeatNow();
+      expect(beats(), hasLength(2));
+    });
+
     test('verbindet nach Konfiguration, verteilt, sendet, zeichnet auf', () async {
       final a = await client();
       final b = await client();
@@ -434,6 +458,46 @@ void main() {
       await bus.update({'retentionDays': 7});
       expect(bus.status().containsKey('retentionUnconfirmed'), isFalse);
       expect(File('${history.path}/$old.ndjson.gz').existsSync(), isFalse);
+    });
+
+    test('server.json gone: backup taken over, retention unconfirmed', () async {
+      await bus.update({'enabled': true, 'host': '127.0.0.1', 'port': gw.port});
+      await bus.update({'retentionDays': 365});
+      await bus.shutdown();
+      await File('${data.path}/server.json').delete();
+      bus = BusService(data, describe: (_, _) async => null);
+      await bus.start();
+      expect(bus.config.host, '127.0.0.1', reason: 'from server.json.bak');
+      expect(bus.configLost, isFalse);
+      expect(bus.status()['retentionUnconfirmed'], isTrue);
+      expect(File('${data.path}/server.json').existsSync(), isTrue);
+    });
+
+    test('server.json and backup gone, history there: nothing expires by age', () async {
+      await bus.update({'retentionDays': 365});
+      await bus.shutdown();
+      final old = Recorder.dayName(DateTime.now().subtract(const Duration(days: 100)));
+      final history = Directory('${data.path}/history')..createSync();
+      File('${history.path}/$old.ndjson').writeAsStringSync('{"t":1}\n');
+      await File('${data.path}/server.json').delete();
+      await File('${data.path}/server.json.bak').delete().catchError((Object _) => File(''));
+      bus = BusService(data, describe: (_, _) async => null);
+      await bus.start();
+      expect(bus.config.retentionDays, 7);
+      expect(bus.status()['retentionUnconfirmed'], isTrue);
+      expect(bus.status()['configLost'], isTrue);
+      expect(File('${history.path}/$old.ndjson.gz').existsSync(), isTrue);
+    });
+
+    test('a new installation without server.json is no lost one', () async {
+      await bus.shutdown();
+      final fresh = await Directory.systemTemp.createTemp('knx_fresh');
+      addTearDown(() => fresh.delete(recursive: true));
+      final b = BusService(fresh, describe: (_, _) async => null);
+      await b.start();
+      expect(b.status().containsKey('retentionUnconfirmed'), isFalse);
+      expect(b.status().containsKey('configLost'), isFalse);
+      await b.shutdown();
     });
 
     test('Verbindung, die sofort wieder abreißt: nicht im Kreis neu verbinden', () async {

@@ -6,13 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/demo_tunnel.dart';
 import 'package:knx_monitor/knx/telegram.dart';
-import 'package:knx_monitor/l10n/app_localizations.dart';
+import 'package:knx_monitor/l10n/locale_controller.dart';
 import 'package:knx_monitor/model/floor_view.dart';
+import 'package:knx_monitor/model/plan.dart';
 import 'package:knx_monitor/model/telegram_log.dart';
 import 'package:knx_monitor/theme/app_theme.dart';
 import 'package:knx_monitor/ui/common.dart' show BarTitle;
 import 'package:knx_monitor/ui/floor_view_screen.dart';
 import 'package:knx_monitor/ui/group_address_picker.dart';
+import 'package:knx_monitor/ui/plan_screen.dart' show lockedLabel;
 
 import 'memory_storage.dart';
 
@@ -395,6 +397,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(returned, isTrue);
       expect(result, isNull);
+    });
+
+    testWidgets('without Plus a further level shows its tier before the tap; the first one is free', (tester) async {
+      Plan.instance.value = Tier.free;
+      addTearDown(() => Plan.instance.value = Tier.pro);
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(FloorViewScreen(log: TelegramLog(), clock: tester.binding.clock.now)));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Bearbeiten'));
+      await tester.pump();
+      expect(find.text(lockedLabel(s.floorAddLevel, Feature.homePlan)), findsOneWidget);
+      expect(find.text(s.floorAddLevel), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('empty state offers to add a level; a view from the house plan is not edited here', (tester) async {

@@ -14,7 +14,7 @@
 #   tool/release.sh macos            # build and archive for the Organizer (upload there), symbols kept
 #   tool/release.sh app              # android + ios, then tag app-v<version>
 #   tool/release.sh desktop          # Linux from CI of tag app-v<version> → public release (latest)
-#   tool/release.sh box <version>    # Busclear Box image from the box-v<version> workflow, plus the case (box/case) → public release
+#   tool/release.sh box <version>    # Busclear Box image from the box-v<version> workflow, plus the case (box/case) → public release, boxUrl in site/hugo.toml
 #   tool/release.sh integration      # Busclear integration for Home Assistant (HACS): sync, tag v<version>, GitHub release
 #   tool/release.sh status           # show versions, tags and open release steps (add-on, app, box, integration, source)
 #   tool/release.sh notes [--draft]  # release texts of this build (TestFlight, Play) complete? drafts from the PRs
@@ -90,6 +90,16 @@ require_clean_main() {
   else
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "main differs from origin/main – push or pull first"
   fi
+}
+
+# Temporary folders go when the script ends, also after die or Ctrl-C (a box
+# image in /tmp is a few hundred MB). One trap removes every path collected
+# here, so a second call adds to the list instead of replacing the first. The
+# path is stored now: the caller's local variable is gone when the trap runs.
+EXIT_PATHS=()
+remove_on_exit() {
+  EXIT_PATHS+=("$1")
+  trap 'rm -rf "${EXIT_PATHS[@]}"' EXIT
 }
 
 # The same checks as the pull request CI (.github/workflows/ci.yml), on any
@@ -210,6 +220,7 @@ cmd_addon() {
   say "Creating GitHub release"
   # SBOM of the server (CycloneDX, tool/sbom.py) as a release file: what is inside, for the CRA.
   local sbom; sbom=$(mktemp -d)
+  remove_on_exit "$sbom"
   python3 tool/sbom.py "$sbom" >/dev/null
   # --latest=false: "latest" stays the app release (desktop downloads link there).
   gh release create "addon-v$v" -R "$PUBLIC_REPO" --title "Home Assistant add-on $v" --notes "$notes" --latest=false \
@@ -405,6 +416,7 @@ cmd_desktop() {
   local run; run=$(desktop_run "app-v$v")
   [ -n "$run" ] || die "no CI run for tag app-v$v with a successful linux job – wait for it (gh run list -R $REPO --workflow ci.yml), artifacts are kept 1 day (retention-days in ci.yml)"
   local tmp; tmp=$(mktemp -d)
+  remove_on_exit "$tmp"
   say "Downloading desktop builds of CI run $run"
   gh run download "$run" -R "$REPO" -n knx-monitor-linux -D "$tmp/linux"
   mkdir -p "$tmp/out"
@@ -446,8 +458,32 @@ box_verify() { # box_verify <file> <tag> <commit>
     die "signature of ${1##*/} does not verify for $(box_identity "$2") at $3"
 }
 
+# The site's "Download image" (site/hugo.toml, boxUrl) should follow the newest
+# box release. This only checks: editing the tracked file here would leave the
+# main checkout dirty and block the next app or add-on release
+# (require_clean_main). The change goes through a pull request.
+box_site_link() { # box_site_link <version>
+  local file=site/hugo.toml current
+  current=$(sed -n 's|^ *boxUrl = ".*/releases/tag/box-v\([^"]*\)".*|\1|p' "$file")
+  if [ -z "$current" ]; then
+    warn "no boxUrl with a box-v tag in $file – point the box link to box-v$1 in a pull request"
+    return 0
+  fi
+  if [ "$current" = "$1" ]; then
+    say "Site: boxUrl already points to box-v$1"
+    return 0
+  fi
+  if [ "$(printf '%s\n%s\n' "$current" "$1" | sort -V | tail -1)" != "$1" ]; then
+    say "Site: boxUrl stays at the newer box-v$current"
+    return 0
+  fi
+  warn "Site: boxUrl still points to box-v$current – change it in a pull request, then tool/release.sh site knx --live:"
+  printf '  %s: boxUrl = "https://github.com/%s/releases/tag/box-v%s"\n' "$file" "$PUBLIC_REPO" "$1" >&2
+}
+
 cmd_box() {
   local v=${1:?usage: tool/release.sh box <version>}
+  [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "box version like 1.14.1, not $v"
   local tag=box-v$v
   command -v cosign >/dev/null || die "cosign missing (brew install cosign) – box releases are only published with a verified signature"
   # From GitHub, overwriting a local tag of the same name: a stale one would
@@ -457,6 +493,7 @@ cmd_box() {
   local run; run=$(box_run "$tag" "$sha")
   [ -n "$run" ] || die "no successful box-image run for the push of $tag ($sha) – push the tag and wait for the workflow"
   local tmp; tmp=$(mktemp -d)
+  remove_on_exit "$tmp"
   say "Downloading box image of run $run"
   gh run download "$run" -R "$REPO" -n knx-box-bundle -D "$tmp"
   gh run download "$run" -R "$REPO" -n knx-box-image -D "$tmp"
@@ -491,6 +528,7 @@ cmd_box() {
   done
   gh release create "$tag" -R "$PUBLIC_REPO" --latest=false --title "Busclear Box $v" --notes "$notes" "${files[@]}"
   rm -rf "$tmp"
+  box_site_link "$v"
 }
 
 cmd_status() {

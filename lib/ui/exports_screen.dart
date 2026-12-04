@@ -233,9 +233,11 @@ class _ExportsScreenState extends State<ExportsScreen> {
       );
     }
     final online = tunnel != null && tunnel.state.value == TunnelState.connected;
+    // The checklist check is Pro (commissioning): the button names the tier before the tap.
+    final shown = item == _Item.commissioning ? lockedLabel(label, Feature.commissioning) : label;
     return Tooltip(
-      message: online ? label : s.exportsCheckOffline,
-      child: OutlinedButton(onPressed: online ? () => _check(item, tunnel) : null, child: Text(label)),
+      message: online ? shown : s.exportsCheckOffline,
+      child: OutlinedButton(onPressed: online ? () => _check(item, tunnel) : null, child: Text(shown)),
     );
   }
 
@@ -273,7 +275,9 @@ class _ExportsScreenState extends State<ExportsScreen> {
     final colors = context.hz;
     try {
       Future<Uint8List?> load() => all ? Addon.etsHistoryAll() : Addon.etsHistory(from, now);
-      final bytes = Addon.embedded ? await load() : await withProgress(context, s.exportsEtsHistoryLoading, load);
+      final bytes = Addon.embedded
+          ? await load()
+          : await withCancelableProgress(context, s.exportsEtsHistoryLoading, load);
       if (bytes == null || !mounted) return;
       await saveBytes(
         context,
@@ -292,7 +296,7 @@ class _ExportsScreenState extends State<ExportsScreen> {
     final bytes = await ExportHistory.instance.read(entry);
     if (!mounted) return;
     if (bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.exportsGone)));
+      showHorizontMessage(context, s.exportsGone, status: HorizontStatus.warning);
       return;
     }
     await shareFile(context, bytes, entry.name, entry.mimeType, origin: origin);

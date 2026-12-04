@@ -118,4 +118,14 @@ void main() {
     expect(gateway.requests, hasLength(sent));
     await c.close();
   });
+
+  test('tunnel gone before close: subscription and stream are released all the same', () async {
+    final pa = parseIndividual('1.1.20')!;
+    gateway.devices[pa] = 0x07B0;
+    final c = DeviceConnection(tunnel, pa);
+    expect(await c.open(), isTrue);
+    await tunnel.disconnect();
+    await expectLater(c.close(), throwsA(isA<KnxException>()));
+    expect(c.released, isTrue);
+  });
 }

@@ -255,8 +255,12 @@ class SharedTunnel extends KnxTunnel {
 
   void _closed(String? reason) {
     _drop();
+    final lost = Addon.onBox ? s.boxConnectionLost : s.addonConnectionLost;
+    // A connect waiting for the bus fails with the loss now, not at its timeout.
+    final waiting = _connected;
+    if (waiting != null && !waiting.isCompleted) waiting.completeError(KnxException(lost));
     if (state.value != TunnelState.disconnected) {
-      error.value = Addon.onBox ? s.boxConnectionLost : s.addonConnectionLost;
+      error.value = lost;
       state.value = TunnelState.disconnected;
     }
   }
@@ -276,9 +280,17 @@ class SharedTunnel extends KnxTunnel {
   @override
   Future<void> disconnect() async {
     _drop();
+    // Ended on purpose: a connect still waiting returns quietly.
+    final waiting = _connected;
+    if (waiting != null && !waiting.isCompleted) waiting.complete();
     error.value = null;
     state.value = TunnelState.disconnected;
   }
+
+  /// Every view of the server receives the confirmations of all views.
+  @override
+  @protected
+  bool get sharedConfirmations => true;
 
   @override
   @protected

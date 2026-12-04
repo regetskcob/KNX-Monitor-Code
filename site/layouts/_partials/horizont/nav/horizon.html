@@ -1,0 +1,138 @@
+{{- /* Busclear: local copy of Horizont v0.27.0 (web/partials/nav/horizon.html),
+       only to give the fixed German texts an English twin on /en/ ($en).
+       Remove once Horizont has them; until then compare on every lift. */ -}}
+{{- /*
+  The horizon: the one navigation of a Horizont page. No menu bar; a line
+  with the mark standing on it. The mark walks along the line as you read
+  and opens the Flurkarte. The line is a measuring tape of the page: every
+  chapter a mark at its real position, its title small below the line, the
+  current one dark and whole. With a pointer it stands at the top, on touch
+  at the bottom, in reach of the thumb, where a swipe along it jumps.
+
+    partial "horizont/nav/horizon.html" (dict
+      "product" "regetskcob"          accent, and the mark unless "mark" is set
+      "mark"    "blog"                the glyph that walks (mark.html), e.g.
+                                      the book on the blog
+      "place"   "regetskcob / Blog"   where you are; said by the mark
+      "marks"   (slice                 chapters of this page
+                  (dict "id" "jahr-2025" "label" "2025" "short" "25" "n" 16
+                        "title" "2025 · 16 Beiträge"))
+      "karte"   (dict "home" "regetskcob" "here" "regetskcob" "field" "blog"
+                      "counts" (dict "blog" 151) "url" "/karte/")
+      "lang"    (dict "current" "DE" "name" "EN" "url" "/en/" "hreflang" "en"))
+
+  marks "auto" (with "auto" a CSS selector, by default the numbered
+  sections of a Feldseite, ".hz-feld-section[id]"): the script reads the
+  chapters from the page, their Kennung as the title. For pages whose
+  sections the frame cannot know in advance; without JavaScript there are
+  no marks then.
+
+  marks: id is the anchor of the chapter, label its title below the line,
+  short what the phone shows for the ones you are not at (a number or a
+  year), n a count that sets the height of the mark (posts of a year),
+  title the full words for a tooltip. With fewer than three marks the line
+  stands alone.
+
+  action: (dict "url" "/kundenportal/" "label" "Zum Kundenportal" "icon" "login")
+  a button at the right under the line, which keeps its full length
+  (since 0.26, e.g. the sign-in of a customer portal). icon is optional, a
+  symbol name of horizont/symbol.html.
+
+  lang: the switch at the end of the line, "current" the language of the
+  page (marked with the accent line), "name" and "url" the other one.
+
+  search: (dict "url" "/blog/#suche" "label" "Suchen in 164 Beiträgen")
+  a search field at the end of the line, as a link to the page that has
+  the search; on touch only its first word shows.
+
+  marks may carry "new" (a count): a dot in the accent with the number
+  beside the word, for chapters with something not yet read.
+
+  Since 0.18 the place is a button with words above the start of the line
+  ("regetskcob · Blog ▾"): it opens the Flurkarte like the mark does, so
+  nobody has to know that the mark is a door. Chapter words stand in the
+  sans in reading size instead of small capitals.
+
+  link: (dict "url" "https://www.regetskcob.de/" "hint" "regetskcob")
+  instead of the map, where a page is no field of the family (the Horizont
+  docs): the mark is a plain link, there is no Flurkarte.
+
+  karte: the arguments of horizont/nav/karte.html plus url, the page with
+  the map for browsers without JavaScript. The script
+  (horizont/nav/script.html, once at the end of the page) opens the map as
+  a dialog instead, places the marks, lets the mark walk and the thumb
+  swipe. Without it the marks are a row of anchor links and the mark links
+  to the map page.
+
+  Back: where you came from a page of the same site, the script shows
+  "Zurück" before the start of the line (where the window leaves room) and
+  in the map. It goes back in the history, so the page before returns as
+  you left it, scrolled to where you were. Without the script the
+  browser's own back remains.
+*/ -}}
+{{- $p := .product | default "regetskcob" -}}
+{{- $auto := "" -}}
+{{- $marks := .marks | default slice -}}
+{{- if eq (printf "%v" $marks) "auto" }}{{ $auto = .auto | default ".hz-feld-section[id]" }}{{ $marks = slice }}{{ end -}}
+{{- $k := .karte | default dict -}}
+{{- $en := eq site.Language.Lang "en" -}}
+{{- $map := cond $en "Map" "Flurkarte" -}}
+{{- $maxN := 0 -}}
+{{- range $marks }}{{ with .n }}{{ if gt . $maxN }}{{ $maxN = . }}{{ end }}{{ end }}{{ end -}}
+<nav class="hz-horizon" data-hz-horizon data-product="{{ $p }}" aria-label="Horizont">
+  {{- if or .place .search }}
+  <div class="hz-horizon-top">
+    {{- with .place }}
+    {{- if $.link }}
+    <a class="hz-horizon-place" href="{{ $.link.url }}">{{ . }}</a>
+    {{- else }}
+    <a class="hz-horizon-place" href="{{ $k.url | default (relURL "karte/") }}" data-hz-open-karte aria-haspopup="dialog">{{ . }}<span class="hz-horizon-place-more" aria-hidden="true">▾</span><span class="hz-visually-hidden">, {{ cond $en (printf "open %s" (lower $map)) (printf "%s öffnen" $map) }}</span></a>
+    {{- end }}
+    {{- end }}
+    {{- with .search }}
+    <a class="hz-horizon-search" href="{{ .url }}">{{ partial "horizont/symbol.html" "search" }}<span class="hz-horizon-search-label">{{ .label | default (cond $en "Search" "Suchen") }}</span></a>
+    {{- end }}
+  </div>
+  {{- end }}
+  <span class="hz-horizon-line" aria-hidden="true"></span>
+  <span class="hz-horizon-done" aria-hidden="true"></span>
+  <a class="hz-horizon-back" href="#" data-hz-back hidden aria-label="{{ cond $en "Back to the previous page" "Zurück zur vorigen Seite" }}"><span aria-hidden="true">←</span> {{ cond $en "Back" "Zurück" }}</a>
+  {{- if $auto }}
+  <ol class="hz-ticks" data-hz-auto="{{ $auto }}"></ol>
+  {{- else if ge (len $marks) 3 }}
+  <ol class="hz-ticks">
+    {{- range $m := $marks }}
+    {{- $h := 10 -}}
+    {{- if and $m.n (gt $maxN 0) }}{{ $h = int (math.Max 3 (math.Round (mul 22.0 (div (float $m.n) $maxN)))) }}{{ end }}
+    <li><a class="hz-tick" href="#{{ $m.id }}" data-full="{{ $m.label }}" data-short="{{ $m.short | default $m.label }}" style="--h:{{ $h }}px"{{ with $m.title }} title="{{ . }}"{{ end }}><span>{{ $m.label }}{{ with $m.new }}<i class="hz-tick-new" aria-label="{{ . }} {{ cond $en "new" "neu" }}">{{ . }}</i>{{ end }}</span></a></li>
+    {{- end }}
+  </ol>
+  {{- end }}
+  {{- with .link }}
+  <a class="hz-walker" href="{{ .url }}" data-hint="{{ .hint }}" data-place="{{ $.place }}" aria-label="{{ .hint }}{{ with $.place }}{{ cond $en ", you are in " ", du bist in " }}{{ . }}{{ end }}">{{ partial "horizont/mark.html" (dict "product" ($.mark | default $p) "size" 28 "object" true) }}</a>
+  {{- else }}
+  <a class="hz-walker" href="{{ $k.url | default (relURL "karte/") }}" data-hz-open-karte data-hint="{{ cond $en "Map" "Karte" }}" data-place="{{ .place }}" aria-label="{{ $map }}{{ with .place }}{{ cond $en ", you are in " ", du bist in " }}{{ . }}{{ end }}">{{ partial "horizont/mark.html" (dict "product" (.mark | default $p) "size" 28 "object" true) }}</a>
+  {{- end }}
+  {{- with .action }}
+  <a class="hz-horizon-action" href="{{ .url }}">{{ with .icon }}{{ partial "horizont/symbol.html" . }}{{ end }}<span>{{ .label }}</span></a>
+  {{- end }}
+  {{- with .lang }}
+  <span class="hz-horizon-lang">
+    {{- with .current }}<span class="hz-horizon-lang-here" aria-current="true">{{ . }}</span>{{ end -}}
+    <a href="{{ .url }}" hreflang="{{ .hreflang }}" lang="{{ .hreflang }}">{{ .name }}</a>
+  </span>
+  {{- end }}
+</nav>
+{{- if not .link }}
+<dialog class="hz-karte-dialog" data-hz-karte aria-label="{{ $map }}">
+  <form method="dialog" class="hz-karte-top">
+    <span class="t-kennung hz-kennung">{{ $map }}{{ with .place }} · {{ . }}{{ end }}</span>
+    <span class="hz-karte-actions">
+      <button class="hz-button hz-button--secondary" type="button" data-hz-back hidden>{{ cond $en "Back" "Zurück" }}</button>
+      <button class="hz-button hz-button--secondary" type="submit">{{ cond $en "Close" "Schließen" }}</button>
+    </span>
+  </form>
+  {{ partial "horizont/nav/karte.html" $k }}
+</dialog>
+{{- end }}
+{{- /**/ -}}

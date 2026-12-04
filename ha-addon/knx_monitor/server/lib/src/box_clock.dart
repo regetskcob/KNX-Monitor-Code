@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,15 +36,22 @@ enum ClockSource {
 ///
 /// A box without battery clock and internet takes the first time it is
 /// offered, also from a device without admin rights or from the bus. Retention
-/// deletes by age, so a time far ahead would empty the history. A step of more
-/// than [maxUnconfirmedStep] forward from such a source is therefore applied but
-/// marked [unconfirmed] ([stateFile], survives restarts) until NTP, an RTC or
-/// an admin agrees; meanwhile nothing is deleted by age.
+/// deletes by age, so a time ahead would expire the history early. A step of
+/// more than [maxUnconfirmedStep] forward from such a source on a clock without
+/// a time is therefore applied but marked [unconfirmed] ([stateFile], survives
+/// restarts) until NTP or an admin agrees; meanwhile nothing is deleted by age.
+/// Smaller steps (a phone or a KNX time master a few minutes off) are taken
+/// without the mark: they expire at most that much early, while the mark
+/// would keep retention by age off for good on a box without NTP and admin.
+/// An RTC does not confirm: the host writes the set time into it.
+///
+/// The server may start before chrony's first sync: while the clock has no
+/// source or is unconfirmed, [probeUntilSynced] asks chrony and the RTC again.
 class BoxClock {
   BoxClock({
     this.requestFile,
     this.stateFile,
-    this.maxUnconfirmedStep = const Duration(hours: 24),
+    this.maxUnconfirmedStep = const Duration(minutes: 10),
     Future<ClockSource> Function()? probe,
     DateTime Function()? system,
     Stopwatch? monotonic,
@@ -84,7 +92,8 @@ class BoxClock {
 
   /// The time in effect was set far ahead by a source anyone on the network
   /// or the bus can be: what counts as "old" is not certain yet.
-  bool get unconfirmed => _unconfirmed && source != ClockSource.ntp && source != ClockSource.rtc;
+  /// Only NTP ends it by itself: an RTC carries the same time once the host set it.
+  bool get unconfirmed => _unconfirmed && source != ClockSource.ntp;
 
   Future<void> _setUnconfirmed(bool value) async {
     if (_unconfirmed == value) return;
@@ -113,9 +122,54 @@ class BoxClock {
     }
     try {
       source = await _probe();
+      if (source == ClockSource.ntp) await _setUnconfirmed(false);
     } on Object catch (e) {
       stderr.writeln('Uhr prüfen: $e');
     }
+  }
+
+  Timer? _probing;
+
+  /// Asks chrony and the RTC again every [interval] while the clock has no
+  /// source or is [unconfirmed]; stops once NTP (or, without any time and
+  /// without an unconfirmed mark, an RTC) answers. Calling it again while it runs does nothing.
+  void probeUntilSynced({Duration interval = const Duration(minutes: 1)}) {
+    if (_probing != null || (synced && !unconfirmed)) return;
+    _probing = Timer.periodic(interval, (_) => unawaited(reprobe()));
+  }
+
+  /// Stops [probeUntilSynced].
+  void stopProbing() {
+    _probing?.cancel();
+    _probing = null;
+  }
+
+  /// One probe as in [probeUntilSynced]; returns whether the source changed.
+  Future<bool> reprobe() async {
+    if (synced && !unconfirmed) {
+      stopProbing();
+      return false;
+    }
+    ClockSource found;
+    try {
+      found = await _probe();
+    } on Object catch (e) {
+      stderr.writeln('Uhr prüfen: $e');
+      return false;
+    }
+    // Without a time any source helps; an unconfirmed time only gives way to NTP.
+    final wasSynced = synced;
+    if (found == ClockSource.none || (wasSynced && found != ClockSource.ntp)) return false;
+    // The system clock is right now: no correction of our own any more.
+    _anchor = null;
+    source = found;
+    if (found == ClockSource.ntp) await _setUnconfirmed(false);
+    // An RTC gives a time but does not confirm one: keep asking for NTP then.
+    if (!unconfirmed) stopProbing();
+    stdout.writeln('Busclear Box: Uhr ${found.name}');
+    // Lines recorded without a time are moved into their days.
+    if (!wasSynced) onSet?.call(now(), monoMicros);
+    return true;
   }
 
   /// Current time of the box, with the correction until the system clock is right.
@@ -136,6 +190,7 @@ class BoxClock {
   /// comes from an admin (or from NTP); it confirms a time it agrees with or sets.
   Future<String> offer(DateTime time, ClockSource from, {bool force = false, bool trusted = false}) async {
     final diff = time.difference(now());
+    final wasSynced = synced;
     trusted = trusted || from == ClockSource.ntp || from == ClockSource.rtc;
     if (synced && diff.abs() < tolerance) {
       offsets.remove(from);
@@ -151,7 +206,7 @@ class BoxClock {
     if (requestFile == null) return 'unsupported';
     if (trusted) {
       await _setUnconfirmed(false);
-    } else if (diff > maxUnconfirmedStep) {
+    } else if (!wasSynced && diff > maxUnconfirmedStep) {
       await _setUnconfirmed(true);
     }
     final mono = monoMicros;
@@ -180,18 +235,7 @@ Future<ClockSource> probeSystemClock() async {
   try {
     // CSV: ref ID, name, stratum, …, leap status (last field).
     final r = await Process.run('chronyc', ['-c', 'tracking']);
-    if (r.exitCode == 0) {
-      final f = (r.stdout as String).trim().split(',');
-      final stratum = f.length > 2 ? int.tryParse(f[2]) ?? 0 : 0;
-      if (f.length > 3 &&
-          f[0] != '00000000' &&
-          f[0] != '7F7F0101' &&
-          stratum >= 1 &&
-          stratum < 16 &&
-          f.last == 'Normal') {
-        return ClockSource.ntp;
-      }
-    }
+    if (r.exitCode == 0 && chronySynced(r.stdout as String)) return ClockSource.ntp;
   } on Object {
     // chrony is missing (development): continue with the RTC.
   }
@@ -206,6 +250,24 @@ Future<ClockSource> probeSystemClock() async {
     // no RTC
   }
   return ClockSource.none;
+}
+
+/// Whether `chronyc -c tracking` (CSV: ref ID, name, stratum, ref time, system
+/// time offset in seconds, …, leap status last) shows a real NTP source the
+/// system clock follows. Not yet: no source, the local reference, or a clock
+/// still off by a second or more (chrony slews a large offset only slowly).
+bool chronySynced(String csv) {
+  final f = csv.trim().split(',');
+  if (f.length < 5) return false;
+  final stratum = int.tryParse(f[2]) ?? 0;
+  final offset = double.tryParse(f[4]);
+  return f[0] != '00000000' &&
+      f[0] != '7F7F0101' &&
+      stratum >= 1 &&
+      stratum < 16 &&
+      offset != null &&
+      offset.abs() < 1 &&
+      f.last == 'Normal';
 }
 
 /// Detects time masters on the line and offers their time to the [clock].

@@ -8,8 +8,10 @@
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $desc }}">
 <link rel="canonical" href="{{ .Permalink }}">
-{{- /* Pages with commerce on (local hugo server only): do not index. */}}
-{{ if site.Params.noindex }}<meta name="robots" content="noindex, nofollow">{{ end }}
+{{- /* Not in search engines: the whole site with noindex, and the buy page
+       (layout kaufen, public under /kaufen/ and /en/buy/) as long as no Paddle
+       clientToken is set and it can only say "coming soon". */}}
+{{ if or site.Params.noindex (and (eq .Layout "kaufen") (not site.Params.paddle.clientToken)) }}<meta name="robots" content="noindex, nofollow">{{ end }}
 {{- range .AllTranslations }}
 <link rel="alternate" hreflang="{{ .Language.LanguageCode }}" href="{{ .Permalink }}">
 {{- end }}

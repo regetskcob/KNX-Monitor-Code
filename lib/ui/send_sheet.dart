@@ -287,7 +287,7 @@ class _SendSheetState extends State<_SendSheet> {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   icon: const Icon(AppIcons.locked),
-                  label: Text('${s.sendDelay} · ${s.sendRepeat}'),
+                  label: Text(lockedLabel('${s.sendDelay}$metaSeparator${s.sendRepeat}', Feature.scheduledSend)),
                   onPressed: () async {
                     if (await unlock(context, Feature.scheduledSend) && mounted) setState(() {});
                   },

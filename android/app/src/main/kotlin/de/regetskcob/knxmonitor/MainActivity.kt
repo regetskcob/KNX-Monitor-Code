@@ -263,9 +263,9 @@ class MainActivity : FlutterFragmentActivity() {
     /// Android nichts an, das ist dann gewollt.
     private fun notify(id: String, title: String, body: String, silent: Boolean, notice: Boolean) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        // Wächter (silent): eigener Kanal ohne Ton und Vibration – Ton und
-        // Vibration steuert die App selbst; Alarme mit dem Ton des Systems.
-        // Hinweise (notice): ruhiger Kanal, damit sie nicht wie ein Alarm wirken.
+        // Watchers (silent): own channel without sound and vibration, the app
+        // plays those itself; alarms use the system sound.
+        // Notices (notice): quiet channel so they don't come across as an alarm.
         val channel = if (silent) WATCH_CHANNEL else if (notice) NOTICE_CHANNEL else ALERT_CHANNEL
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
@@ -458,7 +458,7 @@ class MainActivity : FlutterFragmentActivity() {
     private fun setMulticastLock(enabled: Boolean) {
         if (enabled) {
             if (multicastLock?.isHeld == true) return
-            // Geräte nur mit LAN haben keinen WifiManager; dort gibt es nichts zu sperren.
+            // Devices with LAN only have no WifiManager; there is nothing to lock.
             val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return
             multicastLock = wifi.createMulticastLock("knx-routing").apply {
                 setReferenceCounted(false)

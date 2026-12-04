@@ -19,4 +19,6 @@ class Account extends ChangeNotifier {
   void listen() {}
 
   Future<void> load() async {}
+
+  Future<void> syncEntitlements() async {}
 }

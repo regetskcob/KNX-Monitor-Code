@@ -33,6 +33,7 @@ import 'charts_overview.dart';
 import 'catalog_actions.dart';
 import 'charts_screen.dart';
 import 'common.dart';
+import 'desktop_commands.dart';
 import 'forum_sheet.dart';
 import 'communication_map_screen.dart';
 import 'device_sheet.dart';
@@ -95,6 +96,7 @@ class LogView extends StatefulWidget {
     this.openAddress,
     this.openTab,
     this.filter,
+    this.onClear,
   });
 
   final TelegramLog data;
@@ -154,6 +156,9 @@ class LogView extends StatefulWidget {
 
   /// "Status lesen" (read status) in the empty monitor (live only, not for recordings).
   final VoidCallback? onReadStatus;
+
+  /// Empties the view (live monitor); offered to ⌘K / Ctrl+K and the macOS menu bar.
+  final VoidCallback? onClear;
 
   final String exportTitle;
   final String? exportNote;
@@ -463,12 +468,13 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
     final tunnel = widget.tunnel;
     if (tunnel == null) return;
     final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
     messenger.showSnackBar(SnackBar(content: Text(s.objectReadSent(addresses.length))));
     for (final ga in addresses) {
       try {
         await tunnel.read(ga);
       } on KnxException catch (e) {
-        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+        messenger.showSnackBar(horizontMessageSnackBar(colors, e.message, status: HorizontStatus.critical));
         return;
       }
       // Like commissioning: at most about 5 read requests per second.
@@ -562,8 +568,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
     if (event.logicalKey == LogicalKeyboardKey.keyF && (keyboard.isMetaPressed || keyboard.isControlPressed)) {
-      _searchFocus.requestFocus();
-      _search.selection = TextSelection(baseOffset: 0, extentOffset: _search.text.length);
+      _startSearch();
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.escape) {
@@ -593,9 +598,29 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
 
   // --- Build -----------------------------------------------------------------
 
+  /// Puts the cursor in the search field with its text selected.
+  void _startSearch() {
+    _searchFocus.requestFocus();
+    _search.selection = TextSelection(baseOffset: 0, extentOffset: _search.text.length);
+  }
+
   @override
   Widget build(BuildContext context) {
     final selection = _selection;
+    return DeskCommandScope(
+      actions: DeskActions(
+        search: _startSearch,
+        // Pausing is for the live monitor; a recording does not run.
+        pause: widget.tunnel == null ? null : () => _data.setPaused(!_data.paused),
+        paused: _data.paused,
+        clear: widget.onClear,
+        export: _openExports,
+      ),
+      child: _page(context, selection),
+    );
+  }
+
+  Widget _page(BuildContext context, Set<Telegram>? selection) {
     return PopScope(
       canPop: selection == null && _focused == null && widget.confirmLeave == null,
       onPopInvokedWithResult: (didPop, _) async {

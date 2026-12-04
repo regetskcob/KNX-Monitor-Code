@@ -170,6 +170,10 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
     _historySub = _tunnel.telegrams
         .where((_) => _tunnel is! DemoTunnel && _tunnel is! SharedTunnel)
         .listen(HistoryStore.instance.add);
+    // Signs of life while connected: they tell a quiet bus from time nobody recorded.
+    if (_tunnel is! DemoTunnel) {
+      HistoryStore.instance.attach(_tunnel.state, persist: _tunnel is! SharedTunnel);
+    }
     _alarms; // report alarms from now on
     // DALI: faults per luminaire; on the add-on or box the server reports them if it can.
     _daliAlarms;
@@ -331,6 +335,7 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
     _fullSub.cancel();
     _snapshotTimer?.cancel();
     _historySub.cancel();
+    HistoryStore.instance.detach();
     HistoryStore.instance.flush();
     _background.dispose();
     // A running recording lives only in memory: keep it when the monitor closes.
@@ -484,6 +489,40 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
     if (recording != null) await RecordingStore.instance.save(recording);
   }
 
+  /// Empties the list and the session, with a way back: the message offers "undo", which puts the
+  /// cleared telegrams and their statistics (counts, averages, histories, also of telegrams the
+  /// list had already dropped) back in front of those that arrived since.
+  void _clear() {
+    final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
+    final before = _model.snapshot();
+    final session = [..._model.session];
+    setState(() {
+      _model.clear();
+      _model.session.clear();
+    });
+    void undo() {
+      if (!mounted) return;
+      final sinceSession = [..._model.session];
+      setState(() {
+        _model.restore(before);
+        _model.session
+          ..clear()
+          ..addAll([...session, ...sinceSession]);
+      });
+    }
+
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        horizontMessageSnackBar(
+          colors,
+          s.monitorCleared(before.log.length),
+          action: SnackBarAction(label: s.commonUndo, onPressed: undo),
+        ),
+      );
+  }
+
   Future<void> _editTrigger() async {
     if (!await unlock(context, Feature.trigger) || !mounted) return;
     final result = await showTriggerDialog(context, _model.trigger);
@@ -578,6 +617,7 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
         ),
         floatingStartLiveOnly: true,
         onReadStatus: _openHealth,
+        onClear: _clear,
         banner: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -612,7 +652,7 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
                 // State in words (armed / recording), color only in addition.
                 avatar: Icon(
                   AppIcons.trigger,
-                  size: 18,
+                  size: HzIconSize.row,
                   color: _model.triggerRecording ? context.hz.critical : context.hz.warning,
                 ),
                 label: Text(_model.triggerRecording ? s.triggerRecording : s.triggerArmed),
@@ -1063,15 +1103,7 @@ class _MonitorScreenState extends State<MonitorScreen> with WidgetsBindingObserv
             subtitle: s.menuDiagHint,
             onTap: () => showSupportPackage(context, tunnel: _tunnel, log: _model, session: _model.session),
           ),
-          MenuAction(
-            icon: AppIcons.clear,
-            title: s.monitorClear,
-            enabled: _model.log.isNotEmpty,
-            onTap: () => setState(() {
-              _model.clear();
-              _model.session.clear();
-            }),
-          ),
+          MenuAction(icon: AppIcons.clear, title: s.monitorClear, enabled: _model.log.isNotEmpty, onTap: _clear),
           MenuAction(
             icon: AppIcons.disconnect,
             title: s.monitorDisconnect,
@@ -1310,14 +1342,13 @@ class _Title extends StatelessWidget {
                     // A problem leads: with a long name or large text the line is cut at the
                     // end, and "connecting"/"disconnected" must not be what falls away.
                     (status == HorizontStatus.positive
-                            ? '$place${tunnel.deviceName.value ?? appName} · $word'
-                            : '$word · $place${tunnel.deviceName.value ?? appName}')
-                        .toUpperCase(),
+                        ? '$place${tunnel.deviceName.value ?? appName} · $word'
+                        : '$word · $place${tunnel.deviceName.value ?? appName}'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context
-                        .mono(Theme.of(context).textTheme.labelSmall)
-                        .copyWith(color: color ?? context.hz.textMuted, letterSpacing: 0.3),
+                    // Kennung style (mono, bold) instead of capitals: the house rule has no
+                    // all-caps text, weight and colour carry the hierarchy.
+                    style: context.hzTheme.kennung.copyWith(color: color ?? context.hz.textMuted),
                   ),
                 ),
               ),

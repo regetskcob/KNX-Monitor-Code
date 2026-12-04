@@ -32,6 +32,11 @@ void main() {
     expect(find.textContaining('Keine Unterspannung'), findsNothing);
   });
 
+  testWidgets('data on the SD card after an SSD failure is critical', (tester) async {
+    await pumpLocalized(tester, const BoxHealthSection({'temp': 45.0, 'throttled': [], 'dataOnSdCard': true}));
+    expect(find.textContaining('Die SSD fehlt'), findsOneWidget);
+  });
+
   testWidgets('all fine', (tester) async {
     await pumpLocalized(tester, const BoxHealthSection({'temp': 45.0, 'throttled': [], 'throttledBefore': []}));
     expect(find.text('Keine Unterspannung, keine Drosselung'), findsOneWidget);

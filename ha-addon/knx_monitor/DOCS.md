@@ -312,7 +312,9 @@ How the key figures are measured:
   ETS project, as for the notifications.
 - **Availability 24 h** comes from the heartbeats the add-on writes once a
   minute while recording is on. Without recording it stays unknown; time
-  before the first heartbeat does not count. It is updated every 15 minutes.
+  before the first heartbeat does not count. While recording is paused (the
+  switch, or a full disk) no heartbeats are written, so that time counts as a
+  gap, not as a quiet bus. It is updated every 15 minutes.
 - **Free space** is measured while recording, at least once an hour.
 
 All values are also in the JSON on `knx_monitor/state` and, for systems
@@ -695,8 +697,9 @@ dashboard_card: true
 - `read_only`: the server sends nothing to the bus, neither from the app nor
   through its relay, not even read requests (default on). Recording,
   evaluations and the health check keep running. Turn off to write or
-  request values from the add-on. Docker and the Busclear Box use the
-  environment variable `READ_ONLY=1` instead (default off there).
+  request values from the add-on. Docker uses the environment variable
+  `READ_ONLY=1` instead (default off there); the Busclear Box uses `READ_ONLY`
+  in `knx-box.txt` (default on).
 - `alarm_notifications`: Home Assistant notification when an alarm or fault
   object triggers (default on).
 - `watcher_notifications`: Home Assistant notification when a watcher fires
@@ -746,7 +749,8 @@ itself, and a restart frees no space.
 Bugs and feature requests: <https://github.com/regetskcob/KNX-Monitor/issues>
 
 **Vote on what comes next:** planned features are open issues on GitHub –
-for example DALI lighting diagnostics, a native Home Assistant integration or
-listening on the TP line directly. Give the ones you would use a 👍 and add a
-comment with your setup; the votes decide what gets built first:
+for example an ioBroker adapter, signal strength and battery of KNX RF devices,
+or DALI diagnostics tested with more gateways from real installations. Give the
+ones you would use a 👍 and add a comment with your setup; the votes decide what
+gets built first:
 <https://github.com/regetskcob/KNX-Monitor/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement+sort%3Areactions-%2B1-desc>

@@ -276,10 +276,7 @@ Future<Uint8List?> addonDownload(String path, String fileName, {Duration timeout
     throw AddonException(s.boxUnreachable(box.address));
   }
   if (_isRefusal(r.statusCode)) throw _refused(r);
-  if (r.statusCode >= 300) {
-    final text = utf8.decode(r.bodyBytes, allowMalformed: true).trim();
-    throw AddonException(text.isEmpty || text.length > 200 ? s.boxRequestFailed : text, status: r.statusCode);
-  }
+  if (r.statusCode >= 300) throw Addon.downloadError(r.statusCode, r.bodyBytes);
   return r.bodyBytes;
 }
 

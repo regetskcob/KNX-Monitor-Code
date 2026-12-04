@@ -238,6 +238,26 @@
       }
     }
   },
+  "errorNetworkUnreachable": "Das Netz ist nicht erreichbar. WLAN oder VPN prüfen.",
+  "@errorNetworkUnreachable": {
+    "description": "Connection error: the system reports no route to the host or the network is down."
+  },
+  "errorHostUnknown": "Die Adresse wurde nicht gefunden. Namen oder IP-Adresse prüfen.",
+  "@errorHostUnknown": {
+    "description": "Connection error: the host name could not be resolved."
+  },
+  "errorConnectionRefused": "Die Gegenstelle nimmt die Verbindung nicht an. Adresse und Port prüfen.",
+  "@errorConnectionRefused": {
+    "description": "Connection error: connection refused."
+  },
+  "errorConnectionClosed": "Die Gegenstelle hat die Verbindung beendet.",
+  "@errorConnectionClosed": {
+    "description": "Connection error: the TCP connection was closed or reset by the other side."
+  },
+  "errorNetworkOther": "Netzwerkfehler. WLAN, Adresse und Port prüfen.",
+  "@errorNetworkOther": {
+    "description": "Connection error with a system message we do not know; the raw text is not shown."
+  },
   "errorNotConnected": "Nicht verbunden.",
   "@errorNotConnected": {
     "description": "Sending while disconnected."
@@ -774,6 +794,15 @@
   "@monitorClear": {
     "description": "Menu item clearing the log."
   },
+  "monitorCleared": "{count, plural, =1{1 Telegramm geleert} other{{count} Telegramme geleert}}",
+  "@monitorCleared": {
+    "description": "Message after clearing the monitor, with an undo action.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "monitorImport": "ETS-Projekt oder CSV importieren …",
   "@monitorImport": {
     "description": "Menu item importing a project."
@@ -805,6 +834,66 @@
   "monitorPause": "Anzeige pausieren",
   "@monitorPause": {
     "description": "Tooltip: pause the display."
+  },
+  "deskMenuMonitor": "Monitor",
+  "@deskMenuMonitor": {
+    "description": "macOS menu bar: menu with the commands of the monitor in front."
+  },
+  "deskSearch": "Suchen",
+  "@deskSearch": {
+    "description": "macOS menu bar: focus the search field of the monitor (⌘F)."
+  },
+  "deskExport": "Exportieren …",
+  "@deskExport": {
+    "description": "macOS menu bar: open the export of the monitor in front (⌘E)."
+  },
+  "deskMenuWindow": "Fenster",
+  "@deskMenuWindow": {
+    "description": "macOS menu bar: the window menu."
+  },
+  "deskMenuEdit": "Bearbeiten",
+  "@deskMenuEdit": {
+    "description": "macOS menu bar: the edit menu (undo, cut, copy, paste)."
+  },
+  "deskUndo": "Widerrufen",
+  "@deskUndo": {
+    "description": "macOS menu bar, edit menu: undo the last text change (⌘Z)."
+  },
+  "deskRedo": "Wiederholen",
+  "@deskRedo": {
+    "description": "macOS menu bar, edit menu: redo the undone text change (⇧⌘Z)."
+  },
+  "deskCut": "Ausschneiden",
+  "@deskCut": {
+    "description": "macOS menu bar, edit menu: cut the selected text (⌘X)."
+  },
+  "deskCopy": "Kopieren",
+  "@deskCopy": {
+    "description": "macOS menu bar, edit menu: copy the selected text (⌘C)."
+  },
+  "deskPaste": "Einsetzen",
+  "@deskPaste": {
+    "description": "macOS menu bar, edit menu: paste text (⌘V)."
+  },
+  "deskSelectAll": "Alles auswählen",
+  "@deskSelectAll": {
+    "description": "macOS menu bar, edit menu: select all text (⌘A)."
+  },
+  "deskSpeech": "Sprachausgabe",
+  "@deskSpeech": {
+    "description": "macOS menu bar, edit menu: submenu to read the selected text aloud."
+  },
+  "deskMenuView": "Darstellung",
+  "@deskMenuView": {
+    "description": "macOS menu bar: the view menu (full screen)."
+  },
+  "deskMenuHelp": "Hilfe",
+  "@deskMenuHelp": {
+    "description": "macOS menu bar: the help menu."
+  },
+  "deskWebsite": "Busclear-Website",
+  "@deskWebsite": {
+    "description": "macOS menu bar, help menu: open busclear.de in the browser."
   },
   "monitorConnectionLost": "Verbindung getrennt.",
   "@monitorConnectionLost": {
@@ -5620,6 +5709,10 @@
   "@chartsClear": {
     "description": "Charts: clear selection."
   },
+  "chartsRemoveSeries": "Aus dem Diagramm nehmen",
+  "@chartsRemoveSeries": {
+    "description": "Tooltip of the X beside one address in a chart; the address and its data stay."
+  },
   "chartsResize": "Diagrammhöhe ziehen",
   "@chartsResize": {
     "description": "Semantics for resize handle."
@@ -6384,6 +6477,7 @@
     "description": "Power and throttling fine"
   },
   "boxHealthUnderVoltage": "Unterspannung: Das Netzteil liefert zu wenig. Ein Netzteil mit 5,1 V und 3 A verwenden, beim Pi 5 mit 5 A.",
+  "boxHealthDataOnSdCard": "Die SSD fehlt oder ließ sich nicht einbinden: Die Box speichert gerade auf der SD-Karte, getrennt vom bisherigen Verlauf. Kabel und SSD prüfen und die Box neu starten.",
   "@boxHealthUnderVoltage": {
     "description": "Under-voltage right now"
   },
@@ -6721,6 +6815,10 @@
   "planNothingRestored": "Keine früheren Käufe gefunden.",
   "@planNothingRestored": {
     "description": "Meldung, wenn nichts wiederhergestellt wurde"
+  },
+  "planLoadingOffers": "Die Preise werden geladen …",
+  "@planLoadingOffers": {
+    "description": "Satz unter dem Ladekreis, solange die Angebote einer Stufe laden"
   },
   "planNoOffers": "Die Angebote sind gerade nicht erreichbar. Bitte die Internetverbindung prüfen.",
   "@planNoOffers": {
@@ -12910,6 +13008,15 @@
   "@customerNotes": {
     "description": "Feld"
   },
+  "customerCopyField": "{field} kopieren",
+  "@customerCopyField": {
+    "description": "Tooltip and menu item of the copy button beside a customer file field",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
   "customerInterval": "Wartungsintervall in Monaten",
   "@customerInterval": {
     "description": "Feld"
@@ -14808,6 +14915,8 @@
     "description": "Bestätigung"
   },
   "boxLowSpace": "Speicher voll: Die Box zeichnet gerade nicht auf. Ältere Tage sind schon gelöscht. Platz schaffen oder Aufbewahrung verkürzen, dann läuft es von selbst weiter.",
+  "boxLowSpaceElsewhere": "Speicher voll durch andere Daten: Busclear hat seinen Verlauf behalten, weil Löschen kaum Platz brächte, und zeichnet gerade nicht auf. Platz auf dem Gerät schaffen, dann läuft es von selbst weiter.",
+  "addonRecordingPaused": "Aufzeichnung pausiert (über MQTT). Mit demselben Schalter geht es weiter.",
   "@boxLowSpace": {
     "description": "Warnung, wenn die Aufzeichnung wegen wenig Platz angehalten ist"
   },
@@ -15322,6 +15431,27 @@
         "type": "String"
       }
     }
+  },
+  "boxCertTitle": "Verschlüsselung übernehmen?",
+  "@boxCertTitle": {
+    "description": "Dialog title after pairing over plain HTTP: the box reports a certificate the app could trust from now on."
+  },
+  "boxCertBody": "Die Box meldet ein Zertifikat. Mit ihm spricht die App ab jetzt verschlüsselt mit ihr und vertraut nur noch diesem. Gemeldet hat es die Box aber unverschlüsselt: Nur übernehmen, wenn du gerade im eigenen Netz oder im WLAN der Box bist.\n\nFingerabdruck: {fingerprint}",
+  "@boxCertBody": {
+    "description": "Dialog body: adopt the certificate fingerprint the box reported over plain HTTP. The fingerprint is a 43-character code.",
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "boxCertKeep": "Unverschlüsselt lassen",
+  "@boxCertKeep": {
+    "description": "Dialog button: do not adopt the certificate, the box stays on plain HTTP."
+  },
+  "boxCertUse": "Übernehmen",
+  "@boxCertUse": {
+    "description": "Dialog button (primary): adopt the certificate and talk to the box over HTTPS."
   },
   "boxReplaceTitle": "Gekoppelte Box ersetzen?",
   "@boxReplaceTitle": {
@@ -17939,6 +18069,14 @@
   "@boxRequestFailed": {
     "description": "Fehler: Box oder Add-on antwortet mit einem Serverfehler, ohne Code"
   },
+  "boxExportBusy": "Es läuft schon ein Export. Bitte warten, bis er fertig ist.",
+  "@boxExportBusy": {
+    "description": "Download from box or add-on refused: another export is running."
+  },
+  "boxNoHistoryYet": "Es ist noch kein Verlauf aufgezeichnet.",
+  "@boxNoHistoryYet": {
+    "description": "Download from box or add-on refused: nothing recorded yet."
+  },
   "addonDisconnected": "Die Verbindung zum Add-on ist getrennt.",
   "@addonDisconnected": {
     "description": "Fehler im Browser: WebSocket zum Add-on geschlossen"
@@ -18726,6 +18864,15 @@
       }
     }
   },
+  "usKnownRemoved": "{sender} nicht mehr bekannt",
+  "@usKnownRemoved": {
+    "description": "Row in the list of known senders after removing one, with an undo button",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      }
+    }
+  },
   "usLearnNow": "Aktuelle Sender übernehmen",
   "@usLearnNow": {
     "description": "Dialog: Knopf, übernimmt alle seit dem Verbinden gehörten Sender"
@@ -18799,6 +18946,10 @@
   "pcNeedTwoDetail": "Importiere das geänderte ETS-Projekt, dann entsteht ein neuer Stand.",
   "@pcNeedTwoDetail": {
     "description": "Project comparison: hint below the empty state"
+  },
+  "pcImport": "ETS-Projekt importieren",
+  "@pcImport": {
+    "description": "Project comparison: button in the empty state, the first step towards a second state"
   },
   "pcSameState": "Vorher und Nachher sind derselbe Stand.",
   "@pcSameState": {
@@ -18934,7 +19085,7 @@
   "@scTool": {
     "description": "Schaltspiele je Relaiskanal"
   },
-  "scExplain": "Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus viel länger still als sonst üblich (mindestens eine halbe Stunde, spätestens nach {hours} Stunden), zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.",
+  "scExplain": "Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Zeit ohne Aufzeichnung (App geschlossen, keine Busverbindung, Box oder Add-on aus) zählt nicht als beobachtet, ein ruhiger Bus bei laufender Aufzeichnung schon, auch nachts. Bei älterem Verlauf ohne diese Angabe gilt eine Stille als Lücke, wenn sie viel länger ist als sonst üblich (mindestens eine halbe Stunde, spätestens nach {hours} Stunden). Die App fragt nichts ab.",
   "@scExplain": {
     "description": "Schaltspiele je Relaiskanal",
     "placeholders": {

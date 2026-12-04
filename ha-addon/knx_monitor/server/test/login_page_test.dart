@@ -55,9 +55,11 @@ void main() {
     bool page = true,
     String? from,
     String site = 'same-origin',
+    String? language,
   }) async {
     final request = await client.openUrl(method, Uri.parse('${origin()}$path'));
     request.followRedirects = false;
+    if (language != null) request.headers.set(HttpHeaders.acceptLanguageHeader, language);
     request.headers
       ..set('sec-fetch-mode', page ? 'navigate' : 'cors')
       ..set('sec-fetch-site', site);
@@ -216,5 +218,88 @@ void main() {
     final response = await browser('/', cookie: cookie);
     await response.drain<void>();
     expect(response.headers.value(HttpHeaders.locationHeader), '/login');
+  });
+
+  test('Sprache nach Accept-Language: Deutsch vorn oder ohne Angabe deutsch, sonst englisch', () {
+    expect(BoxAccess.prefersEnglish(null), isFalse);
+    expect(BoxAccess.prefersEnglish(''), isFalse);
+    expect(BoxAccess.prefersEnglish('*'), isFalse);
+    expect(BoxAccess.prefersEnglish('de-DE,de;q=0.9,en;q=0.8'), isFalse);
+    expect(BoxAccess.prefersEnglish('DE'), isFalse);
+    expect(BoxAccess.prefersEnglish('en-US,en;q=0.9,de;q=0.8'), isTrue);
+    expect(BoxAccess.prefersEnglish('fr-FR'), isTrue);
+    // Not a German prefix.
+    expect(BoxAccess.prefersEnglish('dev'), isTrue);
+  });
+
+  test('Anmeldeseite englisch für englische Browser', () async {
+    final english = await browser('/login', language: 'en-US,en;q=0.9');
+    final html = await utf8.decodeStream(english);
+    expect(html, contains('lang="en"'));
+    expect(html, contains('Log in'));
+    expect(html, isNot(contains('Anmelden')));
+    expect(english.headers.value(HttpHeaders.varyHeader), contains('Accept-Language'));
+    final wrong = await browser(
+      '/login',
+      method: 'POST',
+      form: {'password': 'falsch-123', 'next': '/'},
+      language: 'en',
+    );
+    expect(await utf8.decodeStream(wrong), contains('The password is not correct.'));
+    final german = await utf8.decodeStream(await browser('/login', language: 'de-DE'));
+    expect(german, contains('lang="de"'));
+    expect(german, contains('Anmelden'));
+  });
+
+  test('/pair: jedes Feld mit sichtbarer Beschriftung, englisch mit „Manage“ und „Show key directly“', () async {
+    final cookie = await login();
+    final german = await utf8.decodeStream(await browser('/pair', cookie: cookie));
+    final english = await utf8.decodeStream(await browser('/pair', cookie: cookie, language: 'en-GB'));
+    for (final html in [german, english]) {
+      // Every visible input (not hidden, not a checkbox inside its label) has a <label for=…>.
+      for (final input in RegExp(r'<input [^>]*>').allMatches(html).map((m) => m.group(0)!)) {
+        if (input.contains('type="hidden"') || input.contains('type="checkbox"')) continue;
+        if (input.contains('aria-label=')) continue;
+        final id = RegExp(r'id="([^"]+)"').firstMatch(input)?.group(1);
+        expect(id, isNotNull, reason: input);
+        expect(html, contains('<label for="$id">'), reason: input);
+      }
+    }
+    expect(german, contains('lang="de"'));
+    expect(german, contains('Neues Passwort wiederholen'));
+    expect(english, contains('lang="en"'));
+    expect(english, contains('Manage:'));
+    expect(english, contains('Show key directly:'));
+    expect(english, contains('View only:'));
+    expect(english, contains('Repeat new password'));
+    expect(english, isNot(contains('Gerät')));
+  });
+
+  test('/pair/password: zweites Feld muss übereinstimmen', () async {
+    final cookie = await login();
+    final mismatch = await browser(
+      '/pair/password',
+      method: 'POST',
+      cookie: cookie,
+      form: {'current': 'richtig123', 'password': 'neues-passwort', 'password2': 'neues-paswort'},
+    );
+    expect(await utf8.decodeStream(mismatch), contains('stimmen nicht überein'));
+    expect(access.checkPassword('richtig123'), isTrue);
+    final english = await browser(
+      '/pair/password',
+      method: 'POST',
+      cookie: cookie,
+      form: {'current': 'richtig123', 'password': 'neues-passwort'},
+      language: 'en',
+    );
+    expect(await utf8.decodeStream(english), contains('do not match'));
+    final ok = await browser(
+      '/pair/password',
+      method: 'POST',
+      cookie: cookie,
+      form: {'current': 'richtig123', 'password': 'neues-passwort', 'password2': 'neues-passwort'},
+    );
+    await ok.drain<void>();
+    expect(access.checkPassword('neues-passwort'), isTrue);
   });
 }

@@ -62,6 +62,15 @@ class Recorder {
   /// Telegrams dropped for that reason since start.
   int droppedLowSpace = 0;
 
+  /// While [lowSpace]: deleting the whole history would not free enough, so
+  /// something else fills the disk (in the add-on `/data` shares it with Home
+  /// Assistant's database). Nothing is deleted then, recording only pauses.
+  bool spaceTakenElsewhere = false;
+
+  /// Called once when [spaceTakenElsewhere] turns on, with the history's own
+  /// share and the free space in bytes (the bus sends a notification).
+  void Function(int own, int free)? onSpaceTakenElsewhere;
+
   /// Last measured free space.
   int? lastFree;
 
@@ -77,6 +86,16 @@ class Recorder {
   final _buffer = <Map<String, Object?>>[];
   Timer? _timer;
   Future<void> _writing = Future.value();
+
+  /// Batches handed to the write queue and not written yet (in order).
+  final _waiting = <List<Map<String, Object?>>>[];
+
+  /// Maintenance or a retime runs in the write queue: they can take minutes.
+  bool _busy = false;
+
+  /// Maintenance runs and retimes handed to the write queue and not finished
+  /// yet (queued or running): a batch behind one of them waits as long.
+  int _jobs = 0;
 
   /// Telegrams dropped since start (buffer full).
   int dropped = 0;
@@ -149,14 +168,32 @@ class Recorder {
   Future<void> start() async {
     try {
       await _dir.create(recursive: true);
+      // An interrupted retime first: it cuts a daily file back to the length
+      // it had before its part and appends the part again, which would cut off
+      // spill lines appended before it.
+      try {
+        await _recoverRetime();
+      } on Object catch (e) {
+        stderr.writeln('Verlauf: Umrechnen abschließen: $e');
+      }
+      // Only here, never during the hourly run: [flushForExit] may write one meanwhile.
+      try {
+        await _recoverSpill();
+      } on Object catch (e) {
+        stderr.writeln('Verlauf: Beiseitegelegtes einordnen: $e');
+      }
       await _maintain();
     } on Object catch (e) {
       stderr.writeln('Verlauf aufräumen beim Start: $e');
     }
   }
 
+  /// Paused from outside (MQTT switch `recording/set OFF`): nothing is
+  /// written until resumed; not kept across a restart, the settings stay as they are.
+  bool paused = false;
+
   void add(Map<String, Object?> line) {
-    if (!enabled) return;
+    if (!enabled || paused) return;
     if (timeKnown?.call() == false) {
       if (holdUntilTime) {
         waiting++;
@@ -183,8 +220,11 @@ class Recorder {
     _buffer.clear();
     _queued += pending.length;
     if (pending.isNotEmpty) _queuedSince ??= _now();
+    _waiting.add(pending);
     return _writing = _writing
         .then((_) async {
+          // Already saved by [flushForExit].
+          if (!_waiting.remove(pending)) return;
           try {
             await _write(pending);
             lastFlush = _now();
@@ -205,6 +245,75 @@ class Recorder {
           lastWriteFailed = true;
           stderr.writeln('Verlauf schreiben: $e');
         });
+  }
+
+  /// On exit, with a deadline: what is waiting goes to disk without queueing
+  /// behind a maintenance run or a retime ([_busy], or one still queued:
+  /// [_jobs]), which can take longer
+  /// than the deadline (packing a large day on a Pi). Those lines go to a
+  /// `spill-<ms>.ndjson` of their own, which the next start sorts into the days
+  /// ([_recoverSpill]); otherwise as [flush] with `durable`.
+  Future<void> flushForExit() async {
+    if (!_busy && _jobs == 0) return flush(durable: true);
+    _timer?.cancel();
+    _timer = null;
+    final lines = [for (final batch in _waiting) ...batch, ..._buffer];
+    _waiting.clear();
+    _buffer.clear();
+    _queued = 0;
+    _queuedSince = null;
+    if (lines.isEmpty) return;
+    final file = File('${_dir.path}/spill-${DateTime.now().microsecondsSinceEpoch}.ndjson');
+    // Complete or not there: a half file must not pass for the lines.
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString('${lines.map(jsonEncode).join('\n')}\n', flush: true);
+    await tmp.rename(file.path);
+    stdout.writeln('Verlauf: ${lines.length} Telegramme beim Beenden beiseitegelegt (Aufräumen lief noch)');
+  }
+
+  static final _spillFile = RegExp(r'^spill-(\d+)\.ndjson$');
+
+  /// Sorts the lines [flushForExit] put aside into their days. Lines without a
+  /// time (box) keep their monotonic counter in a section of their own: that
+  /// counter belonged to the process that ended.
+  ///
+  /// Repeatable like [_retime], so a power cut cannot duplicate lines: the
+  /// lines go into one `.retime-tmp` part per target file (flushed), the spill
+  /// file is renamed to `.retimed`, and [_applyRetimeParts] appends the parts
+  /// (cutting a target back to its length before the part on a repeat).
+  /// Without the mark, [_recoverRetime] discards the parts and the spill file
+  /// is sorted in again. Runs after [_recoverRetime], so no stale part is left.
+  Future<void> _recoverSpill() async {
+    final spills = <File>[];
+    await for (final e in _dir.list()) {
+      if (e is! File) continue;
+      final name = e.uri.pathSegments.last;
+      if (_spillFile.hasMatch(name)) spills.add(e);
+      // Cut off while writing: the lines were never saved.
+      if (name.startsWith('spill-') && name.endsWith('.ndjson.tmp')) await e.delete();
+    }
+    spills.sort((a, b) => a.path.compareTo(b.path));
+    for (final f in spills) {
+      final stamp = _spillFile.firstMatch(f.uri.pathSegments.last)![1]!;
+      final byFile = <String, StringBuffer>{};
+      for (final raw in await f.readAsLines()) {
+        try {
+          final line = jsonDecode(raw) as Map<String, Object?>;
+          final name = line.containsKey('mono')
+              ? 'unsynced-${int.parse(stamp) ~/ 1000}'
+              : dayName(DateTime.fromMicrosecondsSinceEpoch(line['t']! as int));
+          (byFile[name] ??= StringBuffer()).writeln(raw);
+        } on Object {
+          // truncated or foreign line
+        }
+      }
+      for (final MapEntry(key: name, value: lines) in byFile.entries) {
+        await File('${_dir.path}/$name.ndjson$_retimePart').writeAsString('$lines', flush: true);
+      }
+      final mark = await f.rename('${f.path}$_retimedMark');
+      await _applyRetimeParts();
+      await mark.delete();
+    }
   }
 
   /// Commits the files written since the last time to disk.
@@ -248,6 +357,7 @@ class Recorder {
     if (free == null) return !lowSpace;
     final was = lowSpace;
     lowSpace = free < (lowSpace ? minFreeBytes * 3 ~/ 2 : minFreeBytes);
+    if (!lowSpace) spaceTakenElsewhere = false;
     if (lowSpace != was) {
       stderr.writeln(
         lowSpace
@@ -261,6 +371,10 @@ class Recorder {
   /// Deletes from oldest to newest until enough is free; today and this
   /// start's file stay. Works independently of [maxMegabytes]: on a small card
   /// space runs out long before the configured limit.
+  ///
+  /// Only if that can help: when even all of it would not free enough, the
+  /// disk is filled by something else, and deleting the history would lose it
+  /// for nothing. Then nothing is deleted ([spaceTakenElsewhere]).
   Future<void> _freeUp() async {
     if (!await _dir.exists()) return;
     final today = dayName(_now());
@@ -273,6 +387,29 @@ class Recorder {
       if (day != today) candidates.add((day, f));
     }
     candidates.sort((a, b) => a.$1.compareTo(b.$1));
+    final free = await _freeSpace(data.path);
+    if (free != null) {
+      var own = 0;
+      for (final (_, f) in candidates) {
+        try {
+          own += await f.length();
+        } on FileSystemException {
+          // gone meanwhile
+        }
+      }
+      if (free + own < minFreeBytes * 3 ~/ 2) {
+        if (!spaceTakenElsewhere) {
+          spaceTakenElsewhere = true;
+          stderr.writeln(
+            'Verlauf: nur noch ${free >> 20} MB frei, der ältere Verlauf belegt aber nur ${own >> 20} MB – '
+            'den Platz belegt etwas anderes. Nichts gelöscht, Aufzeichnung angehalten.',
+          );
+          onSpaceTakenElsewhere?.call(own, free);
+        }
+        return;
+      }
+    }
+    spaceTakenElsewhere = false;
     for (final (day, f) in candidates) {
       final free = await _freeSpace(data.path);
       if (free != null && free >= minFreeBytes * 3 ~/ 2) return;
@@ -331,7 +468,7 @@ class Recorder {
   /// lines are written.
   Future<void> retime(DateTime time, int monoMicros) {
     unawaited(flush());
-    return _writing = _writing.then((_) => _retime(time, monoMicros)).catchError((Object e) {
+    return _writing = _job(() => _retime(time, monoMicros)).catchError((Object e) {
       stderr.writeln('Verlauf umrechnen: $e');
     });
   }
@@ -386,7 +523,7 @@ class Recorder {
 
   static const _retimePart = '.retime-tmp';
   static const _retimedMark = '.retimed';
-  static final _retimeApply = RegExp(r'^(\d{4}-\d{2}-\d{2}\.ndjson)\.retime-(\d+)$');
+  static final _retimeApply = RegExp(r'^((?:\d{4}-\d{2}-\d{2}|unsynced-\d+(?:-\d+)?)\.ndjson)\.retime-(\d+)$');
 
   /// Step 3 of [_retime], repeatable: a part that was being appended when the
   /// power failed carries the length the daily file had before; the file is cut
@@ -464,9 +601,25 @@ class Recorder {
   /// Without a confirmed clock ([timeKnown]) no packing and no retention by
   /// days, only the size limit: with the wrong date, "today" would be packed
   /// early and retention would count from the wrong day.
-  Future<void> maintain() => _writing = _writing.then((_) => _maintain()).catchError((Object e) {
+  Future<void> maintain() => _writing = _job(_maintain).catchError((Object e) {
     stderr.writeln('Verlauf aufräumen: $e');
   });
+
+  /// Queues a long job (maintenance, retime) behind the writes; counted in
+  /// [_jobs] from now until it ends, [_busy] while it runs.
+  Future<void> _job(Future<void> Function() run) {
+    _jobs++;
+    return _writing
+        .then((_) async {
+          _busy = true;
+          try {
+            await run();
+          } finally {
+            _busy = false;
+          }
+        })
+        .whenComplete(() => _jobs--);
+  }
 
   /// Every step on its own: a day that cannot be packed (disk full, broken
   /// `.gz`) must not keep the rest from running, least of all the cleanup that
@@ -828,6 +981,7 @@ class Recorder {
       'days': files.length,
       'free': ?lastFree,
       if (lowSpace) 'lowSpace': true,
+      if (lowSpace && spaceTakenElsewhere) 'lowSpaceElsewhere': true,
       if (droppedLowSpace > 0) 'droppedLowSpace': droppedLowSpace,
       if (unsynced.isNotEmpty) 'unsynced': unsynced.length,
       if (files.isNotEmpty) 'first': files.first.uri.pathSegments.last.substring(0, 10),
@@ -862,17 +1016,26 @@ const availabilityMaxRange = Duration(days: 400);
 /// the history – bus quiet (connected, 0 telegrams), connection lost
 /// (not connected) or the add-on was not running (no line).
 class Availability {
-  Availability(this.data, {this.keepMonths = 3});
+  Availability(this.data, {this.keepMonths = 3, DateTime Function()? clock, bool Function()? timeKnown})
+    : _clock = clock ?? DateTime.now,
+      _timeKnown = timeKnown;
 
   final Directory data;
   final int keepMonths;
+
+  /// Box: its clock (with the correction until the host has set it).
+  final DateTime Function() _clock;
+
+  /// Box: `false` while the clock has no source; events are then left out,
+  /// they would land on a wrong day.
+  final bool Function()? _timeKnown;
 
   Directory get _dir => Directory('${data.path}/status');
 
   static String _month(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
 
   Future<void> beat({required bool connected, required int telegrams, DateTime? now}) async {
-    final t = now ?? DateTime.now();
+    final t = now ?? _clock();
     await _dir.create(recursive: true);
     await File('${_dir.path}/availability-${_month(t)}.ndjson').writeAsString(
       '${jsonEncode({'t': t.millisecondsSinceEpoch, 'c': connected, 'n': telegrams})}\n',
@@ -896,7 +1059,8 @@ class Availability {
   /// With [tap] the event is about that further tap point (issue #8), not the
   /// bus connection: such a gap is no bus fault and only shows with `taps`.
   Future<void> connectionEvent({String? reason, String? tap, DateTime? now}) async {
-    final t = now ?? DateTime.now();
+    if (now == null && _timeKnown?.call() == false) return;
+    final t = now ?? _clock();
     await _dir.create(recursive: true);
     await File('${_dir.path}/availability-${_month(t)}.ndjson').writeAsString(
       '${jsonEncode({'t': t.millisecondsSinceEpoch, 'e': reason == null ? 'back' : 'lost', 'r': ?reason, 'p': ?tap})}\n',

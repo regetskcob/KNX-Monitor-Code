@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:knx_monitor_server/bus.dart';
 import 'package:test/test.dart';
@@ -92,27 +95,209 @@ void main() {
     });
   });
 
+  group('exit', () {
+    test('does not wait behind maintenance: lines are put aside and sorted in at the next start', () async {
+      Completer<void>? gate;
+      final r = Recorder(
+        data,
+        freeSpace: (_) async {
+          await gate?.future;
+          return 1 << 40;
+        },
+        syncFile: (_) async {},
+        clock: () => now,
+      );
+      await r.start();
+      gate = Completer<void>();
+      // Maintenance hangs (packing a large day on a Pi).
+      unawaited(r.maintain());
+      await Future<void>.delayed(Duration.zero);
+      r.add(line());
+      unawaited(r.flush());
+      r.add(line());
+      await r.flushForExit().timeout(const Duration(seconds: 2));
+      final spill = history.listSync().where((f) => f.path.contains('spill-')).toList();
+      expect(spill, hasLength(1));
+      expect(File(spill.single.path).readAsLinesSync(), hasLength(2));
+
+      // Next start: into the day, the spill file goes.
+      final next = Recorder(data, freeSpace: (_) async => 1 << 40, syncFile: (_) async {}, clock: () => now);
+      await next.start();
+      expect(history.listSync().where((f) => f.path.contains('spill-')), isEmpty);
+      // (Packed by the start: the test's clock is another day.)
+      List<String> lines() => [
+        for (final f in history.listSync().whereType<File>())
+          if (f.path.contains(day(0)))
+            ...(f.path.endsWith('.gz') ? utf8.decode(gzip.decode(f.readAsBytesSync())) : f.readAsStringSync())
+                .split('\n')
+                .where((l) => l.isNotEmpty),
+      ];
+      expect(lines(), hasLength(2));
+      // The hanging run ends; its queued batch was saved already and is not written twice.
+      gate.complete();
+      await r.flush();
+      expect(lines(), hasLength(2));
+    });
+
+    test('a maintenance run queued behind a write counts as busy too', () async {
+      Completer<void>? gate;
+      final r = Recorder(data, freeSpace: (_) async => 1 << 40, syncFile: (_) async => gate?.future);
+      await r.start();
+      gate = Completer<void>();
+      // A durable write hangs in fsync; maintenance waits behind it, not running yet.
+      r.add(line());
+      unawaited(r.flush(durable: true));
+      unawaited(r.maintain());
+      await Future<void>.delayed(Duration.zero);
+      r.add(line());
+      await r.flushForExit().timeout(const Duration(seconds: 2));
+      final spill = history.listSync().where((f) => f.path.contains('spill-')).toList();
+      expect(spill, hasLength(1));
+      expect(File(spill.single.path).readAsLinesSync(), hasLength(1));
+      gate.complete();
+      await r.flush();
+    });
+
+    test('spill lines survive an interrupted retime finished at the same start', () async {
+      final today = day(0);
+      final daily = File('${history.path}/$today.ndjson');
+      final a = jsonEncode({...line(), 'x': 'AA'});
+      daily.writeAsStringSync('$a\n');
+      final offset = daily.lengthSync();
+      // Retime cut off while appending its part: half of it is in the day already.
+      final b = jsonEncode({...line(), 'x': 'BB'});
+      daily.writeAsStringSync(b.substring(0, 10), mode: FileMode.append);
+      File('${history.path}/$today.ndjson.retime-$offset').writeAsStringSync('$b\n');
+      File('${history.path}/unsynced-1.ndjson.retimed').writeAsStringSync('');
+      final c = jsonEncode({...line(), 'x': 'CC'});
+      File('${history.path}/spill-${DateTime.now().microsecondsSinceEpoch}.ndjson').writeAsStringSync('$c\n');
+
+      await Recorder(data, freeSpace: (_) async => 1 << 40, syncFile: (_) async {}).start();
+      expect(daily.readAsLinesSync(), [a, b, c]);
+      expect(history.listSync().map((e) => e.uri.pathSegments.last), [today + '.ndjson']);
+    });
+
+    test('spill recovery cut off while appending does not duplicate lines', () async {
+      final today = day(0);
+      final daily = File('${history.path}/$today.ndjson');
+      final a = jsonEncode({...line(), 'x': 'AA'});
+      daily.writeAsStringSync('$a\n');
+      final offset = daily.lengthSync();
+      final c = jsonEncode({...line(), 'x': 'CC'});
+      // State after a power cut in the middle of the append: mark set, part half applied.
+      daily.writeAsStringSync('$c\n', mode: FileMode.append);
+      File('${history.path}/$today.ndjson.retime-$offset').writeAsStringSync('$c\n');
+      File('${history.path}/spill-123.ndjson.retimed').writeAsStringSync('$c\n');
+
+      await Recorder(data, freeSpace: (_) async => 1 << 40, syncFile: (_) async {}).start();
+      expect(daily.readAsLinesSync(), [a, c]);
+      expect(history.listSync().map((e) => e.uri.pathSegments.last), [today + '.ndjson']);
+    });
+
+    test('spill recovery cut off before its mark: parts dropped, spill sorted in once', () async {
+      final today = day(0);
+      final daily = File('${history.path}/$today.ndjson');
+      final c = jsonEncode({...line(), 'x': 'CC'});
+      final mono = jsonEncode({...line(), 'mono': 5});
+      File('${history.path}/$today.ndjson.retime-tmp').writeAsStringSync('$c\n');
+      File('${history.path}/spill-123000.ndjson').writeAsStringSync('$c\n$mono\n');
+
+      await Recorder(data, freeSpace: (_) async => 1 << 40, syncFile: (_) async {}).start();
+      expect(daily.readAsLinesSync(), [c]);
+      final names = history.listSync().map((e) => e.uri.pathSegments.last).toSet();
+      expect(names.where((n) => n.contains('retime') || n.startsWith('spill-')), isEmpty);
+      final section = names.singleWhere((n) => n.startsWith('unsynced-123'));
+      expect(File('${history.path}/$section').readAsLinesSync(), [mono]);
+    });
+
+    test('paused: nothing is written', () async {
+      final r = recorder();
+      await r.start();
+      r.paused = true;
+      r.add(line());
+      await r.flush();
+      expect(r.written, 0);
+      r.paused = false;
+      r.add(line());
+      await r.flush();
+      expect(r.written, 1);
+    });
+
+    test('without maintenance running: written as usual', () async {
+      final r = recorder();
+      await r.start();
+      r.add(line());
+      await r.flushForExit();
+      expect(File('${history.path}/${day(0)}.ndjson').readAsLinesSync(), hasLength(1));
+      expect(synced, isNotEmpty);
+    });
+  });
+
   group('Platz', () {
     test('wird es eng, fallen die ältesten Tage, heute bleibt', () async {
+      // Incompressible, so each packed day still takes about 1 kB.
+      final random = Random(1);
       for (final back in [0, 1, 2, 3]) {
-        await File('${history.path}/${day(back)}.ndjson').writeAsString('x\n');
+        await File('${history.path}/${day(back)}.ndjson')
+            .writeAsString('${base64.encode([for (var i = 0; i < 900; i++) random.nextInt(256)])}\n');
       }
+      int bytes() => history.listSync().whereType<File>().fold(0, (sum, f) => sum + f.lengthSync());
+      int? before;
       final r = Recorder(
         data,
         retentionDays: 30,
         minFreeBytes: 1000,
         clock: () => now,
-        // Jede gelöschte Datei schafft 800 Bytes.
-        freeSpace: (_) async => 100 + 800 * (4 - history.listSync().whereType<File>().length),
+        // Whatever is deleted becomes free.
+        freeSpace: (_) async => before == null ? 1 << 40 : 100 + before - bytes(),
         syncFile: (_) async {},
       );
       await r.start();
+      before = bytes();
+      // The start measured already; the next measurement is due in a minute.
+      now = now.add(const Duration(minutes: 2));
       r.add(line());
       await r.flush();
       final left = history.listSync().map((e) => e.uri.pathSegments.last).toSet();
       expect(left, contains(startsWith(day(0))), reason: 'heute bleibt');
       expect(left, isNot(contains(startsWith(day(3)))), reason: 'ältester zuerst');
+      expect(left, contains(startsWith(day(1))), reason: 'only as much as needed');
       expect(r.lowSpace, isFalse);
+      expect(r.spaceTakenElsewhere, isFalse);
+      expect(r.written, 1);
+    });
+
+    test('something else fills the disk: the history is not deleted for nothing', () async {
+      for (final back in [1, 2, 3]) {
+        await File('${history.path}/${day(back)}.ndjson').writeAsString('x\n');
+      }
+      final reported = <(int, int)>[];
+      final r = recorder()..onSpaceTakenElsewhere = (own, free) => reported.add((own, free));
+      await r.start();
+      // 6 bytes of history could never bring 10 bytes up to 1,500.
+      free = 10;
+      now = now.add(const Duration(minutes: 2));
+      r.add(line());
+      await r.flush();
+      expect(history.listSync().whereType<File>(), hasLength(3), reason: 'nothing deleted');
+      expect(r.lowSpace, isTrue);
+      expect(r.spaceTakenElsewhere, isTrue);
+      expect(r.written, 0);
+      expect(reported.single.$2, 10);
+      expect(reported.single.$1, lessThan(1500));
+      expect((await r.usage())['lowSpaceElsewhere'], isTrue);
+      // Reported once, not every minute.
+      now = now.add(const Duration(minutes: 2));
+      r.add(line());
+      await r.flush();
+      expect(reported, hasLength(1));
+      // Space freed elsewhere: recording resumes, the flag goes.
+      free = 1 << 40;
+      now = now.add(const Duration(minutes: 2));
+      r.add(line());
+      await r.flush();
+      expect(r.lowSpace, isFalse);
+      expect(r.spaceTakenElsewhere, isFalse);
       expect(r.written, 1);
     });
 

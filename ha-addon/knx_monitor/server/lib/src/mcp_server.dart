@@ -191,7 +191,7 @@ class McpService {
           'instructions':
               'Busclear records a KNX installation continuously. Use overview first, then search_telegrams, '
               'device_activity, findings and project_check. All tools only read. editor_handover proposes '
-              'corrections for the XKNX Editor; apply them there only with the user.',
+              'corrections for the XKNX Editor; apply them there only with the user. ${McpTools.dataNotice}',
         });
       case 'ping':
         return _result(id, const <String, Object?>{});
@@ -208,6 +208,9 @@ class McpService {
           final result = await McpTools(source()).call(name, args);
           return _result(id, {
             'content': [
+              // Names and values come from the bus and the project: whoever can put a telegram on
+              // the line or a name into a project writes into this answer (prompt injection).
+              {'type': 'text', 'text': McpTools.dataNotice},
               {'type': 'text', 'text': jsonEncode(result)},
             ],
             if (result is Map) 'structuredContent': result,

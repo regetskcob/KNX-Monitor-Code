@@ -18,6 +18,7 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'busmonitor_panels.dart';
 import 'common.dart';
+import 'desktop_commands.dart';
 import 'figure_box.dart';
 import 'telegram_row.dart';
 
@@ -106,8 +107,8 @@ class _BusMonitorScreenState extends State<BusMonitorScreen> {
   Timer? _redraw;
 
   /// Bus load and counters per sender (for the side column).
-  final _load = BusLoad();
-  final _senders = <int, SenderStats>{};
+  var _load = BusLoad();
+  var _senders = <int, SenderStats>{};
 
   /// Selected frame (details in the side column or the sheet).
   BusmonFrame? _selected;
@@ -221,14 +222,64 @@ class _BusMonitorScreenState extends State<BusMonitorScreen> {
     });
   }
 
-  void _clear() => setState(() {
-    _frames.clear();
-    _total = _data = _acks = _negative = _errors = _repeated = _unacked = _orphanAcks = 0;
-    _awaiting = null;
-    _selected = null;
-    _load.clear();
-    _senders.clear();
-  });
+  /// Empties the view with a way back: the message offers "undo", which puts the cleared frames,
+  /// counters, load and senders back and adds what arrived since.
+  void _clear() {
+    final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
+    final frames = [..._frames];
+    final counts = [_total, _data, _acks, _negative, _errors, _repeated, _unacked, _orphanAcks];
+    final load = _load;
+    final senders = _senders;
+    setState(() {
+      _frames.clear();
+      _total = _data = _acks = _negative = _errors = _repeated = _unacked = _orphanAcks = 0;
+      _selected = null;
+      _load = BusLoad();
+      _senders = {};
+    });
+    void undo() {
+      if (!mounted) return;
+      setState(() {
+        final since = [..._frames];
+        for (final f in since.reversed) {
+          load.add(f, now: f.time);
+        }
+        for (final MapEntry(:key, :value) in _senders.entries) {
+          final old = senders.putIfAbsent(key, SenderStats.new);
+          old
+            ..frames += value.frames
+            ..repeated += value.repeated
+            ..unacked += value.unacked
+            ..negative += value.negative;
+        }
+        _frames
+          ..clear()
+          ..addAll([...since, ...frames].take(_limit));
+        _total += counts[0];
+        _data += counts[1];
+        _acks += counts[2];
+        _negative += counts[3];
+        _errors += counts[4];
+        _repeated += counts[5];
+        _unacked += counts[6];
+        _orphanAcks += counts[7];
+        _load = load;
+        _senders = senders;
+      });
+      _pulse.value++;
+    }
+
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        horizontMessageSnackBar(
+          colors,
+          s.monitorCleared(frames.length),
+          action: SnackBarAction(label: s.commonUndo, onPressed: undo),
+        ),
+      );
+  }
 
   bool _isProblem(BusmonFrame f) =>
       f.hasError || f.isNegative || f.repeated || (_withoutAck[f] ?? false) || f.kind == BusmonKind.unknown;
@@ -303,7 +354,18 @@ class _BusMonitorScreenState extends State<BusMonitorScreen> {
   static const _sideWidth = 440.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DeskCommandScope(
+    autofocus: true,
+    actions: DeskActions(
+      pause: () => setState(() => _paused = !_paused),
+      paused: _paused,
+      clear: _clear,
+      export: _export,
+    ),
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final visible = _visible;
     return Scaffold(
       appBar: AppBar(

@@ -118,9 +118,15 @@ format.
   exit, to spare SD cards. A power cut loses at most that interval.
 - Finished days are gzipped (`.ndjson.gz`); leftovers from a crash are packed
   at the next start.
+- On exit the buffer does not wait behind a running maintenance or retime
+  (packing a large day can outlast the shutdown deadline): it goes to
+  `history/spill-<µs>.ndjson`, which the next start sorts into the days.
 - Retention by days and by total size; the oldest days go first.
 - Too little free space (< 256 MB): delete the oldest days (today stays); if
-  that is not enough, stop writing and report it.
+  that is not enough, stop writing and report it. If even the whole history
+  would not free enough, something else fills the disk (in the add-on `/data`
+  shares it with Home Assistant's database): then nothing is deleted, writing
+  pauses and a notification says so (`lowSpaceElsewhere`).
 - A full buffer is counted (`dropped`), never discarded silently.
 - On the box without a reliable clock, lines go to
   `history/unsynced-<start>.ndjson` with a monotonic counter and are moved

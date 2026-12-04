@@ -59,7 +59,7 @@ recording:
 options:
   label: "Options"
   title: "What you can set in the configuration."
-  text: "Under Settings › Add-ons › Busclear › Configuration."
+  text: "Under Settings › Add-ons › Busclear › Configuration. All options with examples are in the [add-on documentation](https://github.com/regetskcob/KNX-Monitor/blob/main/ha-addon/knx_monitor/DOCS.md)."
   points:
     - { term: "Read only", value: "`read_only`: the server sends nothing to the bus, not even read requests. On by default; turn it off to write or read values from the add-on." }
     - { term: "Alarms", value: "`alarm_notifications`: notification for alarms and faults, on by default." }
@@ -68,6 +68,13 @@ options:
     - { term: "Card", value: "`dashboard_card`: registers the dashboard card \"Busclear chart\" as a resource, on by default." }
     - { term: "Telegrams", value: "`mqtt_telegrams`: sends every telegram as JSON to `knx_monitor/telegram/1/2/3`, with name, DPT and value where the ETS project knows them. Off by default; can also be set in the app under Exports › Continuous › Data export (expert mode), without a restart." }
     - { term: "Secure", value: "`mqtt_secure_telegrams`: also sends telegrams protected by KNX Data Secure, then decrypted. Anyone who can read the broker sees exactly the values the encryption is meant to protect. Off by default." }
+    - { term: "Raw data", value: "`mqtt_raw`: adds the cEMI frame as hex, frame kind, priority, acknowledge request and a checksum against duplicates to every telegram on MQTT. Off by default." }
+    - { term: "Raw only", value: "`mqtt_raw_only`: like raw data, but without name, DPT, value and unit from the ETS project, for databases that decode themselves. Off by default." }
+    - { term: "Last value", value: "`mqtt_retain_values`: also sends every changed value, retained, to `knx_monitor/value/<address>`; whoever subscribes later gets the latest state at once. Off by default." }
+    - { term: "Filter", value: "`mqtt_filter`: only these group addresses to MQTT, e.g. `1/#,3/2/#,4/1/7`. Empty: all." }
+    - { term: "Installation", value: "`mqtt_installation`: the ID `inst` in every MQTT message, tells several servers apart in one database. Empty: the ID of the active installation." }
+    - { term: "Gone quiet", value: "`silent_after_hours`: after this many hours without a telegram the integration reports an address that usually sends regularly. Default 12; time without recording does not count." }
+    - { term: "Health", value: "`health_check`: checks the history once a day and on request for wrong data types, stuck readings, repeats and unanswered reads. Only reads, sends nothing. Off by default." }
 
 faq:
   label: "Questions"

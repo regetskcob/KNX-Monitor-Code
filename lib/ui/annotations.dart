@@ -27,10 +27,12 @@ abstract final class AnnotationScope {
 
   static void open(Recording r) {
     if (r.diagnostics != null) _foreign = r;
+    AnnotationStore.instance.foreignOpen = _foreign != null;
   }
 
   static void close(Recording r) {
     if (identical(_foreign, r)) _foreign = null;
+    AnnotationStore.instance.foreignOpen = _foreign != null;
   }
 
   /// Comments in [from]…[to] wherever comments currently go.

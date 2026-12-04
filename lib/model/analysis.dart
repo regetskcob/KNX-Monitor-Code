@@ -101,8 +101,9 @@ int? expectedSize(Dpt dpt) => switch (dpt.main) {
 
 /// Anomalies of [t] in the context of [log] and the imported project.
 /// [securedGroups]: addresses with a Data Secure key; by default those of the loaded keyring.
-/// Issues acknowledged as intended ([acknowledged], by default those of the installation) are left
-/// out unless [includeAcknowledged]: they no longer count, mark or filter.
+/// Issues acknowledged as intended ([acknowledged], by default those of the installation, none in a
+/// foreign diagnostics package) are left out unless [includeAcknowledged]: they no longer count,
+/// mark or filter.
 List<TelegramIssue> issuesOf(
   Telegram t,
   TelegramLog log, {
@@ -112,7 +113,7 @@ List<TelegramIssue> issuesOf(
 }) {
   final all = _issuesOf(t, log, securedGroups: securedGroups);
   if (includeAcknowledged || all.isEmpty) return all;
-  final acks = acknowledged ?? AnnotationStore.instance.acknowledgements;
+  final acks = acknowledged ?? AnnotationStore.instance.acknowledgementsShown;
   if (acks.isEmpty) return all;
   return [
     for (final i in all)

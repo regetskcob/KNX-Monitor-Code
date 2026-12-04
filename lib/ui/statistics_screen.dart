@@ -49,7 +49,7 @@ class FigureRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label.toUpperCase(),
+                  label,
                   style: theme.textTheme.labelSmall?.copyWith(color: hz.accentText, fontWeight: FontWeight.w600),
                 ),
                 Text(

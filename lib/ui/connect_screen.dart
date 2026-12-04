@@ -45,6 +45,7 @@ import 'server_restarts.dart';
 import 'recordings_screen.dart';
 import '../theme/app_icons.dart';
 import 'common.dart';
+import 'desktop_commands.dart' show AppMenuBar;
 import 'home_plan/home_plan_screen.dart';
 import '../knx/multi_tunnel.dart';
 import '../model/installation.dart';
@@ -323,15 +324,11 @@ class _ConnectScreenState extends State<ConnectScreen> {
             title: Text(s.boxReplaceTitle),
             content: Text(s.boxReplaceBody(_boxLabel(saved), _boxLabel(link))),
             actions: [
-              horizontDialogAction(
-                context,
-                label: s.commonCancel,
-                primary: true,
-                onPressed: () => Navigator.pop(context, false),
-              ),
+              horizontDialogAction(context, label: s.commonCancel, onPressed: () => Navigator.pop(context, false)),
               horizontDialogAction(
                 context,
                 label: s.boxReplaceConfirm,
+                primary: true,
                 destructive: true,
                 onPressed: () => Navigator.pop(context, true),
               ),
@@ -382,15 +379,11 @@ class _ConnectScreenState extends State<ConnectScreen> {
           title: Text(s.boxForeignTitle),
           content: Text(s.boxForeignBody(link.address)),
           actions: [
-            horizontDialogAction(
-              context,
-              label: s.commonCancel,
-              primary: true,
-              onPressed: () => Navigator.pop(context, false),
-            ),
+            horizontDialogAction(context, label: s.commonCancel, onPressed: () => Navigator.pop(context, false)),
             horizontDialogAction(
               context,
               label: s.boxForeignConfirm,
+              primary: true,
               destructive: true,
               onPressed: () => Navigator.pop(context, true),
             ),
@@ -474,6 +467,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
           horizontDialogAction(
             context,
             label: s.quarantineDelete,
+            primary: true,
             destructive: true,
             onPressed: () => Navigator.pop(context, true),
           ),
@@ -628,15 +622,11 @@ class _ConnectScreenState extends State<ConnectScreen> {
         title: Text(s.boxForgetTitle(_boxLabel(saved))),
         content: Text(s.boxForgetBody),
         actions: [
-          horizontDialogAction(
-            context,
-            label: s.commonCancel,
-            primary: true,
-            onPressed: () => Navigator.pop(context, false),
-          ),
+          horizontDialogAction(context, label: s.commonCancel, onPressed: () => Navigator.pop(context, false)),
           horizontDialogAction(
             context,
             label: s.boxForget,
+            primary: true,
             destructive: true,
             onPressed: () => Navigator.pop(context, true),
           ),
@@ -684,6 +674,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
           horizontDialogAction(
             context,
             label: s.boxShareReplace,
+            primary: true,
             destructive: true,
             onPressed: () => Navigator.pop(context, true),
           ),
@@ -1014,8 +1005,11 @@ class _ConnectScreenState extends State<ConnectScreen> {
     return (p == null || p < 1 || p > 65535) ? s.connectPort : null;
   }
 
+  // The root page stays mounted under every pushed screen: it carries the macOS menu bar.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppMenuBar(child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final gutter = Gap.gutterFor(width);
@@ -1938,7 +1932,15 @@ class _AddonCard extends StatelessWidget {
           if (status['lowSpace'] == true)
             Padding(
               padding: const EdgeInsets.only(bottom: HzSpace.s4),
-              child: HorizontStatusLine(HorizontStatus.critical, s.boxLowSpace),
+              child: HorizontStatusLine(
+                HorizontStatus.critical,
+                status['lowSpaceElsewhere'] == true ? s.boxLowSpaceElsewhere : s.boxLowSpace,
+              ),
+            ),
+          if (status['recordingPaused'] == true)
+            Padding(
+              padding: const EdgeInsets.only(bottom: HzSpace.s4),
+              child: HorizontStatusLine(HorizontStatus.warning, s.addonRecordingPaused),
             ),
           Row(
             children: [

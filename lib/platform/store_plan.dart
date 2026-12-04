@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
@@ -112,10 +114,12 @@ class StorePlanSource extends PlanSource {
     }
   }
 
-  /// Tier from the active entitlements `pro` and `plus`.
-  static Tier _tierOf(CustomerInfo info) {
+  /// Tier from the active entitlements `pro`, `team` and `plus`. `team` counts as Pro, like on the
+  /// server (`supabase/functions/_shared/revenuecat.ts`); it only adds the seats.
+  @visibleForTesting
+  static Tier tierOf(CustomerInfo info) {
     final active = info.entitlements.active;
-    if (active.containsKey('pro')) return Tier.pro;
+    if (active.containsKey('pro') || active.containsKey('team')) return Tier.pro;
     if (active.containsKey('plus')) return Tier.plus;
     return Tier.free;
   }
@@ -139,7 +143,7 @@ class StorePlanSource extends PlanSource {
 
   Tier _answer(CustomerInfo info) {
     _definite = definiteAnswer(info, DateTime.now());
-    return _tierOf(info);
+    return tierOf(info);
   }
 
   @override
@@ -213,10 +217,11 @@ class StorePlanSource extends PlanSource {
 
   /// Running Google subscription that a purchase of [offerId] must replace. Without this, it keeps
   /// running on Google and is charged twice; on Apple the subscription group takes care of it.
-  /// One-time purchases and subscriptions from other stores cannot be replaced.
+  /// One-time purchases and subscriptions from other stores cannot be replaced. A team subscription
+  /// (`team`) is a Pro subscription with seats and is replaced just the same.
   static String? googleSubscriptionToReplace(CustomerInfo info, String offerId) {
     String base(String id) => id.split(':').first;
-    for (final name in const ['pro', 'plus']) {
+    for (final name in const ['pro', 'team', 'plus']) {
       final e = info.entitlements.active[name];
       if (e == null || e.store != Store.playStore || e.expirationDate == null) continue;
       final old = base(e.productIdentifier);
@@ -250,6 +255,8 @@ class StorePlanSource extends PlanSource {
     final info = defaultTargetPlatform == TargetPlatform.android ? await Purchases.getCustomerInfo() : null;
     try {
       final result = await Purchases.purchase(purchaseParams(package, info));
+      // Team seats bought here must count right away, not only once RevenueCat's webhook arrives.
+      unawaited(Account.instance.syncEntitlements());
       return _answer(result.customerInfo);
     } on PlatformException catch (e) {
       throw purchaseFailure(e);

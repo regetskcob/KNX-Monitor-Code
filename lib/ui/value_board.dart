@@ -937,7 +937,7 @@ class _ValueCardState extends State<ValueCard> with SingleTickerProviderStateMix
             if (widget.selected != null)
               Icon(
                 widget.selected! ? AppIcons.selected : AppIcons.unselected,
-                size: 22,
+                size: HzIconSize.bar,
                 color: widget.selected! ? hz.accent : hz.lineStrong,
               )
             else if (alarm != null)

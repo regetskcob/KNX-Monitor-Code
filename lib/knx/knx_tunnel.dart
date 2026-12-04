@@ -7,9 +7,11 @@ import '../platform/tcp.dart';
 import '../platform/udp.dart';
 import 'busmon.dart';
 import 'gateway_info.dart';
+import 'network_error.dart';
 
 import 'package:knx/secure.dart';
 
+import 'secure/secure_repeats.dart';
 import 'secure/secure_tap_cache.dart';
 import 'secure/keyring_store.dart';
 import '../model/tap_points.dart';
@@ -178,12 +180,23 @@ class KnxTunnel {
   int _attempt = 0;
   bool _disposed = false;
 
+  /// The attempt the connection was lost during ([_lost] while connecting), with its reason. Unlike
+  /// an attempt ended by [disconnect] or [dispose], [connect] must fail for it.
+  int? _lostAttempt;
+  ConnectProblem? _lostProblem;
+
   Future<void> connect({Duration timeout = const Duration(seconds: 5)}) async {
     if (_disposed || state.value != TunnelState.disconnected) return;
     state.value = TunnelState.connecting;
     error.value = null;
     final attempt = ++_attempt;
-    bool stale() => attempt != _attempt;
+    // Ended in the meantime: quietly when disconnected or disposed, with the reason when lost.
+    bool stale() {
+      if (attempt == _attempt) return false;
+      if (_lostAttempt == attempt) throw KnxException(error.value ?? s.errorNotConnected, _lostProblem);
+      return true;
+    }
+
     try {
       final gateway = await resolveIPv4(host);
       if (stale()) return;
@@ -195,7 +208,7 @@ class KnxTunnel {
         _tcpSub = stream.packets.listen((p) {
           final plain = decodeIncoming(p);
           if (plain != null) _onPacket(plain);
-        }, onError: (Object e) => _lost(s.errorSocket('$e')));
+        }, onError: (Object e) => _lost(networkErrorText('$e'), ConnectProblem.network));
         await openSession();
         if (stale()) return;
       } else {
@@ -205,7 +218,10 @@ class KnxTunnel {
         if (stale()) return socket.close();
         _localIp = local;
         _socket = socket;
-        _socketSub = socket.datagrams.listen(_onDatagram, onError: (Object e) => _lost(s.errorSocket('$e')));
+        _socketSub = socket.datagrams.listen(
+          _onDatagram,
+          onError: (Object e) => _lost(networkErrorText('$e'), ConnectProblem.network),
+        );
       }
 
       var res = await _requestConnection(requestedAddress, timeout);
@@ -221,12 +237,12 @@ class KnxTunnel {
       _lastSeq = null;
       _sendSeq = 0;
       state.value = TunnelState.connected;
-      _heartbeat = Timer.periodic(const Duration(seconds: 60), (_) => _sendHeartbeat());
+      _heartbeat = Timer.periodic(heartbeatInterval, (_) => _sendHeartbeat());
       if (gatewayInfo.value == null && !tcp) _send(_descriptionRequest, _hpai());
     } on UdpException catch (e) {
       if (stale()) return;
       _cleanup();
-      throw KnxException(s.errorNetwork(e.message), ConnectProblem.network);
+      throw KnxException(networkErrorText(e.message), ConnectProblem.network);
     } catch (_) {
       // An attempt that was given up fails late (timeout): not its business.
       if (stale()) return;
@@ -338,12 +354,22 @@ class KnxTunnel {
         viaTaps = several;
         switch (result) {
           case SecureResult.decrypted:
+            secureRepeats.accepted(cemi, plain);
             cemi = plain;
             secured = true;
           case SecureResult.noKey:
             keys.withoutKey.value++;
           case SecureResult.invalid:
-            keys.rejected.value++;
+            // A repetition of an accepted telegram or our own frame (confirmation, copy at another
+            // tap point) is no attack: it carries a sequence number already used on purpose.
+            final known = secureRepeats.known(cemi, tap: tap);
+            if (known != null) {
+              cemi = known;
+              secured = true;
+            } else if (cemi[0] != 0x2E) {
+              // L_Data.con is always the confirmation of our own request, never a bus frame.
+              keys.rejected.value++;
+            }
           case SecureResult.plain:
             break;
         }
@@ -480,16 +506,18 @@ class KnxTunnel {
     // same destination in flight could not be told apart.
     final f = _sendQueue.then((_) async {
       final confirmation = Completer<bool?>();
+      final secured = _secured(cemi);
       final sub = frames.listen((f) {
         if (f.isConfirmation &&
             f.destination == destination &&
             f.groupAddressed == group &&
+            (!sharedConfirmations || _sameTpdu(f.tpdu, cemi) || _sameTpdu(f.tpdu, secured)) &&
             !confirmation.isCompleted) {
           confirmation.complete(!f.confirmError);
         }
       });
       try {
-        await transmit(_secured(cemi));
+        await transmit(secured);
         return await confirmation.future.timeout(timeout, onTimeout: () => null);
       } finally {
         await sub.cancel();
@@ -499,12 +527,29 @@ class KnxTunnel {
     return f;
   }
 
+  /// Whether confirmations of other senders arrive here too (the add-on server hands every view
+  /// the confirmations of all views). Then a confirmation must also carry the same TPDU as the
+  /// frame sent; one with another value to the same destination belongs to someone else.
+  @protected
+  bool get sharedConfirmations => false;
+
+  /// Whether [tpdu] (from a confirmation) is the TPDU of the request [cemi].
+  static bool _sameTpdu(List<int> tpdu, Uint8List cemi) {
+    final i = 2 + cemi[1];
+    if (cemi.length < i + 8) return false;
+    final sent = cemi.sublist(i + 7, (i + 8 + cemi[i + 6]).clamp(i + 8, cemi.length));
+    return listEquals(sent, tpdu);
+  }
+
   // ---------------------------------------------------------------------------
 
   /// Secured group address: encrypt (the source goes into the MAC).
   Uint8List _secured(Uint8List plain) {
     final ds = KeyringStore.instance.dataSecure;
-    return ds == null || tunnelAddress == null ? plain : ds.send(plain, source: tunnelAddress!);
+    if (ds == null || tunnelAddress == null) return plain;
+    final secured = ds.send(plain, source: tunnelAddress!);
+    secureRepeats.sent(secured, plain);
+    return secured;
   }
 
   Future<void> _sendTunnel(Uint8List cemi) async {
@@ -595,11 +640,19 @@ class KnxTunnel {
     receiveCemi(Uint8List.sublistView(p, 6 + p[6]));
   }
 
+  /// Interval of the connection state request (KNXnet/IP: 60 s).
+  @visibleForTesting
+  static Duration heartbeatInterval = const Duration(seconds: 60);
+
+  /// Wait for the connection state response before asking again (KNXnet/IP: 10 s, three times).
+  @visibleForTesting
+  static Duration heartbeatTimeout = const Duration(seconds: 10);
+
   void _sendHeartbeat([int attempt = 1]) {
     if (state.value != TunnelState.connected) return;
     _send(_stateRequest, [_channel, 0x00, ..._hpai()]);
     _heartbeatTimeout?.cancel();
-    _heartbeatTimeout = Timer(const Duration(seconds: 10), () {
+    _heartbeatTimeout = Timer(heartbeatTimeout, () {
       if (attempt >= 3) {
         _lost(s.errorGatewayStoppedResponding);
       } else {
@@ -608,8 +661,12 @@ class KnxTunnel {
     });
   }
 
-  void _lost(String reason) {
+  void _lost(String reason, [ConnectProblem? problem]) {
     if (state.value == TunnelState.disconnected) return;
+    if (state.value == TunnelState.connecting) {
+      _lostAttempt = _attempt;
+      _lostProblem = problem;
+    }
     error.value = reason;
     _cleanup();
   }
@@ -621,13 +678,47 @@ class KnxTunnel {
     _heartbeatTimeout?.cancel();
     _socketSub?.cancel();
     _socketSub = null;
-    _socket?.close();
+    final socket = _socket;
+    final pending = _connectResponse;
+    _connectResponse = null;
+    if (pending != null && !pending.isCompleted) {
+      // The attempt waiting for it ends now instead of at its timeout.
+      pending.completeError(const _Abandoned());
+      if (socket != null && _gateway != null) _closeLate(socket, _gateway!, _hpai());
+    } else {
+      socket?.close();
+    }
     _socket = null;
     _tcpSub?.cancel();
     _tcpSub = null;
     _tcp?.close();
     _tcp = null;
     state.value = TunnelState.disconnected;
+  }
+
+  /// A CONNECT_REQUEST is out, but the attempt was given up (UDP). The gateway may still accept it
+  /// and would then keep a tunnel slot for a client that never comes (until its own timeout of
+  /// 120 s). So keep the socket a little longer and end a late connection at once.
+  void _closeLate(UdpEndpoint socket, String gateway, List<int> hpai) {
+    StreamSubscription<Datagram>? sub;
+    void close() {
+      unawaited(sub?.cancel());
+      socket.close();
+    }
+
+    final timer = Timer(const Duration(seconds: 5), close);
+    sub = socket.datagrams.listen((dg) {
+      final p = dg.data;
+      if (dg.host != gateway || p.length < 8 || p[0] != 0x06 || p[1] != 0x10) return;
+      if (((p[2] << 8) | p[3]) != _connectResponseType) return;
+      timer.cancel();
+      if (p[7] == 0) {
+        const len = 6 + 2 + 8;
+        socket.send([0x06, 0x10, 0x02, 0x09, 0x00, len, p[6], 0x00, ...hpai], gateway, port);
+      }
+      // Let the packet leave before the socket closes.
+      Timer(const Duration(milliseconds: 50), close);
+    }, onError: (Object _) {});
   }
 
   void _send(int service, List<int> body) {
@@ -667,4 +758,9 @@ class KnxTunnel {
     0x29 => s.errorLayerUnsupported,
     _ => s.errorConnectionRejected(status.toRadixString(16)),
   };
+}
+
+/// Ends a connection attempt that was given up while it waited for the gateway.
+class _Abandoned implements Exception {
+  const _Abandoned();
 }

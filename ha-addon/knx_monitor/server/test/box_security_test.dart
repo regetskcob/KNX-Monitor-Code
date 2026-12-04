@@ -155,7 +155,12 @@ void main() {
       expect(page, isNot(contains('action="/pair/revoke"')));
       expect((await send('/pair', auth: basic('aufkleber1'), method: 'POST', body: 'name=x')).$1, 428);
       expect(
-        (await send('/pair/password', auth: basic('aufkleber1'), method: 'POST', body: 'password=eigenes-pw-1')).$1,
+        (await send(
+          '/pair/password',
+          auth: basic('aufkleber1'),
+          method: 'POST',
+          body: 'password=eigenes-pw-1&password2=eigenes-pw-1',
+        )).$1,
         200,
       );
       expect(access.mustChangePassword, isFalse);

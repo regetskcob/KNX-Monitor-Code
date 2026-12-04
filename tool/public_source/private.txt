@@ -30,6 +30,7 @@ integration_test/account_test.dart
 integration_test/session_test.dart
 integration_test/store_shots_test.dart
 test/account_callback_test.dart
+test/account_errors_test.dart
 test/account_export_test.dart
 test/account_keep_access_test.dart
 test/account_mfa_test.dart
@@ -64,6 +65,7 @@ test/team_screen_test.dart
 test/team_test.dart
 test/ga_allocator_test.dart
 test/ga_assistant_test.dart
+test/ga_plan_store_test.dart
 test/ga_outputs_test.dart
 test/send_guard_test.dart
 test/site_notes_test.dart

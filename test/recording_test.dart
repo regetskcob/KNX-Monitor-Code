@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -90,5 +91,35 @@ void main() {
     player.cycleSpeed();
     expect(player.speed, 2);
     player.dispose();
+  });
+
+  test('encoded in slices: same JSON as in one go, and the UI gets its turn in between', () async {
+    final r = Recording(
+      id: 'big',
+      name: 'lang',
+      started: start,
+      ended: start.add(const Duration(hours: 1)),
+      telegrams: [
+        for (var i = 0; i < 60000; i++) t(i % 3600, [0x0C, i & 0xFF]),
+      ],
+    );
+    var ticks = 0;
+    final timer = Timer.periodic(Duration.zero, (_) => ticks++);
+    final text = await r.encode();
+    timer.cancel();
+    expect(jsonDecode(text), jsonDecode(jsonEncode(r.toJson())));
+    expect(ticks, greaterThan(0), reason: 'the event loop ran while encoding');
+
+    ticks = 0;
+    final again = Timer.periodic(Duration.zero, (_) => ticks++);
+    final back = await RecordingCodec.decode(text);
+    again.cancel();
+    expect(back.telegrams, hasLength(60000));
+    expect(back.telegrams.last.data, r.telegrams.last.data);
+    expect(back.name, 'lang');
+    expect(ticks, greaterThan(0), reason: 'the event loop ran while reading');
+
+    final empty = Recording(id: 'e', name: 'e', started: start, ended: start, telegrams: const []);
+    expect(jsonDecode(await empty.encode()), jsonDecode(jsonEncode(empty.toJson())));
   });
 }

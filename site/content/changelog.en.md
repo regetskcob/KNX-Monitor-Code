@@ -7,6 +7,17 @@ slug: "changelog"
 ---
 What the latest versions of Busclear brought, newest first. App, Home Assistant add-on and Busclear Box share one version number. Every version is on [GitHub](https://github.com/regetskcob/KNX-Monitor/releases); in Home Assistant the add-on shows the same notes before an update.
 
+## 1.15.0 – 4 Dec 2026
+
+- More reliable: a short outage of the MQTT broker no longer stops the add-on or Box. If other data fills the disk, the history is kept and a notification says so instead of deleting day after day.
+- Busclear Box: new boxes are read-only on the bus by default, the Wi-Fi is called "Busclear-Box-…", the clock counts as set only once NTP answers, the sign-in and pairing pages speak English too, and the app shows when the box runs on the SD card after an SSD failure.
+- Charts on the Home Assistant dashboard are always free, whatever the app's plan. Switching recording off over MQTT now pauses it and reports that.
+- Undo: deleting a room, clearing the monitor and removing watchers or group addresses can be taken back.
+- On the Mac: keyboard shortcuts and a menu bar; on every device "Try again" on errors and plain messages instead of raw network errors.
+- Repeated KNX Data Secure telegrams no longer count as rejected; if the line drops while connecting, the app says so clearly.
+- Every paid feature shows its plan before you tap it; labels without capital letters.
+- Account: deleting it asks for a fresh sign-in. Company edition: founding can be finished after an interruption, and changes by others in the team are detected reliably.
+
 ## 1.14.1 – 3 Dec 2026
 
 - Learned names: the app now writes them to the add-on or Box only if nobody changed them in between, and merges otherwise, so two devices teaching in at once no longer lose names.
@@ -187,7 +198,7 @@ What the latest versions of Busclear brought, newest first. App, Home Assistant 
 - Cause chain and reaction times: what a telegram triggered and how fast the feedback came, without expert mode in the same sentences as the live list.
 - Home Assistant: the generated KNX configuration can now suggest devices too. Plus a security check, a device inventory (manufacturer, serial number, firmware) and a forum package with everything needed for a question in a forum.
 - Project check with new rules: multiple read responses, addresses without sender or receiver, crowded lines, unfiltered main groups 14/15, addresses without name or datapoint type, and central off/on. "Tasks for ETS" collects everything as a list and PDF, the group addresses also as an ETS import (preview).
-- For electricians: ring-through with sound acknowledgement (every button confirms audibly, with a test tone first), an acceptance report signed on the device, and a fault hunt that catches sporadic faults over days with the KNX box.
+- For electricians: ring-through test with sound acknowledgement (every button confirms audibly, with a test tone first), an acceptance report signed on the device, and a fault hunt that catches sporadic faults over days with the KNX box.
 - Dashboard: chart cards with templates and bus figures; templates can be shared.
 - Actuators without a manufacturer graphic now get a neutral front view with channels, label fields and bus terminal.
 - Resilience: the app starts even with damaged settings or installation files and restores them from backups. The KNX box keeps the previous version on update and rolls back if the new one does not start.

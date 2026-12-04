@@ -105,7 +105,8 @@ class _HorizonRailState extends State<HorizonRail> {
     }
     // At the end of the list the last section counts as reached.
     if (max > 0 && pixels >= max - 1) current = n - 1;
-    // Names as labels (mono caps, 11/16), like Horizont's chapters on the web.
+    // Names as labels in the Kennung style (mono 11/16, bold, normal case), like Horizont's chapters
+    // on the web.
     final label = context.hzTheme.kennung.copyWith(color: hz.textFaint);
     return SizedBox(
       width: HorizonRail.width,
@@ -157,7 +158,7 @@ class _HorizonRailState extends State<HorizonRail> {
                                 final after = i == n - 1 ? double.infinity : (at[i + 1] - at[i]) * length;
                                 final room = i == current || math.min(before, after) >= _labelRoom;
                                 return Text(
-                                  room ? name.toUpperCase() : '',
+                                  room ? name : '',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.right,

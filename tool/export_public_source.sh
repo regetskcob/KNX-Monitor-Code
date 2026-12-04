@@ -78,11 +78,33 @@ fi
 
 say "Private references in scripts and workflows"
 # Scripts must not need what stays private; comments elsewhere may mention it.
+# Comment lines do not count, nor a name inside another one (sigstore/ is not
+# store/); a name after a slash does ("$ROOT/supabase/", "../intern/"). A deliberate reference – one that is skipped without the private
+# part – is listed with its reason in tool/public_source/references_ok.txt.
+refs_ok=()
+while IFS= read -r line; do
+  line=${line%%#*}
+  read -r file entry _ <<<"$line" || true
+  [ -n "${entry:-}" ] && refs_ok+=("$file $entry")
+done <"$target/tool/public_source/references_ok.txt"
 for p in "${PRIVATE[@]}"; do
   [ "$p" = CLAUDE.md ] || [ "$p" = .claude ] && continue
   case $p in *.*) pattern=$p ;; *) pattern=$p/ ;; esac
-  grep -rlF --exclude=export_public_source.sh --exclude='*.md' --exclude=private.txt "$pattern" "$target/.github" "$target/tool" "$target/box" 2>/dev/null |
-    sed "s#^#  refers to $p: #" || true
+  # Entries are plain paths: only the dot needs escaping.
+  regex="(^|[^A-Za-z0-9_.-])${pattern//./\\.}"
+  while IFS=: read -r file number text; do
+    [[ $text =~ ^[[:space:]]*(#|//) ]] && continue
+    file=${file#"$target"/}
+    allowed=0
+    for ok in ${refs_ok[@]+"${refs_ok[@]}"}; do
+      # shellcheck disable=SC2254 # the entry is a pattern
+      case "$file $p" in $ok) allowed=1 && break ;; esac
+    done
+    [ "$allowed" = 1 ] && continue
+    say "  refers to $p: $file:$number"
+    fail=1
+  done < <(grep -rnIE --exclude=export_public_source.sh --exclude='*.md' --exclude=private.txt \
+    --exclude=references_ok.txt "$regex" "$target/.github" "$target/tool" "$target/box" 2>/dev/null || true)
 done
 
 if [ "$build" = 1 ]; then

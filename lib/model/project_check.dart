@@ -3,6 +3,8 @@ import '../knx/group_catalog.dart';
 import '../knx/telegram.dart';
 import 'analysis.dart';
 import 'commissioning.dart' show isStatusGroup;
+import 'history_store.dart';
+import 'history_window.dart' show historyBelongsTo;
 import 'switch_cycles.dart';
 import 'telegram_log.dart';
 
@@ -84,7 +86,11 @@ class ProjectCheck {
 
     // Relay channels that flap or wear out quickly, from the same telegrams.
     final cycles = checkDevices
-        ? (CycleCounter(cycleSourcesOfProject())..add(log.log)).result
+        ? (CycleCounter(
+            cycleSourcesOfProject(),
+            // The live capture: its signs of life tell a quiet bus from a lost connection.
+            coverage: historyBelongsTo(log) ? HistoryStore.instance.sessionCoverage : Coverage.unknown,
+          )..add(log.log)).result
         : const <ChannelCycles>[];
 
     int byCount<T>(T a, T b, int Function(T) count) => count(b).compareTo(count(a));

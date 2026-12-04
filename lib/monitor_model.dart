@@ -328,14 +328,9 @@ class MonitorModel extends TelegramLog {
   /// Upper limit for [session] (protects memory when running for days).
   static const sessionLimit = 200000;
 
-  /// Individual addresses of our own connection(s): the tunnel, every tap point of a multi
-  /// connection, the further tap points of add-on or box. Never a new sender for the watcher.
-  Set<int> get ownAddresses => {
-    ?tunnel.tunnelAddress,
-    if (tunnel case final MultiTunnel multi)
-      for (final c in multi.children) ?c.tunnelAddress,
-    if (tunnel case final SharedTunnel shared) ...shared.tapAddresses,
-  };
+  /// Individual addresses of our own connection(s) ([ownAddressesOf]). Never a new sender for the
+  /// watcher.
+  Set<int> get ownAddresses => ownAddressesOf(tunnel);
 
   /// Senders seen in this session that are not ours, for "learn current senders as known".
   Set<int> get seenSenders {
@@ -541,3 +536,13 @@ class MonitorModel extends TelegramLog {
     super.dispose();
   }
 }
+
+/// Individual addresses of the connection [tunnel]: the tunnel, every tap point of a multi
+/// connection, the further tap points of add-on or box. Telegrams from them are our own; the
+/// watcher and the details never take them for a new sender.
+Set<int> ownAddressesOf(KnxTunnel? tunnel) => {
+  ?tunnel?.tunnelAddress,
+  if (tunnel case final MultiTunnel multi)
+    for (final c in multi.children) ?c.tunnelAddress,
+  if (tunnel case final SharedTunnel shared) ...shared.tapAddresses,
+};

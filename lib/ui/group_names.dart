@@ -45,24 +45,37 @@ class _RenameDialogState extends State<_RenameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AlertDialog.adaptive(
     title: Text(s.groupRenameTitle(formatGroup(widget.address))),
-    content: TextField(
-      controller: _name,
-      autofocus: true,
-      textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(
-        labelText: s.groupRenameField,
-        helperText: s.groupRenameHelp(widget.project),
-        helperMaxLines: 4,
+    // Material ground for the text field inside the Cupertino dialog on Apple platforms.
+    content: Material(
+      type: MaterialType.transparency,
+      child: TextField(
+        controller: _name,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          labelText: s.groupRenameField,
+          helperText: s.groupRenameHelp(widget.project),
+          helperMaxLines: 4,
+        ),
+        onSubmitted: (text) => Navigator.pop(context, (name: text)),
       ),
-      onSubmitted: (text) => Navigator.pop(context, (name: text)),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: Text(s.commonCancel)),
+      horizontDialogAction(context, label: s.commonCancel, onPressed: () => Navigator.pop(context)),
       if (widget.current != null)
-        TextButton(onPressed: () => Navigator.pop(context, (name: null)), child: Text(s.groupRenameRevert)),
-      FilledButton(onPressed: () => Navigator.pop(context, (name: _name.text)), child: Text(s.commonSave)),
+        horizontDialogAction(
+          context,
+          label: s.groupRenameRevert,
+          onPressed: () => Navigator.pop(context, (name: null)),
+        ),
+      horizontDialogAction(
+        context,
+        label: s.commonSave,
+        primary: true,
+        onPressed: () => Navigator.pop(context, (name: _name.text)),
+      ),
     ],
   );
 }

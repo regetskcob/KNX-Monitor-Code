@@ -146,7 +146,7 @@ class Acknowledgement {
     final g = kind.onDevice ? null : group;
     final d = kind.onDevice ? device : null;
     return Acknowledgement(
-      id: '${time.microsecondsSinceEpoch.toRadixString(36)}.ack.${kind.name}.${g != null ? 'g$g' : (d != null ? 'd$d' : '-')}',
+      id: _idFor(time, kind.name, group: g, device: d),
       kindName: kind.name,
       group: kind.onDevice ? null : group,
       device: kind.onDevice ? device : null,
@@ -188,6 +188,24 @@ class Acknowledgement {
     'note': reason,
     'ack': {'kind': kindName, 'g': ?group, 'd': ?device, 'by': ?by},
   };
+
+  static String _idFor(DateTime time, String kind, {int? group, int? device}) =>
+      '${time.microsecondsSinceEpoch.toRadixString(36)}.ack.$kind.${group != null ? 'g$group' : (device != null ? 'd$device' : '-')}';
+
+  /// Whether [id] names kind and address, so an older app that drops `ack` cannot turn the entry
+  /// into a comment. The first version of acknowledgements used the bare time as id.
+  bool get hasStableId => _idForm.hasMatch(id);
+
+  /// The same acknowledgement with an id of the current form (see [hasStableId]).
+  Acknowledgement withStableId() => Acknowledgement(
+    id: _idFor(time, kindName, group: group, device: device),
+    kindName: kindName,
+    group: group,
+    device: device,
+    reason: reason,
+    time: time,
+    by: by,
+  );
 
   /// Whether a stored entry is an acknowledgement rather than a comment.
   /// Id of an entry made by [Acknowledgement.now]: time, kind and address (`g`/`d` or `-`).

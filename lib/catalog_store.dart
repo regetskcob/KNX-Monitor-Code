@@ -73,6 +73,27 @@ class CatalogStore extends ChangeNotifier {
   /// Addresses and devices learned without an ETS project.
   GroupCatalog get learned => _learned;
 
+  /// [catalog] limited to what the imported project contains: for checks of the project itself
+  /// ([ProjectLint]). Learned names and corrections of project addresses stay; addresses and
+  /// devices only learned by teach-in have no associations and would show as project faults.
+  GroupCatalog get projectOnly {
+    if (identical(_catalog, _project)) return _project;
+    return GroupCatalog(
+      {
+        for (final e in _catalog.groups.entries)
+          if (_project.groups.containsKey(e.key)) e.key: e.value,
+      },
+      devices: {
+        for (final e in _catalog.devices.entries)
+          if (_project.devices.containsKey(e.key)) e.key: e.value,
+      },
+      projectName: _catalog.projectName,
+      manufacturers: _catalog.manufacturers,
+      style: _catalog.style,
+      externalSenders: _catalog.externalSenders,
+    );
+  }
+
   /// Sets the project and with it the address style (3-level, 2-level, free).
   set catalog(GroupCatalog c) {
     _project = c;
@@ -508,26 +529,42 @@ class CatalogStore extends ChangeNotifier {
 
   /// In the browser the storage is the data folder of the add-on or the box, where phones put
   /// their names too: merged with what is there now ([mergeLearnedWithBox]), so names they put
-  /// there since this page loaded are not written over.
+  /// there since this page loaded are not written over. The write only succeeds if the file is
+  /// still what was read ([ConditionalWrite]); if a phone wrote in between, it is read and merged
+  /// again.
   Future<void> _writeLearnedOnServer(LearnedChanges changed) async {
     final installation = InstallationStore.instance.active.id;
-    GroupCatalog? onServer;
-    try {
-      if (await _storage.read(_learnedPath) case final text?) {
-        onServer = GroupCatalog.fromJson((jsonDecode(text) as Map).cast<String, Object?>());
+    for (var attempt = 1; ; attempt++) {
+      String? text;
+      var unread = false;
+      GroupCatalog? onServer;
+      try {
+        text = await _storage.read(_learnedPath);
+        if (text != null) onServer = GroupCatalog.fromJson((jsonDecode(text) as Map).cast<String, Object?>());
+      } on Object catch (e) {
+        unread = true;
+        debugPrint('$_learnedPath nicht lesbar, wird ersetzt: $e');
       }
-    } on Object catch (e) {
-      debugPrint('$_learnedPath nicht lesbar, wird ersetzt: $e');
+      if (InstallationStore.instance.active.id != installation || _learnedOf != installation) return;
+      final merged = onServer == null ? _learned : mergeLearnedWithBox(_learned, onServer, changed);
+      if (!identical(merged, _learned)) {
+        _learned = merged;
+        _merge();
+        notifyListeners();
+      }
+      final out = jsonEncode(merged.toJson());
+      // Unreadable content is replaced as before; after a few conflicts in a row the last write wins.
+      if (unread || attempt >= _learnedWriteAttempts || _storage is! ConditionalWrite) {
+        await _storage.write(_learnedPath, out);
+        return;
+      }
+      final storage = _storage as ConditionalWrite;
+      if (await storage.writeIfUnchanged(_learnedPath, out, basedOn: contentHash(text))) return;
+      debugPrint('$_learnedPath inzwischen geändert, wird neu zusammengeführt');
     }
-    if (InstallationStore.instance.active.id != installation || _learnedOf != installation) return;
-    final merged = onServer == null ? _learned : mergeLearnedWithBox(_learned, onServer, changed);
-    if (!identical(merged, _learned)) {
-      _learned = merged;
-      _merge();
-      notifyListeners();
-    }
-    await _storage.write(_learnedPath, jsonEncode(merged.toJson()));
   }
+
+  static const _learnedWriteAttempts = 3;
 
   /// The share of learned names in progress: one after the other, so a quick second name does not
   /// overtake the first.

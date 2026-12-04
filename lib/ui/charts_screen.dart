@@ -573,6 +573,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
     final name = _chart;
     if (name == null) return;
     final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
     final store = CatalogStore.instance;
     final (:rule, :dropped) = ruleFromChart(
       name,
@@ -582,12 +583,18 @@ class _ChartsScreenState extends State<ChartsScreen> {
       dptOf: store.dptOf,
     );
     if (rule == null) {
-      messenger.showSnackBar(SnackBar(content: Text(s.chartShareTemplateEmpty)));
+      messenger.showSnackBar(
+        horizontMessageSnackBar(colors, s.chartShareTemplateEmpty, status: HorizontStatus.warning),
+      );
       return;
     }
     final json = const JsonEncoder.withIndent('  ').convert(rule.toJson());
     await saveBytes(context, utf8Bytes(json), fileName(rule.name, 'json'), mimeType: 'application/json');
-    if (dropped > 0) messenger.showSnackBar(SnackBar(content: Text(s.chartShareTemplateDropped(dropped))));
+    if (dropped > 0) {
+      messenger.showSnackBar(
+        horizontMessageSnackBar(colors, s.chartShareTemplateDropped(dropped), status: HorizontStatus.warning),
+      );
+    }
   }
 
   Future<void> _exportCsv(List<ChartSeries> series) async {
@@ -603,7 +610,8 @@ class _ChartsScreenState extends State<ChartsScreen> {
   }
 
   Widget _removeButton(int address) => IconButton(
-    tooltip: s.commonDelete,
+    // Only leaves the chart: the address and its data stay.
+    tooltip: s.chartsRemoveSeries,
     visualDensity: pointerCompact(context),
     onPressed: () => _toggle(address),
     icon: const Icon(AppIcons.close, size: HzIconSize.row),

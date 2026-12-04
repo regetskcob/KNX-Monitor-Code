@@ -175,6 +175,7 @@ class _BoxSetupScreenState extends State<BoxSetupScreen> {
         widget.link,
         deviceName: widget.deviceName,
         choosePassword: () => askBoxPassword(context, required: true),
+        confirmCertificate: (fingerprint) => _confirmCertificate(context, fingerprint),
       );
 
   @override
@@ -295,6 +296,29 @@ Future<bool> askBoxPassword(BuildContext context, {bool required = false, bool n
       builder: (_) => _BoxPasswordDialog(required: required, needsCurrent: needsCurrent),
     ) ==
     true;
+
+/// After pairing over plain HTTP: whether to trust the certificate the box reported (see
+/// `BoxSetup.confirmCertificate`).
+Future<bool> _confirmCertificate(BuildContext context, String fingerprint) async {
+  if (!context.mounted) return false;
+  return await showAdaptiveDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog.adaptive(
+          title: Text(s.boxCertTitle),
+          content: Text(s.boxCertBody(fingerprint)),
+          actions: [
+            horizontDialogAction(dialog, label: s.boxCertKeep, onPressed: () => Navigator.pop(dialog, false)),
+            horizontDialogAction(
+              dialog,
+              label: s.boxCertUse,
+              onPressed: () => Navigator.pop(dialog, true),
+              primary: true,
+            ),
+          ],
+        ),
+      ) ==
+      true;
+}
 
 bool _passwordOffered = false;
 
@@ -446,6 +470,7 @@ class _BoxSettingsScreenState extends State<BoxSettingsScreen> {
   final _wifi = TextEditingController();
   String? _wifiError;
   bool _lowSpace = false;
+  bool _lowSpaceElsewhere = false;
 
   bool get _admin => _info?['role'] == 'admin';
 
@@ -483,6 +508,7 @@ class _BoxSettingsScreenState extends State<BoxSettingsScreen> {
         _info = info;
         _config = (status['config'] as Map?)?.cast<String, Object?>() ?? const {};
         _lowSpace = status['lowSpace'] == true;
+        _lowSpaceElsewhere = status['lowSpaceElsewhere'] == true;
         _devices = devices;
         _error = null;
       });
@@ -695,7 +721,10 @@ class _BoxSettingsScreenState extends State<BoxSettingsScreen> {
                   const SizedBox(height: Gap.section),
                 ],
                 if (_lowSpace) ...[
-                  HorizontStatusLine(HorizontStatus.critical, s.boxLowSpace),
+                  HorizontStatusLine(
+                    HorizontStatus.critical,
+                    _lowSpaceElsewhere ? s.boxLowSpaceElsewhere : s.boxLowSpace,
+                  ),
                   const SizedBox(height: Gap.section),
                 ],
                 if (_info?['mustChangePassword'] == true && _admin) ...[
@@ -957,6 +986,8 @@ class BoxHealthSection extends StatelessWidget {
               : HorizontStatus.positive,
           s.boxHealthTemp(_degrees(temp), _degrees(max!)),
         ),
+      // The SSD failed at start: the server runs on the SD card with a different data set.
+      if (health['dataOnSdCard'] != null) HorizontStatusLine(HorizontStatus.critical, s.boxHealthDataOnSdCard),
       if (now.contains('underVoltage')) HorizontStatusLine(HorizontStatus.critical, s.boxHealthUnderVoltage),
       if (hot) HorizontStatusLine(HorizontStatus.critical, s.boxHealthThrottled),
       if (health.containsKey('throttled') && now.isEmpty && before.isEmpty)

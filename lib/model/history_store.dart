@@ -4,12 +4,57 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../knx/knx_tunnel.dart';
 import '../knx/telegram.dart';
 import '../platform/addon.dart';
 import '../platform/storage.dart';
 import 'recording.dart';
 import 'installation.dart';
 import 'plan.dart';
+
+/// A stretch of time in which nothing was recorded.
+typedef CoverageGap = ({DateTime from, DateTime to});
+
+/// When the bus was really being recorded: it tells a quiet bus (recorded, no telegrams) from time
+/// in which nobody recorded (app closed, no bus connection, add-on or Box off). Without it a long
+/// silence can only be guessed at.
+@immutable
+class Coverage {
+  const Coverage({this.since, this.gaps = const [], this.leadKnown = false});
+
+  /// Nothing known (history of an older version, an older server).
+  static const unknown = Coverage();
+
+  /// From when on [gaps] is complete; `null`: never. Earlier time can only be guessed at.
+  final DateTime? since;
+
+  /// Stretches without recording, sorted by start.
+  final List<CoverageGap> gaps;
+
+  /// Whether the time between [since] and the first telegram was recorded unless it lies in [gaps]
+  /// (signs of life of this device). A server reports nothing before its first sign of life, so
+  /// there the recording counts from the first telegram on.
+  final bool leadKnown;
+
+  /// Whether [gaps] is complete at [t].
+  bool knows(DateTime t) => since != null && !t.isBefore(since!);
+
+  /// Part of [from]–[to] that lies in [gaps].
+  Duration missing(DateTime from, DateTime to) {
+    var sum = Duration.zero;
+    for (final g in gaps) {
+      if (!g.from.isBefore(to)) break;
+      final a = g.from.isAfter(from) ? g.from : from;
+      final b = g.to.isBefore(to) ? g.to : to;
+      if (b.isAfter(a)) sum += b.difference(a);
+    }
+    return sum;
+  }
+
+  /// With [more] gaps (days missing from the history or not readable).
+  Coverage withGaps(Iterable<CoverageGap> more) =>
+      Coverage(since: since, leadKnown: leadKnown, gaps: [...gaps, ...more]..sort((a, b) => a.from.compareTo(b.from)));
+}
 
 /// A day in the long-term history.
 class HistoryDay {
@@ -160,6 +205,171 @@ class HistoryStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ------------------------------------------------------------ signs of life
+
+  /// While the monitor is connected to the bus, a sign of life once a minute: in memory for the
+  /// capture, and in `history/<day>.alive` (one time in milliseconds per line) while this device
+  /// keeps the history. [coverage] reads them.
+  static const beatInterval = Duration(minutes: 1);
+
+  /// Signs of life further apart than this leave a gap (app in the background, connection lost,
+  /// device asleep).
+  static const beatGap = Duration(minutes: 3);
+
+  ValueListenable<TunnelState>? _state;
+  bool _persistBeats = false;
+  Timer? _beatTimer;
+
+  /// Signs of life since the monitor opened, for its capture (also without a history).
+  final _sessionBeats = <DateTime>[];
+
+  /// The longest a capture reaches back (Plus keeps 24 hours in memory; with room to spare).
+  static const _sessionKeep = Duration(days: 3);
+
+  @visibleForTesting
+  DateTime Function() clock = DateTime.now;
+
+  /// Follows the connection of the monitor's tunnel. [persist]: this device writes the history
+  /// (not the demo house, not via the add-on or a Box, whose server keeps its own signs of life).
+  void attach(ValueListenable<TunnelState> state, {required bool persist}) {
+    detach();
+    _sessionBeats.clear();
+    _state = state;
+    _persistBeats = persist;
+    state.addListener(_onState);
+    _onState();
+  }
+
+  /// The monitor closed: its capture and with it the signs of life in memory are gone.
+  void detach() {
+    _sessionBeats.clear();
+    _state?.removeListener(_onState);
+    _state = null;
+    _beatTimer?.cancel();
+    _beatTimer = null;
+  }
+
+  void _onState() {
+    final connected = _state?.value == TunnelState.connected;
+    if (connected && _beatTimer == null) {
+      unawaited(_beat());
+      _beatTimer = Timer.periodic(beatInterval, (_) => unawaited(_beat()));
+    } else if (!connected) {
+      _beatTimer?.cancel();
+      _beatTimer = null;
+    }
+  }
+
+  /// A sign of life now, as the timer gives it.
+  @visibleForTesting
+  Future<void> debugBeat() => _beat();
+
+  Future<void> _beat() async {
+    if (_state?.value != TunnelState.connected) return;
+    final now = clock();
+    _sessionBeats.add(now);
+    final keepFrom = now.subtract(_sessionKeep);
+    while (_sessionBeats.first.isBefore(keepFrom)) {
+      _sessionBeats.removeAt(0);
+    }
+    if (!_persistBeats || !enabled || serverManaged || paused) return;
+    try {
+      await _storage.append('$_dir/${_aliveName(now)}', '${now.millisecondsSinceEpoch}\n');
+    } on Object catch (e) {
+      // Disk full: the minute counts as not recorded, which is honest.
+      debugPrint('Verlauf: Lebenszeichen nicht geschrieben: $e');
+    }
+  }
+
+  static String _aliveOf(HistoryDay day) => '$_dir/${_aliveName(day.date)}';
+
+  static String _aliveName(DateTime d) => _name(d).replaceFirst('.ndjson', '.alive');
+
+  static final _aliveFile = RegExp(r'^(\d{4}-\d{2}-\d{2})\.alive$');
+
+  /// When the monitor's capture was received, from the signs of life in memory: for analyses of
+  /// the capture alone (project check). [Coverage.unknown] before the first one.
+  Coverage get sessionCoverage {
+    if (_sessionBeats.isEmpty) return Coverage.unknown;
+    final gaps = <CoverageGap>[];
+    var previous = _sessionBeats.first;
+    for (final t in _sessionBeats.skip(1)) {
+      if (t.difference(previous) > beatGap) gaps.add((from: previous, to: t));
+      previous = t;
+    }
+    final now = clock();
+    if (now.difference(previous) > beatGap) gaps.add((from: previous, to: now));
+    return Coverage(since: _sessionBeats.first, gaps: gaps, leadKnown: true);
+  }
+
+  /// Coverage from the [outages] a server reports (`/api/bus/availability`) and the start of its
+  /// current bus connection ([connectedSince], `since` of `/api/bus`). The server counts time
+  /// before its first heartbeat in the period as unknown and reports no outage there, so an empty
+  /// list proves nothing by itself: gaps are complete only from the first outage on (it starts at
+  /// a heartbeat) or from the first heartbeat of the current connection (one a minute, so at most
+  /// a minute after [connectedSince]), whichever is earlier. [Coverage.unknown] without either.
+  @visibleForTesting
+  static Coverage serverCoverage(List<Object?> outages, {DateTime? connectedSince}) {
+    final gaps = <CoverageGap>[
+      for (final o in outages)
+        // A further tap point that was gone is no gap of the bus itself.
+        if (o case {'from': final int from, 'to': final int to, 'kind': final Object? kind} when kind != 'tap')
+          (from: DateTime.fromMillisecondsSinceEpoch(from), to: DateTime.fromMillisecondsSinceEpoch(to)),
+    ]..sort((a, b) => a.from.compareTo(b.from));
+    DateTime? since = connectedSince?.add(const Duration(minutes: 1));
+    if (gaps.isNotEmpty && (since == null || gaps.first.from.isBefore(since))) since = gaps.first.from;
+    // Time with telegrams was recorded; outages say where it was not.
+    return since == null ? Coverage.unknown : Coverage(since: since, gaps: gaps);
+  }
+
+  /// When the bus was recorded between [from] and [to]: on the add-on or a Box from the outages
+  /// its server reports, on this device from its signs of life. [Coverage.unknown] for history
+  /// written before signs of life existed; throws if the server does not answer.
+  Future<Coverage> coverage(DateTime from, DateTime to) async {
+    if (serverManaged) {
+      final outages = await Addon.outages(from, to);
+      DateTime? connected;
+      try {
+        if ((await Addon.status())['since'] case final int ms) connected = DateTime.fromMillisecondsSinceEpoch(ms);
+      } on Object {
+        // Without the bus status only the outages tell from when on the server kept watch.
+      }
+      return serverCoverage(outages, connectedSince: connected);
+    }
+    final beats = <DateTime>[];
+    DateTime? since;
+    final files = [
+      for (final f in await _storage.list(_dir))
+        if (_aliveFile.firstMatch(f.name) case final m?) (name: f.name, date: DateTime.parse(m[1]!)),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+    final firstDay = DateTime(from.year, from.month, from.day - 1);
+    for (final (i, f) in files.indexed) {
+      // The oldest file only for [since]; otherwise the days around the period.
+      if (i > 0 && (f.date.isBefore(firstDay) || f.date.isAfter(to))) continue;
+      for (final line in const LineSplitter().convert(await _storage.read('$_dir/${f.name}') ?? '')) {
+        final ms = int.tryParse(line.trim());
+        if (ms == null) continue; // a line cut off when the app was ended
+        final t = DateTime.fromMillisecondsSinceEpoch(ms);
+        if (since == null || t.isBefore(since)) since = t;
+        if (!t.isBefore(from.subtract(beatGap)) && !t.isAfter(to)) beats.add(t);
+      }
+    }
+    for (final t in _sessionBeats) {
+      if (since == null || t.isBefore(since)) since = t;
+      if (!t.isBefore(from.subtract(beatGap)) && !t.isAfter(to)) beats.add(t);
+    }
+    if (since == null) return Coverage.unknown;
+    beats.sort();
+    final gaps = <CoverageGap>[];
+    var previous = since.isAfter(from) ? since : from;
+    for (final t in beats) {
+      if (t.difference(previous) > beatGap) gaps.add((from: previous, to: t));
+      if (t.isAfter(previous)) previous = t;
+    }
+    if (to.difference(previous) > beatGap) gaps.add((from: previous, to: to));
+    return Coverage(since: since, gaps: gaps, leadKnown: true);
+  }
+
   /// Saved days, newest first – of the active installation or of [installation]
   /// (e.g. the week at a previous customer's, without switching the box).
   Future<List<HistoryDay>> days({String? installation}) async {
@@ -269,12 +479,17 @@ class HistoryStore extends ChangeNotifier {
     for (final d in await days(installation: installation)) {
       await _storageOf(installation).delete(d.path);
     }
+    for (final f in await _storageOf(installation).list(_dir)) {
+      if (_aliveFile.hasMatch(f.name)) await _storageOf(installation).delete('$_dir/${f.name}');
+    }
     notifyListeners();
   }
 
   Future<void> delete(HistoryDay day) async {
     if (!canDelete) return;
     await _storageOf(day.installation).delete(day.path);
+    // Its signs of life go too: a deleted day was not recorded, as far as the analyses know.
+    if (!day.withoutTime) await _storageOf(day.installation).delete(_aliveOf(day));
     notifyListeners();
   }
 
@@ -292,6 +507,10 @@ class HistoryStore extends ChangeNotifier {
     final cutoff = DateTime(today.year, today.month, today.day).subtract(Duration(days: retentionDays - 1));
     for (final d in await days()) {
       if (!enabled || d.date.isBefore(cutoff)) await _storage.delete(d.path);
+    }
+    for (final f in await _storage.list(_dir)) {
+      final m = _aliveFile.firstMatch(f.name);
+      if (m != null && (!enabled || DateTime.parse(m[1]!).isBefore(cutoff))) await _storage.delete('$_dir/${f.name}');
     }
   }
 }

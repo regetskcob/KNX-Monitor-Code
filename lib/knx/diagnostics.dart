@@ -256,11 +256,21 @@ class DeviceConnection {
     return p.sublist(4);
   }
 
+  /// Whether [close] released subscription and stream.
+  @visibleForTesting
+  bool get released => _sub == null && _responses.isClosed;
+
+  /// Ends the connection. Subscription and stream are released even if the T_Disconnect cannot
+  /// be sent (tunnel gone in the meantime).
   Future<void> close() async {
-    if (_open) await tunnel.sendFrame(_frame([0x81])); // T_Disconnect
-    _open = false;
-    await _sub?.cancel();
-    await _responses.close();
+    try {
+      if (_open) await tunnel.sendFrame(_frame([0x81])); // T_Disconnect
+    } finally {
+      _open = false;
+      await _sub?.cancel();
+      _sub = null;
+      if (!_responses.isClosed) await _responses.close();
+    }
   }
 }
 

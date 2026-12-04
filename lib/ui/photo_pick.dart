@@ -23,6 +23,7 @@ Future<Uint8List?> Function()? debugPhotoSource;
 /// `null` if nothing was chosen or the image is unreadable; the reason is shown.
 Future<Uint8List?> pickSitePhoto(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
+  final colors = HorizontTheme.of(context).colors;
   final Uint8List? bytes;
   try {
     if (debugPhotoSource case final source?) {
@@ -38,14 +39,14 @@ Future<Uint8List?> pickSitePhoto(BuildContext context) async {
   } on PlatformException catch (e) {
     // Camera denied or not available.
     debugPrint('Kamera: $e');
-    messenger.showSnackBar(SnackBar(content: Text(s.boxScanNoCamera)));
+    messenger.showSnackBar(horizontMessageSnackBar(colors, s.boxScanNoCamera, status: HorizontStatus.warning));
     return null;
   }
   if (bytes == null) return null;
   try {
     return await compute(compressSitePhoto, bytes);
   } on FormatException {
-    messenger.showSnackBar(SnackBar(content: Text(s.siteDocsUnreadable)));
+    messenger.showSnackBar(horizontMessageSnackBar(colors, s.siteDocsUnreadable, status: HorizontStatus.critical));
     return null;
   }
 }

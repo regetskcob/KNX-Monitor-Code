@@ -11,7 +11,6 @@ import '../platform/addon.dart';
 import 'bus_metrics.dart';
 import 'installation.dart';
 import 'box_keyring_consent.dart';
-import 'plan.dart';
 
 /// Named charts (name → group addresses) per installation: stored under the ETS
 /// project, without a project under the gateway – 1/2/3 means something
@@ -121,13 +120,12 @@ class SavedCharts extends ChangeNotifier {
     await share();
   }
 
-  /// The project (names, types) and the tier determine what the card shows.
+  /// The project (names, types) determines what the card shows.
   void _follow() {
     if (_following || !Addon.available) return;
     _following = true;
     void again() => unawaited(share().catchError((Object e) => debugPrint('Diagramme: $e')));
     CatalogStore.instance.addListener(again);
-    Plan.instance.addListener(again);
   }
 
   /// Content of [serverPath]: per chart the series with everything the card needs
@@ -135,7 +133,8 @@ class SavedCharts extends ChangeNotifier {
   @visibleForTesting
   Map<String, Object?> serverJson() => {
     'scope': _scope,
-    'allowed': Plan.instance.allows(Feature.charts),
+    // The dashboard card is open to every tier; older servers still read the flag.
+    'allowed': true,
     'charts': [
       for (final MapEntry(key: name, value: addresses) in _charts.entries)
         {

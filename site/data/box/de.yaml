@@ -25,11 +25,11 @@ setup:
   steps:
     - { term: "Laden", value: "**Image laden** (Knopf oben, Datei `knx-box-….img.xz`). Nicht entpacken, der Imager liest es so." }
     - { term: "Schreiben", value: "**Im Raspberry Pi Imager:** Gerät wählen (Pi 4 oder Pi 5), bei Betriebssystem ganz unten „Eigenes Image“ und die geladene Datei, dann die SD-Karte. Die Frage nach Anpassungen mit **„Nein“** beantworten: Name, WLAN und Passwörter legt die Box selbst an." }
-    - { term: "Erster Start", value: "**SD-Karte in den Pi, Strom anschließen,** ein Netzwerkkabel braucht es dafür noch nicht. Nach wenigen Minuten erscheint das WLAN „KNX-Box-…“. Dann noch eine Minute warten und den Strom ziehen." }
+    - { term: "Erster Start", value: "**SD-Karte in den Pi, Strom anschließen,** ein Netzwerkkabel braucht es dafür noch nicht. Nach wenigen Minuten erscheint das WLAN „Busclear-Box-…“ (bei Images bis 1.14.1 noch „KNX-Box-…“). Dann noch eine Minute warten und den Strom ziehen." }
     - { term: "Karte lesen", value: "**SD-Karte zurück in den Rechner und `knx-box-de.pdf` ausdrucken** (englisch: `knx-box-en.pdf`). Auf dem Blatt steht alles: **zwei Aufkleber** zum Ausschneiden (1 für die App oben auf die Box, 2 mit dem WLAN auf den Boden), **WLAN- und Box-Passwort**, der Link für die Linux-App und die nächsten Schritte. Gut aufheben, dann die Karte zurück in den Pi. Einzeln liegen daneben die QR-Codes als Bild (`knx-box-app.png`, `knx-box-wlan.png`), der Link als `knx-box-link.txt` und die Werte in `knx-box.txt`." }
     - { term: "Anschließen", value: "**Netzwerkkabel zum Router oder Switch am Gateway, dann Strom.** Nach etwa einer Minute ist die Box bereit." }
     - { term: "Koppeln", value: "**In der App „Busclear Box hinzufügen“ und den Aufkleber scannen.** Die App tritt dem WLAN der Box bei, koppelt sich, stellt die Uhr und sucht das Gateway. Gibt es genau eins, ist es gleich eingestellt, und die Box zeichnet auf. Die Kopplung mit der App gehört zu Pro.", value_live: "**In der App „Busclear Box hinzufügen“ und den Aufkleber scannen.** Die App tritt dem WLAN der Box bei, koppelt sich, stellt die Uhr und sucht das Gateway. Gibt es genau eins, ist es gleich eingestellt, und die Box zeichnet auf." }
-    - { term: "Mit Linux", value: "**[Linux-App laden](https://github.com/regetskcob/KNX-Monitor/releases/latest),** entpacken und im Ordner `bundle` `./install.sh` ausführen: Es installiert Busclear ins App-Menü, der Download kann danach weg. Am Rechner ins WLAN „KNX-Box-…“ wechseln (WLAN-Passwort aus `knx-box.txt`). In der App „Busclear Box hinzufügen“ und den Inhalt von `knx-box-link.txt` einfügen; den Rest erledigt die App wie oben." }
+    - { term: "Mit Linux", value: "**[Linux-App laden](https://github.com/regetskcob/KNX-Monitor/releases/latest),** entpacken und im Ordner `bundle` `./install.sh` ausführen: Es installiert Busclear ins App-Menü, der Download kann danach weg. Am Rechner ins WLAN „Busclear-Box-…“ wechseln (bei Images bis 1.14.1 noch „KNX-Box-…“; WLAN-Passwort aus `knx-box.txt`). In der App „Busclear Box hinzufügen“ und den Inhalt von `knx-box-link.txt` einfügen; den Rest erledigt die App wie oben." }
   preview: "Aufkleber scannen, den Rest erledigt die App: WLAN, Kopplung, Uhr und Gateway. So sieht es auf iPhone, iPad und Android aus. Mit der Linux-App trittst du dem WLAN einmal selbst bei."
   preview_alt: "Die App richtet die Busclear Box ein: WLAN beitreten, Box erreichen, koppeln, Uhr stellen, Gateway finden, alles abgehakt"
   alt: "Ohne App geht es auch: Der zweite QR-Code (`knx-box-wlan.png`) verbindet mit dem WLAN der Box, dann im Browser `knx-box.local` öffnen und mit dem Box-Passwort anmelden."
@@ -97,7 +97,8 @@ faq:
   title: "Häufige Fragen zur Box"
   items:
     - q: "Brauche ich einen PC?"
-      a: "Einmal am Schreibtisch: zum Schreiben des Images, zum Lesen der SD-Karte und zum Ausdrucken des QR-Codes. Bis iPhone, iPad und Android erscheinen, koppelst du die Box mit der Linux-App; danach reicht auf der Baustelle das Handy oder Tablet."
+      a: "Einmal am Schreibtisch: zum Schreiben des Images, zum Lesen der SD-Karte und zum Ausdrucken des QR-Codes. Danach reicht auf der Baustelle das Handy oder Tablet."
+      a_live: "Einmal am Schreibtisch: zum Schreiben des Images, zum Lesen der SD-Karte und zum Ausdrucken des QR-Codes. Gekoppelt wird per QR-Code mit der [Beta](/beta/) für iPhone, iPad und Android oder mit der Linux-App; danach reicht auf der Baustelle das Handy oder Tablet."
     - q: "Brauche ich Home Assistant?"
       a: "Nein. Die Box ist dieselbe Software wie das Home-Assistant-Add-on, nur als eigenes Gerät. Wer Home Assistant OS hat, nimmt besser das Add-on. Mit Home Assistant Container bindet die Integration „Busclear“ die Box ein."
     - q: "Welcher Raspberry Pi reicht?"
@@ -110,6 +111,8 @@ faq:
       a: "Nein. Die Firewall trennt das WLAN der Box vom Netz am Kabel. Nur wer in `knx-box.txt` `INTERNET_SHARING=yes` setzt, gibt den Geräten im WLAN Zugang nach draußen."
     - q: "Kommt der Kunde über sein Netz an die Box?"
       a: "Nein. Über das Kabel antwortet die Box standardmäßig gar nicht, nur in ihrem eigenen WLAN. Für die eigene Box im eigenen Netz schaltest du den „Zugriff über das Kabel“ in der App unter Box-Einstellungen frei, oder vor dem ersten Start mit `LAN_ACCESS=yes` in `knx-box.txt`."
+    - q: "Sendet die Box etwas auf den Bus?"
+      a: "Ab Werk nicht: Neue Boxen zeichnen nur auf und senden nichts, auch keine Leseanfragen. Soll die App über die Box schalten oder Werte abfragen, vor dem ersten Start `READ_ONLY=no` in `knx-box.txt` setzen."
     - q: "Was passiert, wenn jemand die Box mitnimmt?"
       a: "Wer den Aufkleber hat, kann sich koppeln. Deshalb schlägt die App direkt nach dem Koppeln vor, ein eigenes Box-Passwort zu setzen; danach koppeln Aufkleber und SD-Karte keine neuen Geräte mehr. Unter Box-Einstellungen änderst du es später und sperrst Geräte, die du nicht mehr brauchst."
     - q: "Wie gut sind die Daten auf der Box geschützt?"
@@ -120,7 +123,7 @@ faq:
 # The coupled laptop in "Aufnahme": the box's log as the app shows it, fed by
 # the telegrams of the landing page (data/teaser) and the push button.
 log:
-  box: "KNX-Box-4F2A"
+  box: "Busclear-Box-4F2A"
   state: "Zeichnet auf"
   wlan: "WLAN der Box"
   today: "heute"

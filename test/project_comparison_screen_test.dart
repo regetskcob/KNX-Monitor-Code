@@ -220,6 +220,8 @@ void main() {
     final errors = await pump(tester, const ProjectComparisonScreen());
     expect(find.text(l.pcNeedTwo), findsOneWidget);
     expect(find.text(l.pcNeedTwoDetail), findsOneWidget);
+    // The first step is right there.
+    expect(find.text(l.pcImport), findsOneWidget);
     expect(errors, isEmpty);
   });
 

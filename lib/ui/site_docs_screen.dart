@@ -51,15 +51,16 @@ class _SiteDocsScreenState extends State<SiteDocsScreen> {
   Future<void> _store(Uint8List? bytes) async {
     if (bytes == null) return;
     final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
     setState(() => _busy = true);
     try {
       final jpeg = await compute(compressSitePhoto, bytes);
       final caption = mounted ? await _askCaption('') : null;
       await _photos.add(jpeg, caption: caption ?? '');
     } on SitePhotoQuotaExceeded {
-      messenger.showSnackBar(SnackBar(content: Text(s.siteDocsQuota)));
+      messenger.showSnackBar(horizontMessageSnackBar(colors, s.siteDocsQuota, status: HorizontStatus.warning));
     } on FormatException {
-      messenger.showSnackBar(SnackBar(content: Text(s.siteDocsUnreadable)));
+      messenger.showSnackBar(horizontMessageSnackBar(colors, s.siteDocsUnreadable, status: HorizontStatus.critical));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -67,13 +68,14 @@ class _SiteDocsScreenState extends State<SiteDocsScreen> {
 
   Future<void> _takePhoto() async {
     final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
     try {
       final file = await ImagePicker().pickImage(source: ImageSource.camera);
       await _store(await file?.readAsBytes());
     } on PlatformException catch (e) {
       // Camera denied or not available.
       debugPrint('Kamera: $e');
-      messenger.showSnackBar(SnackBar(content: Text(s.boxScanNoCamera)));
+      messenger.showSnackBar(horizontMessageSnackBar(colors, s.boxScanNoCamera, status: HorizontStatus.warning));
     }
   }
 
@@ -163,17 +165,28 @@ class _SiteDocsScreenState extends State<SiteDocsScreen> {
       nameOf: (id) => installations.byId(id)?.name,
     );
     final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
     switch (result) {
       case LabelOpenDevice(:final address):
         await showDeviceSheet(context, address: address, log: widget.log);
       case LabelOtherInstallation(:final installationName, :final address):
         messenger.showSnackBar(
-          SnackBar(content: Text(s.siteDocsScanOther(formatIndividual(address), installationName))),
+          horizontMessageSnackBar(
+            colors,
+            s.siteDocsScanOther(formatIndividual(address), installationName),
+            status: HorizontStatus.warning,
+          ),
         );
       case LabelUnknownInstallation(:final address):
-        messenger.showSnackBar(SnackBar(content: Text(s.siteDocsScanUnknown(formatIndividual(address)))));
+        messenger.showSnackBar(
+          horizontMessageSnackBar(
+            colors,
+            s.siteDocsScanUnknown(formatIndividual(address)),
+            status: HorizontStatus.warning,
+          ),
+        );
       case LabelForeign():
-        messenger.showSnackBar(SnackBar(content: Text(s.siteDocsScanForeign)));
+        messenger.showSnackBar(horizontMessageSnackBar(colors, s.siteDocsScanForeign, status: HorizontStatus.warning));
     }
   }
 

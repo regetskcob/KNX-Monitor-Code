@@ -44,6 +44,7 @@ class BoxSetup extends ChangeNotifier {
     Future<String> Function(String ssid, String password)? joinWifi,
     Future<bool> Function(BoxLink link)? reachable,
     this.choosePassword,
+    this.confirmCertificate,
     this.reachTimeout = const Duration(seconds: 45),
   }) : _joinWifi = joinWifi ?? NativeBridge.joinWifi,
        _reachable = reachable ?? boxReachable;
@@ -55,6 +56,10 @@ class BoxSetup extends ChangeNotifier {
 
   /// Asks for the custom password and sets it; `false` if that fails.
   final Future<bool> Function()? choosePassword;
+
+  /// Asks whether to trust the certificate with the given fingerprint that the box reported over
+  /// plain HTTP. Without it such a certificate is not adopted.
+  final Future<bool> Function(String fingerprint)? confirmCertificate;
 
   /// Error text of the "pair" step if no custom password was set.
   static const passwordMissing = 'password';
@@ -165,9 +170,11 @@ class BoxSetup extends ChangeNotifier {
   }
 
   /// Paired over plain HTTP (an address typed by hand, an older link without `fp`): if the box
-  /// reports a certificate, the app switches to HTTPS with exactly that one, so the device key
-  /// and everything after it no longer cross the network readably and another device under the
-  /// same address cannot answer in its place. Kept only if a pinned request succeeds; otherwise
+  /// reports a certificate, the app can switch to HTTPS with exactly that one, so everything after
+  /// it no longer crosses the network readably and another device under the same address cannot
+  /// answer in its place. The fingerprint came over plain HTTP, though, where anyone in between
+  /// could have put their own: it is adopted only after [confirmCertificate] (a link from the QR
+  /// code carries it and is encrypted already). Kept only if a pinned request succeeds; otherwise
   /// the box stays on HTTP as before (Docker without certificate, older boxes).
   Future<void> _pinCertificate() async {
     final current = BoxConnection.instance.saved;
@@ -184,6 +191,8 @@ class BoxSetup extends ChangeNotifier {
     final port = tls['port'];
     final pinned = fingerprint is String ? current.withTls(fingerprint, port: port is int ? port : null) : null;
     if (pinned == null) return;
+    final confirm = confirmCertificate;
+    if (confirm == null || !await confirm(pinned.fp)) return;
     final previous = Addon.box;
     Addon.box = pinned;
     try {

@@ -220,11 +220,47 @@ void main() {
       joinWifi: (_, _) async => 'joined',
       reachable: (_) async => true,
       choosePassword: () async => true,
+      confirmCertificate: (_) async => true,
     );
     await setup.run();
     expect(setup.states[BoxSetupStep.pair], BoxStepState.done);
     expect(BoxConnection.instance.saved!.encrypted, isFalse);
     expect(Addon.box!.encrypted, isFalse);
+  });
+
+  test('ein über HTTP gemeldetes Zertifikat wird nur nach Rückfrage übernommen', () async {
+    boxInfo = {
+      'role': 'admin',
+      'tls': {'port': 1, 'fingerprint': 'A' * 43},
+    };
+    final asked = <String>[];
+    final setup = BoxSetup(
+      setupLink(),
+      deviceName: 'iPhone',
+      joinWifi: (_, _) async => 'joined',
+      reachable: (_) async => true,
+      choosePassword: () async => true,
+      confirmCertificate: (fp) async {
+        asked.add(fp);
+        return false;
+      },
+    );
+    await setup.run();
+    expect(asked, ['A' * 43]);
+    expect(setup.states[BoxSetupStep.pair], BoxStepState.done);
+    expect(BoxConnection.instance.saved!.encrypted, isFalse);
+    expect(BoxConnection.instance.saved!.fp, isEmpty);
+
+    // Without anyone to ask, nothing is adopted either.
+    final silent = BoxSetup(
+      setupLink(),
+      deviceName: 'iPhone',
+      joinWifi: (_, _) async => 'joined',
+      reachable: (_) async => true,
+      choosePassword: () async => true,
+    );
+    await silent.run();
+    expect(BoxConnection.instance.saved!.fp, isEmpty);
   });
 
   test('ältere Box ohne Info koppelt ohne Pflicht', () async {

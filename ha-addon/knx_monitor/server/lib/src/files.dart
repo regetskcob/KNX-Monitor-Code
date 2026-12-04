@@ -373,12 +373,9 @@ Future<Object?> _readJson(File file) async {
 /// (`name`, `id`): its own entries. Entries of others, including the admin's
 /// (without [ownerField]), stay as they are, also when [incoming] leaves them
 /// out or brings an entry with the same key. The device's entries are marked
-/// with its id. All other fields (such as `allowed`, the unlock of the
-/// dashboard card) keep their stored value. Where no `allowed` is stored, a
-/// device cannot unlock the card: it becomes `false`, unless the file already
-/// holds entries of others without it (written before the field existed, read
-/// as unlocked by [ChartService]); then it stays absent, so a device cannot
-/// lock the admin's card either.
+/// with its id. All other fields keep their stored value; fields the file
+/// does not have yet come from [incoming]. (`allowed` in `charts.json`, once
+/// the unlock of the dashboard card, is no longer read by [ChartService].)
 ///
 /// `null` if [incoming] is not an object, its list is not a list of objects
 /// with a text [key], or it holds more than [maxDeviceEntries] entries.
@@ -411,13 +408,9 @@ Map<String, Object?>? mergeDeviceEntries(
   final taken = {for (final e in others) e[key]};
   return {
     for (final MapEntry(key: field, :value) in incoming.cast<String, Object?>().entries)
-      if (field != list && field != 'allowed') field: value,
+      if (field != list) field: value,
     for (final MapEntry(key: field, :value) in before.entries)
-      if (field != list && field != 'allowed') field: value,
-    if (before.containsKey('allowed'))
-      'allowed': list == 'charts' ? before['allowed'] == true : before['allowed']
-    else if (list == 'charts' && others.isEmpty)
-      'allowed': false,
+      if (field != list) field: value,
     list: [
       ...others,
       for (final e in entries)

@@ -188,6 +188,21 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get errorNetworkUnreachable => 'Das Netz ist nicht erreichbar. WLAN oder VPN prüfen.';
+
+  @override
+  String get errorHostUnknown => 'Die Adresse wurde nicht gefunden. Namen oder IP-Adresse prüfen.';
+
+  @override
+  String get errorConnectionRefused => 'Die Gegenstelle nimmt die Verbindung nicht an. Adresse und Port prüfen.';
+
+  @override
+  String get errorConnectionClosed => 'Die Gegenstelle hat die Verbindung beendet.';
+
+  @override
+  String get errorNetworkOther => 'Netzwerkfehler. WLAN, Adresse und Port prüfen.';
+
+  @override
   String get errorNotConnected => 'Nicht verbunden.';
 
   @override
@@ -569,6 +584,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get monitorClear => 'Monitor leeren';
 
   @override
+  String monitorCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Telegramme geleert',
+      one: '1 Telegramm geleert',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get monitorImport => 'ETS-Projekt oder CSV importieren …';
 
   @override
@@ -591,6 +617,51 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get monitorPause => 'Anzeige pausieren';
+
+  @override
+  String get deskMenuMonitor => 'Monitor';
+
+  @override
+  String get deskSearch => 'Suchen';
+
+  @override
+  String get deskExport => 'Exportieren …';
+
+  @override
+  String get deskMenuWindow => 'Fenster';
+
+  @override
+  String get deskMenuEdit => 'Bearbeiten';
+
+  @override
+  String get deskUndo => 'Widerrufen';
+
+  @override
+  String get deskRedo => 'Wiederholen';
+
+  @override
+  String get deskCut => 'Ausschneiden';
+
+  @override
+  String get deskCopy => 'Kopieren';
+
+  @override
+  String get deskPaste => 'Einsetzen';
+
+  @override
+  String get deskSelectAll => 'Alles auswählen';
+
+  @override
+  String get deskSpeech => 'Sprachausgabe';
+
+  @override
+  String get deskMenuView => 'Darstellung';
+
+  @override
+  String get deskMenuHelp => 'Hilfe';
+
+  @override
+  String get deskWebsite => 'Busclear-Website';
 
   @override
   String get monitorConnectionLost => 'Verbindung getrennt.';
@@ -3967,6 +4038,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chartsClear => 'Alle entfernen';
 
   @override
+  String get chartsRemoveSeries => 'Aus dem Diagramm nehmen';
+
+  @override
   String get chartsResize => 'Diagrammhöhe ziehen';
 
   @override
@@ -4501,6 +4575,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Unterspannung: Das Netzteil liefert zu wenig. Ein Netzteil mit 5,1 V und 3 A verwenden, beim Pi 5 mit 5 A.';
 
   @override
+  String get boxHealthDataOnSdCard =>
+      'Die SSD fehlt oder ließ sich nicht einbinden: Die Box speichert gerade auf der SD-Karte, getrennt vom bisherigen Verlauf. Kabel und SSD prüfen und die Box neu starten.';
+
+  @override
   String get boxHealthThrottled =>
       'Der Pi drosselt gerade wegen Hitze. Das Gehäuse braucht mehr Luft oder einen Kühlkörper.';
 
@@ -4748,6 +4826,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get planNothingRestored => 'Keine früheren Käufe gefunden.';
+
+  @override
+  String get planLoadingOffers => 'Die Preise werden geladen …';
 
   @override
   String get planNoOffers => 'Die Angebote sind gerade nicht erreichbar. Bitte die Internetverbindung prüfen.';
@@ -9178,6 +9259,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get customerNotes => 'Notizen';
 
   @override
+  String customerCopyField(String field) {
+    return '$field kopieren';
+  }
+
+  @override
   String get customerInterval => 'Wartungsintervall in Monaten';
 
   @override
@@ -10711,6 +10797,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Speicher voll: Die Box zeichnet gerade nicht auf. Ältere Tage sind schon gelöscht. Platz schaffen oder Aufbewahrung verkürzen, dann läuft es von selbst weiter.';
 
   @override
+  String get boxLowSpaceElsewhere =>
+      'Speicher voll durch andere Daten: Busclear hat seinen Verlauf behalten, weil Löschen kaum Platz brächte, und zeichnet gerade nicht auf. Platz auf dem Gerät schaffen, dann läuft es von selbst weiter.';
+
+  @override
+  String get addonRecordingPaused => 'Aufzeichnung pausiert (über MQTT). Mit demselben Schalter geht es weiter.';
+
+  @override
   String get cloudSyncFeature => 'Abgleich zwischen deinen Geräten';
 
   @override
@@ -11275,6 +11368,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String boxPlainRefused(String address) {
     return '$address liegt nicht im lokalen Netz und ist nur unverschlüsselt (HTTP) erreichbar. Die App schickt den Zugang dorthin nicht: Er wäre unterwegs für jeden lesbar. Auf der Seite der Box unter HTTPS einen neuen QR-Code erzeugen und scannen, oder die Box im eigenen Netz verbinden.';
   }
+
+  @override
+  String get boxCertTitle => 'Verschlüsselung übernehmen?';
+
+  @override
+  String boxCertBody(String fingerprint) {
+    return 'Die Box meldet ein Zertifikat. Mit ihm spricht die App ab jetzt verschlüsselt mit ihr und vertraut nur noch diesem. Gemeldet hat es die Box aber unverschlüsselt: Nur übernehmen, wenn du gerade im eigenen Netz oder im WLAN der Box bist.\n\nFingerabdruck: $fingerprint';
+  }
+
+  @override
+  String get boxCertKeep => 'Unverschlüsselt lassen';
+
+  @override
+  String get boxCertUse => 'Übernehmen';
 
   @override
   String get boxReplaceTitle => 'Gekoppelte Box ersetzen?';
@@ -13031,6 +13138,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Box hat die Anfrage nicht verarbeitet. Versuch es noch einmal; bleibt es dabei, hilft das Diagnosepaket.';
 
   @override
+  String get boxExportBusy => 'Es läuft schon ein Export. Bitte warten, bis er fertig ist.';
+
+  @override
+  String get boxNoHistoryYet => 'Es ist noch kein Verlauf aufgezeichnet.';
+
+  @override
   String get addonDisconnected => 'Die Verbindung zum Add-on ist getrennt.';
 
   @override
@@ -13605,6 +13718,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String usKnownRemoved(String sender) {
+    return '$sender nicht mehr bekannt';
+  }
+
+  @override
   String get usLearnNow => 'Aktuelle Sender übernehmen';
 
   @override
@@ -13659,6 +13777,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pcNeedTwoDetail => 'Importiere das geänderte ETS-Projekt, dann entsteht ein neuer Stand.';
+
+  @override
+  String get pcImport => 'ETS-Projekt importieren';
 
   @override
   String get pcSameState => 'Vorher und Nachher sind derselbe Stand.';
@@ -13767,7 +13888,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String scExplain(int days, int hours) {
-    return 'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis $days Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus viel länger still als sonst üblich (mindestens eine halbe Stunde, spätestens nach $hours Stunden), zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.';
+    return 'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis $days Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Zeit ohne Aufzeichnung (App geschlossen, keine Busverbindung, Box oder Add-on aus) zählt nicht als beobachtet, ein ruhiger Bus bei laufender Aufzeichnung schon, auch nachts. Bei älterem Verlauf ohne diese Angabe gilt eine Stille als Lücke, wenn sie viel länger ist als sonst üblich (mindestens eine halbe Stunde, spätestens nach $hours Stunden). Die App fragt nichts ab.';
   }
 
   @override

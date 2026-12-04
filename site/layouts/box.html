@@ -17,6 +17,7 @@
 <html lang="{{ site.Language.LanguageCode }}" data-product="knx">
 {{ partial "head.html" (dict "page" . "title" (printf "%s · %s" .Title site.Title) "description" .Description "image" (printf "images/og-box-%s.png" site.Language.Lang)) }}
 <body class="hz tz tz-box">
+<a class="knx-skip" href="#main">{{ i18n "skip" }}</a>
 {{ partial "horizont/nav/horizon.html" (dict
     "product" "knx"
     "place" (printf "%s / %s" site.Title .Title)
@@ -111,7 +112,7 @@
       {{- range $b.faq.items }}
       <details>
         <summary>{{ .q }}{{ partial "horizont/symbol.html" "expand_more" }}</summary>
-        <p>{{ .a | markdownify }}</p>
+        <p>{{ partial "live.html" (dict "ctx" . "key" "a") | markdownify }}</p>
       </details>
       {{- end }}
     </div>

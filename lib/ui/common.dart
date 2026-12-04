@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -182,6 +183,66 @@ Future<T> withProgress<T>(BuildContext context, String label, Future<T> Function
   );
   try {
     return await work();
+  } finally {
+    if (showing) navigator.pop();
+    showing = false;
+  }
+}
+
+/// Like [withProgress] for waits that depend on the network (the box, the add-on), with
+/// "cancel": `null` when the user stopped waiting. The [work] itself runs on (a server keeps
+/// building); only its result, or its error, is dropped.
+Future<T?> withCancelableProgress<T>(BuildContext context, String label, Future<T> Function() work) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final done = Completer<T?>();
+  var showing = true;
+  unawaited(
+    showAdaptiveDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      useRootNavigator: true,
+      builder: (dialog) => PopScope(
+        canPop: false,
+        child: AlertDialog.adaptive(
+          content: Material(
+            type: MaterialType.transparency,
+            child: Row(
+              children: [
+                const CircularProgressIndicator.adaptive(),
+                const SizedBox(width: HzSpace.s16),
+                Expanded(child: Text(label)),
+              ],
+            ),
+          ),
+          actions: [
+            horizontDialogAction(
+              dialog,
+              label: s.commonCancel,
+              onPressed: () {
+                if (!done.isCompleted) done.complete(null);
+                if (showing) Navigator.of(dialog).pop();
+                showing = false;
+              },
+            ),
+          ],
+        ),
+      ),
+    ).whenComplete(() => showing = false),
+  );
+  // Future.sync: an error thrown before the first await also ends in [done], so the dialog,
+  // which cannot be dismissed otherwise, closes.
+  unawaited(
+    Future.sync(work).then(
+      (value) {
+        if (!done.isCompleted) done.complete(value);
+      },
+      onError: (Object e, StackTrace st) {
+        if (!done.isCompleted) done.completeError(e, st);
+      },
+    ),
+  );
+  try {
+    return await done.future;
   } finally {
     if (showing) navigator.pop();
     showing = false;
@@ -827,4 +888,33 @@ class SwitchHint extends StatelessWidget {
 /// disposing immediately leads to "used after being disposed".
 void disposeAfterDialog(TextEditingController controller) {
   Future<void>.delayed(const Duration(seconds: 1), controller.dispose);
+}
+
+/// [horizontDialogAction] that can be off ([onPressed] `null`), e.g. "create" until a form is
+/// complete: greyed out the way the platform shows a disabled dialog action.
+Widget dialogAction(
+  BuildContext context, {
+  required String label,
+  required VoidCallback? onPressed,
+  bool primary = false,
+  bool destructive = false,
+}) {
+  if (onPressed != null) {
+    return horizontDialogAction(
+      context,
+      label: label,
+      onPressed: onPressed,
+      primary: primary,
+      destructive: destructive,
+    );
+  }
+  return switch (Theme.of(context).platform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => CupertinoDialogAction(
+      isDefaultAction: primary,
+      isDestructiveAction: destructive,
+      child: Text(label),
+    ),
+    _ when primary => FilledButton(onPressed: null, child: Text(label)),
+    _ => TextButton(onPressed: null, child: Text(label)),
+  };
 }

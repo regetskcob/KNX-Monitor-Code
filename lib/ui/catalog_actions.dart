@@ -203,7 +203,11 @@ class CatalogTile extends StatelessWidget {
         ];
         final close = onDismiss == null
             ? null
-            : IconButton(tooltip: s.commonDismiss, onPressed: onDismiss, icon: const Icon(AppIcons.close, size: 18));
+            : IconButton(
+                tooltip: s.commonDismiss,
+                onPressed: onDismiss,
+                icon: const Icon(AppIcons.close, size: HzIconSize.row),
+              );
         final icon = Icon(loaded ? AppIcons.project : AppIcons.noProject, color: loaded ? hz.text : hz.textMuted);
         return _TileFrame(
           child: LayoutBuilder(

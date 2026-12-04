@@ -7,6 +7,7 @@ import '../platform/addon.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import 'common.dart' show LoadingHint;
 import 'recordings_screen.dart' show RecordingsScreen;
 import 'support_package_screen.dart';
 import 'telegram_row.dart' show formatDate, formatTime;
@@ -175,7 +176,7 @@ class _ServerRestartsPanelState extends State<ServerRestartsPanel> {
                 Text(widget.box ? s.restartsIntroBox : s.restartsIntro, style: muted),
                 const SizedBox(height: Gap.section),
                 if (snapshot.connectionState != ConnectionState.done)
-                  const Center(child: CircularProgressIndicator.adaptive())
+                  const LoadingHint()
                 else if (snapshot.hasError)
                   Text(s.restartsUnavailable, style: muted)
                 else if (snapshot.data!.isEmpty)

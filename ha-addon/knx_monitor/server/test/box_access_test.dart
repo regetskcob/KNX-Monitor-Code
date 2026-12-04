@@ -589,7 +589,10 @@ void main() {
     );
     expect(short, contains('mindestens 8'));
     // Without or with a wrong current password nothing changes.
-    for (final body in ['password=neues-passwort', 'current=falsch12&password=neues-passwort']) {
+    for (final body in [
+      'password=neues-passwort&password2=neues-passwort',
+      'current=falsch12&password=neues-passwort&password2=neues-passwort',
+    ]) {
       final (_, page, _) = await send('/pair/password', method: 'POST', auth: basic('richtig123'), body: body);
       expect(page, contains('aktuelle Passwort stimmt nicht'));
     }
@@ -598,7 +601,7 @@ void main() {
       '/pair/password',
       method: 'POST',
       auth: basic('richtig123'),
-      body: 'current=richtig123&password=neues-passwort',
+      body: 'current=richtig123&password=neues-passwort&password2=neues-passwort',
     );
     expect((await send('/api/bus', auth: basic('richtig123'))).$1, 401);
     expect((await send('/api/bus', auth: basic('neues-passwort'))).$1, 200);
@@ -746,7 +749,7 @@ void main() {
         method: 'POST',
         cookie: first,
         origin: own(),
-        body: 'current=richtig123&password=neues-passwort',
+        body: 'current=richtig123&password=neues-passwort&password2=neues-passwort',
       );
       expect(access.checkPassword('neues-passwort'), isTrue);
       expect((await send('/api/bus', cookie: first)).$1, 401);

@@ -270,6 +270,71 @@ class TelegramLog extends ChangeNotifier {
     }
   }
 
+  /// What [clear] throws away, to put it back with [restore] ("undo").
+  LogSnapshot snapshot() => LogSnapshot._(
+    log: [...log],
+    frozen: _frozenLength,
+    latest: Map.of(latest),
+    counts: Map.of(counts),
+    history: {
+      for (final e in history.entries) e.key: [...e.value],
+    },
+    historyTimes: {
+      for (final e in historyTimes.entries) e.key: [...e.value],
+    },
+    sums: Map.of(_sums),
+    samples: Map.of(_samples),
+    typeCounts: Map.of(typeCounts),
+    sentCount: sentCount,
+    repeatedCount: repeatedCount,
+  );
+
+  /// Puts the state of [before] back (undoing [clear]), followed by what arrived since. The
+  /// statistics come from [before], not from its list: they also cover what the list had already
+  /// dropped (limit, age). A pause shows the telegrams of [before] again, what arrived since
+  /// waits behind them.
+  void restore(LogSnapshot before) {
+    final since = [...log];
+    final wasPaused = paused;
+    _frozenLength = null;
+    log.clear();
+    _reads.clear();
+    _openReads.clear();
+    for (final t in before.log) {
+      _insert(t);
+    }
+    latest
+      ..clear()
+      ..addAll(before.latest);
+    counts
+      ..clear()
+      ..addAll(before.counts);
+    history
+      ..clear()
+      ..addAll({
+        for (final e in before.history.entries) e.key: [...e.value],
+      });
+    historyTimes
+      ..clear()
+      ..addAll({
+        for (final e in before.historyTimes.entries) e.key: [...e.value],
+      });
+    _sums
+      ..clear()
+      ..addAll(before.sums);
+    _samples
+      ..clear()
+      ..addAll(before.samples);
+    typeCounts.addAll(before.typeCounts);
+    sentCount = before.sentCount;
+    repeatedCount = before.repeatedCount;
+    if (wasPaused) _frozenLength = (before.frozen ?? log.length).clamp(0, log.length);
+    for (final t in since) {
+      _insert(t);
+    }
+    notifyListeners();
+  }
+
   void clear() {
     log.clear();
     _reads.clear();
@@ -294,4 +359,37 @@ class TelegramLog extends ChangeNotifier {
     pulse.dispose();
     super.dispose();
   }
+}
+
+/// The state of a [TelegramLog] before [TelegramLog.clear], for [TelegramLog.restore].
+@immutable
+class LogSnapshot {
+  const LogSnapshot._({
+    required this.log,
+    required this.frozen,
+    required this.latest,
+    required this.counts,
+    required this.history,
+    required this.historyTimes,
+    required this.sums,
+    required this.samples,
+    required this.typeCounts,
+    required this.sentCount,
+    required this.repeatedCount,
+  });
+
+  /// The telegrams in the list, oldest first.
+  final List<Telegram> log;
+
+  /// How many of [log] were shown while paused; `null` without a pause.
+  final int? frozen;
+  final Map<int, Telegram> latest;
+  final Map<int, int> counts;
+  final Map<int, List<double>> history;
+  final Map<int, List<DateTime>> historyTimes;
+  final Map<int, double> sums;
+  final Map<int, int> samples;
+  final Map<TelegramType, int> typeCounts;
+  final int sentCount;
+  final int repeatedCount;
 }

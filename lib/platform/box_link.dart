@@ -73,7 +73,30 @@ final class BoxLink {
   /// Plain HTTP to an address outside the local network: whatever the app sends there crosses the
   /// internet readable for everyone on the way. Nothing secret goes over such a link: the app
   /// refuses before it sends (`addon_io.dart`).
-  bool get plainOverInternet => !encrypted && !isLocal && !isHomeName(url.host);
+  bool get plainOverInternet =>
+      !encrypted && !isLocal && !isHomeName(url.host) && !_pairedLabels.contains(url.host.toLowerCase());
+
+  /// Single-label hosts of boxes paired before 1.15, when such a name still counted as home
+  /// network ([isHomeName]). Their stored pairing keeps plain HTTP, so an update does not cut off
+  /// a box that worked; a new pairing to such a name is refused. Filled by [grandfather] when the
+  /// stored pairing is loaded, emptied by [forgetGrandfathered] when it is deleted.
+  static final _pairedLabels = <String>{};
+
+  /// Whether [link] is a stored pairing [grandfather] keeps: device access over plain HTTP to a
+  /// single-label host (`nas`).
+  static bool isGrandfathered(BoxLink link) {
+    final host = link.url.host.toLowerCase();
+    return link.key.isNotEmpty && !link.encrypted && host.isNotEmpty && !host.contains('.') && !host.contains(':');
+  }
+
+  /// Keeps plain HTTP to the host of [stored], a pairing already in the device's storage, if it
+  /// [isGrandfathered]. Never for a link that is about to be paired.
+  static void grandfather(BoxLink stored) {
+    if (isGrandfathered(stored)) _pairedLabels.add(stored.url.host.toLowerCase());
+  }
+
+  /// Ends [grandfather] (the pairing was deleted).
+  static void forgetGrandfathered() => _pairedLabels.clear();
 
   /// Plain HTTP that leaves this device: whoever answers under the address reads what the app
   /// sends, and nothing proves it is the paired box (no certificate to recognise it by). The
@@ -89,16 +112,18 @@ final class BoxLink {
     return parts.length == 4 && parts.first == '127' && parts.every(RegExp(r'^[0-9]{1,3}$').hasMatch);
   }
 
-  /// Whether [rawHost] is a name only the home network can resolve: a single label (`nas`,
-  /// `busclear`) or one under a domain reserved for private use (`.home.arpa`, RFC 8375;
-  /// `.internal`). The network the device is in answers such a name itself, as it does for a
-  /// private address, so plain HTTP to it stays allowed. Not `.fritz.box` and the like: `.box` is a public top-level domain, and outside the
-  /// home network such a name can belong to anyone.
+  /// Whether [rawHost] is a name only the home network can resolve: one under a domain reserved
+  /// for private use (`.home.arpa`, RFC 8375; `.internal`). The network the device is in answers
+  /// such a name itself, as it does for a private address, so plain HTTP to it stays allowed.
+  /// Not a single label (`nas`): the resolver may append a search domain of the network or the
+  /// provider and reach a host on the internet (a pairing from before 1.15 keeps it, see
+  /// [grandfather]). Not `.fritz.box` and the like: `.box` is a public
+  /// top-level domain, and outside the home network such a name can belong to anyone.
   static bool isHomeName(String rawHost) {
     final host = rawHost.toLowerCase();
     if (host.isEmpty || host.contains(':')) return false;
     if (RegExp(r'^[0-9.]+$').hasMatch(host)) return false;
-    return !host.contains('.') || host.endsWith('.home.arpa') || host.endsWith('.internal');
+    return host.endsWith('.home.arpa') || host.endsWith('.internal');
   }
 
   /// With the box password entered by hand (bare address on the desktop): pairs like the setup

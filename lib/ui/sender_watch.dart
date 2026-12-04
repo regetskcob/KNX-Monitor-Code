@@ -10,6 +10,7 @@ import '../platform/notify.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import 'common.dart' show dialogAction;
 import 'plan_screen.dart';
 
 /// Watcher template "Neue Sender melden": one rule that alerts once per individual address that is
@@ -82,60 +83,64 @@ class _NewSenderWatchDialogState extends State<NewSenderWatchDialog> {
     final theme = Theme.of(context);
     final hz = context.hz;
     final muted = theme.textTheme.bodyMedium?.copyWith(color: hz.textMuted);
-    return AlertDialog(
+    return AlertDialog.adaptive(
       title: Text(s.usTemplate),
-      content: SizedBox(
-        width: Widths.form,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(s.usExplain, style: muted),
-              if (!_project) ...[
+      // Material ground for the switches and notices inside the Cupertino dialog on Apple platforms.
+      content: Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          width: Widths.form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(s.usExplain, style: muted),
+                if (!_project) ...[
+                  const SizedBox(height: Gap.inner),
+                  HorizontNotice(HorizontStatus.info, icon: AppIcons.noProject, child: Text(s.usNoProject)),
+                ],
                 const SizedBox(height: Gap.inner),
-                HorizontNotice(HorizontStatus.info, icon: AppIcons.noProject, child: Text(s.usNoProject)),
-              ],
-              const SizedBox(height: Gap.inner),
-              MergeSemantics(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s.usLearn),
-                          Text(
-                            s.usSeenCount(_learnable.length),
-                            style: theme.textTheme.bodySmall?.copyWith(color: hz.textFaint),
-                          ),
-                        ],
+                MergeSemantics(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(s.usLearn),
+                            Text(
+                              s.usSeenCount(_learnable.length),
+                              style: theme.textTheme.bodySmall?.copyWith(color: hz.textFaint),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Switch.adaptive(value: _learn, onChanged: (v) => setState(() => _learn = v)),
-                  ],
+                      Switch.adaptive(value: _learn, onChanged: (v) => setState(() => _learn = v)),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: Gap.item),
-              MergeSemantics(
-                child: Row(
-                  children: [
-                    Expanded(child: Text(s.watchSound)),
-                    Switch.adaptive(value: _sound, onChanged: (v) => setState(() => _sound = v)),
-                  ],
-                ),
-              ),
-              if (!_complete) ...[
                 const SizedBox(height: Gap.item),
-                Text(s.usNeedsBaseline, style: theme.textTheme.bodySmall?.copyWith(color: hz.textMuted)),
+                MergeSemantics(
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(s.watchSound)),
+                      Switch.adaptive(value: _sound, onChanged: (v) => setState(() => _sound = v)),
+                    ],
+                  ),
+                ),
+                if (!_complete) ...[
+                  const SizedBox(height: Gap.item),
+                  Text(s.usNeedsBaseline, style: theme.textTheme.bodySmall?.copyWith(color: hz.textMuted)),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.commonCancel)),
-        FilledButton(onPressed: _complete ? _save : null, child: Text(s.watchCreate)),
+        horizontDialogAction(context, label: s.commonCancel, onPressed: () => Navigator.pop(context)),
+        dialogAction(context, label: s.watchCreate, primary: true, onPressed: _complete ? _save : null),
       ],
     );
   }
@@ -143,18 +148,27 @@ class _NewSenderWatchDialogState extends State<NewSenderWatchDialog> {
 
 /// The senders marked as known for the new-sender watcher: remove single ones, take over the
 /// senders heard since connecting. Project devices always count as known and are not listed.
-class KnownSendersDialog extends StatelessWidget {
+class KnownSendersDialog extends StatefulWidget {
   const KnownSendersDialog({super.key, this.seenSenders});
 
   /// Senders heard since connecting; `null` outside the live monitor (no "take over").
   final Set<int> Function()? seenSenders;
 
-  Future<void> _learn(BuildContext context) async {
+  @override
+  State<KnownSendersDialog> createState() => _KnownSendersDialogState();
+}
+
+class _KnownSendersDialogState extends State<KnownSendersDialog> {
+  /// Removed while the dialog is open: they stay in the list with "undo" (a snack bar would sit
+  /// under the dialog's barrier, out of reach).
+  final _removed = <int>{};
+
+  Future<void> _learn() async {
     final messenger = ScaffoldMessenger.of(context);
     final colors = context.hz;
     final devices = CatalogStore.instance.catalog.devices;
     final added = await WatchRules.instance.markKnown([
-      for (final a in seenSenders?.call() ?? const <int>{})
+      for (final a in widget.seenSenders?.call() ?? const <int>{})
         if (!devices.containsKey(a)) a,
     ]);
     messenger.showSnackBar(
@@ -166,50 +180,76 @@ class KnownSendersDialog extends StatelessWidget {
     );
   }
 
+  Future<void> _remove(int address) async {
+    setState(() => _removed.add(address));
+    await WatchRules.instance.forgetKnown(address);
+  }
+
+  Future<void> _undo(int address) async {
+    setState(() => _removed.remove(address));
+    await WatchRules.instance.markKnown([address]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hz = context.hz;
     final data = context.hzTheme.data;
-    return AlertDialog(
+    return AlertDialog.adaptive(
       title: Text(s.usKnown),
-      content: SizedBox(
-        width: Widths.form,
-        child: ValueListenableBuilder(
-          valueListenable: WatchRules.instance,
-          builder: (context, _, _) {
-            final known = (WatchRules.instance.senderRule?.known ?? const <int>{}).toList()..sort();
-            if (known.isEmpty) {
-              return Text(s.usKnownEmpty, style: theme.textTheme.bodyMedium?.copyWith(color: hz.textMuted));
-            }
-            return ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: Widths.form),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final a in known)
-                    Row(
-                      children: [
-                        Expanded(child: Text(formatIndividual(a), style: data)),
-                        IconButton(
-                          tooltip: s.usKnownRemove(formatIndividual(a)),
-                          onPressed: () => WatchRules.instance.forgetKnown(a),
-                          icon: Icon(AppIcons.clear, color: hz.textMuted),
+      // Material ground for the buttons inside the Cupertino dialog on Apple platforms.
+      content: Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          width: Widths.form,
+          child: ValueListenableBuilder(
+            valueListenable: WatchRules.instance,
+            builder: (context, _, _) {
+              final known = WatchRules.instance.senderRule?.known ?? const <int>{};
+              final shown = {...known, ..._removed}.toList()..sort();
+              if (shown.isEmpty) {
+                return Text(s.usKnownEmpty, style: theme.textTheme.bodyMedium?.copyWith(color: hz.textMuted));
+              }
+              return ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: Widths.form),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final a in shown)
+                      if (_removed.contains(a) && !known.contains(a))
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                s.usKnownRemoved(formatIndividual(a)),
+                                style: theme.textTheme.bodyMedium?.copyWith(color: hz.textMuted),
+                              ),
+                            ),
+                            TextButton(onPressed: () => _undo(a), child: Text(s.commonUndo)),
+                          ],
+                        )
+                      else
+                        Row(
+                          children: [
+                            Expanded(child: Text(formatIndividual(a), style: data)),
+                            IconButton(
+                              tooltip: s.usKnownRemove(formatIndividual(a)),
+                              onPressed: () => _remove(a),
+                              icon: Icon(AppIcons.clear, color: hz.textMuted),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
       actions: [
-        if (seenSenders != null) TextButton(onPressed: () => _learn(context), child: Text(s.usLearnNow)),
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(MaterialLocalizations.of(context).okButtonLabel),
-        ),
+        if (widget.seenSenders != null) horizontDialogAction(context, label: s.usLearnNow, onPressed: _learn),
+        // Changes apply at once: the dialog only closes.
+        horizontDialogAction(context, label: s.commonClose, primary: true, onPressed: () => Navigator.pop(context)),
       ],
     );
   }

@@ -21,6 +21,7 @@ import '../theme/palette.dart';
 import '../l10n/locale_controller.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'figure_box.dart' show showInfoDialog;
 import 'server_restarts.dart';
 import 'log_view.dart';
 import 'more_menu.dart';
@@ -822,19 +823,7 @@ class _HistoryCardState extends State<_HistoryCard> {
       trailing: IconButton(
         tooltip: s.historyTitle,
         icon: Icon(AppIcons.info, color: hz.textMuted),
-        onPressed: () => showAdaptiveDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog.adaptive(
-            title: Text(s.historyTitle),
-            content: Text(s.historyExplain),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(MaterialLocalizations.of(context).okButtonLabel),
-              ),
-            ],
-          ),
-        ),
+        onPressed: () => showInfoDialog(context, title: s.historyTitle, content: Text(s.historyExplain)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1045,7 +1034,23 @@ class _HistoryCardState extends State<_HistoryCard> {
                                   }(),
                                   _ => null,
                                 },
-                                trailing: Text(_size(d.bytes), style: dayStyle),
+                                // Deleting is visible in the "more" menu, not only behind a long press.
+                                trailing: !_history.canDelete
+                                    ? Text(_size(d.bytes), style: dayStyle)
+                                    : Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(_size(d.bytes), style: dayStyle),
+                                          PopupMenuButton<VoidCallback>(
+                                            tooltip: s.commonMore,
+                                            icon: Icon(AppIcons.more, color: hz.textMuted),
+                                            onSelected: (run) => run(),
+                                            itemBuilder: (_) => [
+                                              PopupMenuItem(value: () => _deleteDay(d), child: Text(s.commonDelete)),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
                                 onTap: () => _open(d),
                                 onLongPress: _history.canDelete ? () => _deleteDay(d) : null,
                               ),

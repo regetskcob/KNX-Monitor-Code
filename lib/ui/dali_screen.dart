@@ -256,9 +256,15 @@ class _DaliScreenState extends State<DaliScreen> {
                 itemBuilder: (_) => [
                   if (hasEmergency) PopupMenuItem(value: _openLog, child: Text(s.daliLogTitle)),
                   if (gateways.any((g) => g.trusted))
-                    PopupMenuItem(value: () => addDaliWatch(context), child: Text(s.daliWatchTemplate)),
+                    PopupMenuItem(
+                      value: () => addDaliWatch(context),
+                      child: Text(lockedLabel(s.daliWatchTemplate, Feature.watcher)),
+                    ),
                   if (gateways.any((g) => _store.groupsOf(g.address).any((x) => x.switchGroup != null)))
-                    PopupMenuItem(value: _openCommissioning, child: Text(s.daliCommTitle)),
+                    PopupMenuItem(
+                      value: _openCommissioning,
+                      child: Text(lockedLabel(s.daliCommTitle, Feature.commissioning)),
+                    ),
                   PopupMenuItem(value: _settings, child: Text(s.daliSettings)),
                 ],
               ),
@@ -715,12 +721,7 @@ class _DaliScreenState extends State<DaliScreen> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  s.daliGridTitle.toUpperCase(),
-                  style: context.mono(theme.textTheme.labelSmall).copyWith(color: hz.textMuted),
-                ),
-              ),
+              Expanded(child: Kennung(s.daliGridTitle)),
               Text(
                 s.daliGridUsed(gear.where((g) => g.address != null).length),
                 style: theme.textTheme.bodySmall?.copyWith(color: hz.textMuted),

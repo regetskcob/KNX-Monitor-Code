@@ -170,6 +170,7 @@ class _InstallationCardState extends State<InstallationCard> {
             horizontDialogAction(
               context,
               label: confirm,
+              primary: true,
               destructive: true,
               onPressed: () => Navigator.pop(context, true),
             ),
@@ -346,7 +347,15 @@ class _InstallationCardState extends State<InstallationCard> {
           ),
         ),
       const PopupMenuDivider(),
-      PopupMenuItem(value: _openCustomers, child: Text(s.installationCustomers)),
+      PopupMenuItem(
+        value: _openCustomers,
+        // Existing files stay readable without Pro; only starting the first one is locked.
+        child: Text(
+          CustomerStore.instance.entries.isEmpty
+              ? lockedLabel(s.installationCustomers, Feature.customerRecords)
+              : s.installationCustomers,
+        ),
+      ),
       PopupMenuItem(value: () => pickPackageFile(this.context), child: Text(s.packageOpenMenu)),
       PopupMenuItem(value: _create, child: Text(s.installationNew)),
       PopupMenuItem(value: () => _rename(active), child: Text(s.installationRename)),

@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/knx/knx_tunnel.dart';
 import 'package:knx_monitor/knx/multi_tunnel.dart';
 import 'package:knx_monitor/knx/telegram.dart';
+import 'package:knx_monitor/knx/shared_tunnel.dart';
 import 'package:knx_monitor/model/tap_points.dart';
+import 'package:knx_monitor/monitor_model.dart' show ownAddressesOf;
 
 class _Fake extends KnxTunnel {
   _Fake(super.host, {this.fail = false, int? address}) {
@@ -58,6 +60,20 @@ Telegram _t(int hop) => Telegram(
 );
 
 void main() {
+  test('own addresses: every tap point of a multi connection and of the server', () {
+    final a = _Fake('a', address: 0x1123), b = _Fake('b', address: 0x1223);
+    final multi = MultiTunnel([a, b], names: const ['A', 'B']);
+    addTearDown(multi.dispose);
+    expect(ownAddressesOf(multi), containsAll([0x1123, 0x1223]));
+    expect(ownAddressesOf(a), {0x1123});
+    expect(ownAddressesOf(null), isEmpty);
+    final shared = SharedTunnel()
+      ..tunnelAddress = 0x11FA
+      ..tapAddresses = {0x11FB};
+    addTearDown(shared.dispose);
+    expect(ownAddressesOf(shared), {0x11FA, 0x11FB});
+  });
+
   test('merges two tap points into one telegram with a sighting', () async {
     final a = _Fake('a', address: 0x1123), b = _Fake('b', address: 0x1223);
     final m = MultiTunnel([a, b], names: ['A', 'B']);

@@ -171,6 +171,7 @@ class _LockViewState extends State<_LockView> {
             horizontDialogAction(
               context,
               label: confirm,
+              primary: true,
               destructive: true,
               onPressed: () => Navigator.pop(context, true),
             ),

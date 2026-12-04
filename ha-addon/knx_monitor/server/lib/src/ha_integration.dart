@@ -412,6 +412,7 @@ class HaIntegration {
         'days': storage['days'],
         'free': storage['free'],
         'low_space': bus.recorder.lowSpace,
+        'low_space_elsewhere': bus.recorder.lowSpace && bus.recorder.spaceTakenElsewhere,
         'dropped': bus.recorder.dropped,
         'dropped_low_space': bus.recorder.droppedLowSpace,
       },

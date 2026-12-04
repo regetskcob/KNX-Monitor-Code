@@ -270,6 +270,28 @@ void main() {
     }
   });
 
+  test('a failing way does not cost the others the event', () async {
+    final fired = <String>[];
+    final core = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    core.listen((r) async {
+      fired.add(r.uri.path);
+      await r.drain<void>();
+      await (r.response..statusCode = 200).close();
+    });
+    try {
+      final sink = serverEventSink(
+        channel: EventChannel(),
+        homeAssistant: HomeAssistant(token: 't', base: Uri.parse('http://127.0.0.1:${core.port}/')),
+        // Like the MQTT client while the broker restarts.
+        others: (_, _) => throw StateError('connection lost'),
+      );
+      await sink(HomeAssistant.alarmEvent, {'active': true});
+      expect(fired, ['/api/events/${HomeAssistant.alarmEvent}']);
+    } finally {
+      await core.close(force: true);
+    }
+  });
+
   test('Sec-WebSocket-Accept wie in RFC 6455', () {
     expect(EventChannel.acceptKey('dGhlIHNhbXBsZSBub25jZQ=='), 's3pPLMBiTxaQ9kYGzzhZRbK+xOo=');
   });

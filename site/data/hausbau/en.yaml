@@ -243,7 +243,7 @@ state:
   - feature: busview
     part: '**Bus on the floor plan**'
     where: App, add-on and card for dashboards
-  tiers: '**Free and Plus:** Free are wishes, room book, one level with floor plan, channel count, PDF without dimensions, CSV, the home plan file and sharing. Plus covers checks, deadlines, more levels, dimensions in the PDF, DXF, and linking and walk-through after moving in. The bus on the floor plan has its first level in every tier. In the beta everything is still free, nothing can be bought yet. [The tiers at a glance](/en/#roadmap)'
+  tiers: '**Free and Plus:** Free are wishes, room book, one level with floor plan, channel count, PDF without dimensions, CSV, the home plan file and sharing. Plus covers checks, deadlines, more levels, dimensions in the PDF, DXF, and linking and walk-through after moving in. The bus on the floor plan has its first level in every tier. In the beta everything is still free, nothing can be bought yet. [The tiers at a glance](/en/changelog/#prices)'
 talk:
   label: Have your say
   title: Building right now? Tell us what you miss when planning.
@@ -270,7 +270,7 @@ faq:
   - q: Does the app tell me what KNX costs?
     a: 'It shows what can be calculated from the plan: channels, devices and reserve. That lets you compare quotes on the same basis. Prices come from your contractor''s quote.'
   - q: What is free, and what do I need Plus for?
-    a: 'Free are wishes, room book, one level with floor plan, channel count, PDF without dimensions, CSV, the home plan file and sharing. Plus covers checks, deadlines, more levels, dimensions in the PDF, DXF, and linking and walk-through after moving in. The bus on the floor plan has its first level in every tier. In the beta everything is still free, nothing can be bought yet. The tiers are in the [roadmap on the home page](/en/#roadmap).'
+    a: 'Free are wishes, room book, one level with floor plan, channel count, PDF without dimensions, CSV, the home plan file and sharing. Plus covers checks, deadlines, more levels, dimensions in the PDF, DXF, and linking and walk-through after moving in. The bus on the floor plan has its first level in every tier. In the beta everything is still free, nothing can be bought yet. The tiers are with the [prices in the roadmap](/en/changelog/#prices).'
   - q: Where do my floor plan and wishes live?
     a: On your device. You can pass them on as a file, yourself and only if you want to.
   - q: How does this differ from the page "Home builder package"?

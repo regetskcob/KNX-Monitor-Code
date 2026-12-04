@@ -115,7 +115,8 @@ class Recording {
     imported: imported,
   );
 
-  Map<String, Object?> toJson() => {
+  /// [telegrams] `false` leaves out the telegrams (see [encode]).
+  Map<String, Object?> toJson({bool telegrams = true}) => {
     'v': 1,
     'id': id,
     'name': name,
@@ -125,14 +126,15 @@ class Recording {
     'gateway': gateway,
     'project': project,
     'installation': ?installation,
-    'telegrams': [for (final t in telegrams) t.toJson()],
+    if (telegrams) 'telegrams': [for (final t in this.telegrams) t.toJson()],
     if (annotations.isNotEmpty) 'annotations': [for (final a in annotations) a.toJson()],
     'diagnostics': ?diagnostics,
     'taps': ?taps?.toJson(),
     'imported': ?imported?.toJson(),
   };
 
-  factory Recording.fromJson(Map<String, Object?> j) => Recording(
+  /// [telegrams]: already read (see [decode]); otherwise from `telegrams` in [j].
+  factory Recording.fromJson(Map<String, Object?> j, {List<Telegram>? telegrams}) => Recording(
     id: j['id']! as String,
     name: j['name']! as String,
     note: j['note'] as String?,
@@ -141,13 +143,88 @@ class Recording {
     gateway: j['gateway'] as String?,
     project: j['project'] as String?,
     installation: j['installation'] as String?,
-    telegrams: [for (final t in j['telegrams']! as List) Telegram.fromJson(t as Map<String, Object?>)],
+    telegrams: telegrams ?? [for (final t in j['telegrams']! as List) Telegram.fromJson(t as Map<String, Object?>)],
     annotations: [for (final a in (j['annotations'] as List?) ?? const []) Annotation.fromJson((a as Map).cast())]
       ..sort((a, b) => a.time.compareTo(b.time)),
     diagnostics: (j['diagnostics'] as Map?)?.cast<String, Object?>(),
     taps: TapRecord.fromJson(j['taps']),
     imported: ImportOrigin.fromJson(j['imported']),
   );
+}
+
+/// A long recording (up to 500,000 telegrams, some 50 MB of JSON) takes seconds to encode or
+/// read. Done in one go on the UI thread it freezes the app, and going to the background it can
+/// get the app killed on iOS. Moving it to another isolate does not help: copying the telegrams
+/// there costs about half as much again, in one block. So both run here in slices of at most
+/// [_slice], with a pause between them for the frames.
+extension RecordingCodec on Recording {
+  static const _slice = Duration(milliseconds: 8);
+
+  /// Below these sizes everything runs in one go: it takes milliseconds, and a pause would only
+  /// cost a frame.
+  static const _manyTelegrams = 5000;
+  static const _longText = 500000;
+
+  /// The JSON text of [toJson], built in slices.
+  Future<String> encode() async {
+    final watch = Stopwatch()..start();
+    final head = jsonEncode(toJson(telegrams: false));
+    final out = StringBuffer(head.substring(0, head.length - 1))..write(',"telegrams":[');
+    var from = 0;
+    var first = true;
+    while (from < telegrams.length) {
+      // Measure a slice instead of guessing its size: telegrams differ, devices differ.
+      var to = from;
+      final slice = <Object?>[];
+      final sliced = telegrams.length >= _manyTelegrams;
+      while (to < telegrams.length && (!sliced || slice.length < 64 || watch.elapsed < _slice)) {
+        slice.add(telegrams[to++].toJson());
+      }
+      final text = jsonEncode(slice);
+      if (text.length > 2) {
+        if (!first) out.write(',');
+        out.write(text.substring(1, text.length - 1));
+        first = false;
+      }
+      from = to;
+      if (from < telegrams.length) {
+        await Future<void>.delayed(Duration.zero);
+        watch.reset();
+      }
+    }
+    out.write(']}');
+    return out.toString();
+  }
+
+  /// Reads a recording from its JSON text in slices (see [encode]).
+  static Future<Recording> decode(String text) async {
+    final watch = Stopwatch()..start();
+    Object? parsed;
+    final sink = const JsonDecoder().startChunkedConversion(
+      ChunkedConversionSink<Object?>.withCallback((values) => parsed = values.single),
+    );
+    final sliced = text.length >= _longText;
+    const chunk = 1 << 18;
+    for (var i = 0; i < text.length; i += chunk) {
+      sink.add(text.substring(i, i + chunk < text.length ? i + chunk : text.length));
+      if (sliced && watch.elapsed >= _slice) {
+        await Future<void>.delayed(Duration.zero);
+        watch.reset();
+      }
+    }
+    sink.close();
+    final j = parsed! as Map<String, Object?>;
+    final raw = j['telegrams']! as List;
+    final telegrams = <Telegram>[];
+    for (var i = 0; i < raw.length; i++) {
+      telegrams.add(Telegram.fromJson(raw[i] as Map<String, Object?>));
+      if (sliced && i % 64 == 0 && watch.elapsed >= _slice) {
+        await Future<void>.delayed(Duration.zero);
+        watch.reset();
+      }
+    }
+    return Recording.fromJson(j, telegrams: telegrams);
+  }
 }
 
 /// Header data of a recording for the list (without loading telegrams).
@@ -332,7 +409,7 @@ class RecordingStore extends ChangeNotifier {
       try {
         final json = await _storage.read('$_dir/${f.name}');
         if (json != null) {
-          final summary = _summary(Recording.fromJson(jsonDecode(json) as Map<String, Object?>));
+          final summary = _summary(await RecordingCodec.decode(json));
           index[f.name] = (size: f.size, summary: summary);
         }
       } on Object catch (e) {
@@ -391,11 +468,32 @@ class RecordingStore extends ChangeNotifier {
   /// Number of saved recordings, without reading them.
   Future<int> count() async => (await _storage.list(_dir)).where((f) => f.name.endsWith('.json')).length;
 
-  Future<Recording> open(String id) async =>
-      Recording.fromJson(jsonDecode((await _storage.read(_path(id)))!) as Map<String, Object?>);
+  /// Saves started per recording, see [save]; [delete] counts too, so a save still encoding
+  /// then writes nothing.
+  final _saves = <String, int>{};
 
+  /// Recordings deleted in this session: a save whose write was already running removes the
+  /// file it just wrote again.
+  final _deleted = <String>{};
+
+  Future<Recording> open(String id) async => RecordingCodec.decode((await _storage.read(_path(id)))!);
+
+  /// Writes [r] whole. Encoding runs in slices ([RecordingCodec.encode]): the backup copy of a
+  /// running recording does not stall the monitor.
   Future<void> save(Recording r) async {
-    await _storage.write(_path(r.id), jsonEncode(r.toJson()));
+    // Encoding pauses: a newer copy of a running recording may start meanwhile. The older one
+    // then writes nothing, so it cannot land after the newer one.
+    final generation = _saves[r.id] = (_saves[r.id] ?? 0) + 1;
+    final text = await r.encode();
+    if (_saves[r.id] != generation) return;
+    await _storage.write(_path(r.id), text);
+    // Deleted while writing: the write may land after [delete] removed the file, so remove it
+    // again; no index entry or summary comes back.
+    if (_deleted.contains(r.id)) {
+      await _storage.delete(_path(r.id));
+      return;
+    }
+    if (_saves[r.id] != generation) return;
     final summary = _summary(r);
     await _reindex(r.id, summary);
     summaries = [summary, ...summaries.where((s) => s.id != r.id)]..sort((a, b) => b.started.compareTo(a.started));
@@ -403,6 +501,10 @@ class RecordingStore extends ChangeNotifier {
   }
 
   Future<void> delete(String id) async {
+    // A save of [id] still encoding (a running recording's backup copy) drops its write: it
+    // would bring the deleted recording back.
+    _saves[id] = (_saves[id] ?? 0) + 1;
+    _deleted.add(id);
     // Also remove the screenshots of the comments and of a diagnostic package.
     try {
       final r = await open(id);

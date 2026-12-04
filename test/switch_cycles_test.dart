@@ -100,7 +100,7 @@ class LiveLog extends TelegramLog {
 
 /// History reader whose [broken] days fail like a lost connection.
 class BrokenHistory extends FakeHistory {
-  BrokenHistory(super.byDay, this.broken);
+  BrokenHistory(super.byDay, this.broken, {super.recorded});
 
   final Set<DateTime> broken;
 
@@ -109,11 +109,29 @@ class BrokenHistory extends FakeHistory {
       broken.contains(day.date) ? throw const FileSystemException('connection lost') : super.telegrams(day);
 }
 
+/// Live log whose telegrams cannot be taken the first time (an unexpected failure while counting).
+class FlakyLog extends LiveLog {
+  var _failed = false;
+
+  @override
+  List<Telegram> get log {
+    if (_failed) return super.log;
+    _failed = true;
+    throw StateError('not ready');
+  }
+}
+
 /// History reader from memory.
 class FakeHistory implements HistoryReader {
-  FakeHistory(this.byDay);
+  FakeHistory(this.byDay, {this.recorded = Coverage.unknown});
 
   final Map<DateTime, List<Telegram>> byDay;
+
+  /// What [coverage] answers.
+  final Coverage recorded;
+
+  @override
+  Future<Coverage> coverage(DateTime from, DateTime to) async => recorded;
 
   @override
   Future<List<HistoryDay>> days() async => [for (final d in byDay.keys) HistoryDay(d, 'history/$d', 0)];
@@ -402,6 +420,87 @@ void main() {
     });
   });
 
+  group('Belegte Aufzeichnung (Dezember 2026)', () {
+    // Lebenszeichen sagen, wann aufgezeichnet wurde: Stille dazwischen ist ruhiger Bus.
+    Coverage recorded({List<(Duration, Duration)> gaps = const [], bool lead = false}) => Coverage(
+      since: _t0.subtract(const Duration(hours: 6)),
+      leadKnown: lead,
+      gaps: [for (final (a, b) in gaps) (from: _t0.add(a), to: _t0.add(b))],
+    );
+
+    test('Ruhige Nacht mit Lebenszeichen zählt voll, der Zustand bleibt', () {
+      final counter = CycleCounter([source('A')], coverage: recorded())
+        ..add([
+          bit('1/4/1', 1),
+          // Zwölf Stunden nichts auf dem Bus, die Aufzeichnung lief.
+          bit('1/4/1', 0, at: const Duration(hours: 12)),
+          bit('1/4/1', 1, at: const Duration(hours: 13)),
+        ]);
+      final a = counter.result.single;
+      expect(a.transitions, 2, reason: 'der Wechsel über die ruhige Nacht ist gesehen');
+      expect(a.observed, const Duration(hours: 13));
+    });
+
+    test('Lücke in den Lebenszeichen: ihre Zeit fehlt, der Zustand danach ist unbekannt', () {
+      final counter =
+          CycleCounter([
+            source('A'),
+          ], coverage: recorded(gaps: [(const Duration(hours: 2), const Duration(minutes: 150))]))..add([
+            bit('1/4/1', 1),
+            // Nur eine halbe Stunde nicht aufgezeichnet, mitten in vier Stunden Ruhe.
+            bit('1/4/1', 0, at: const Duration(hours: 4)),
+            bit('1/4/1', 1, at: const Duration(hours: 5)),
+          ]);
+      final a = counter.result.single;
+      expect(a.transitions, 1, reason: 'über die Lücke kann ein Wechsel fehlen');
+      expect(a.observed, const Duration(minutes: 270));
+    });
+
+    test('Ohne Belege bleibt die Schätzung aus der Stille', () {
+      final counter = CycleCounter([source('A')])
+        ..add([bit('1/4/1', 1), bit('1/4/1', 0, at: const Duration(hours: 12))]);
+      expect(counter.result.single.transitions, 0);
+      expect(counter.observed, Duration.zero);
+    });
+
+    test('Ruhige Zeit vor dem ersten und nach dem letzten Telegramm zählt mit', () async {
+      final day = DateTime(2026, 11, 2);
+      final count = (await countCycles(
+        sources: [source('A')],
+        capture: const [],
+        history: FakeHistory({
+          day: [bit('1/4/1', 1), bit('1/4/1', 0, at: const Duration(hours: 1))],
+        }, recorded: recorded(lead: true)),
+        clock: () => DateTime(2026, 11, 3),
+      ))!;
+      expect(count.observed, const Duration(hours: 24), reason: 'Mitternacht bis Mitternacht, aufgezeichnet');
+    });
+
+    test('Ein fehlender und ein unlesbarer Tag zählen nicht als beobachtet', () async {
+      final day1 = DateTime(2026, 11, 2);
+      final day3 = DateTime(2026, 11, 4);
+      final day4 = DateTime(2026, 11, 5);
+      final count = (await countCycles(
+        sources: [source('A')],
+        capture: const [],
+        history: BrokenHistory(
+          {
+            day1: [bit('1/4/1', 1)],
+            day3: [bit('1/4/1', 0, at: const Duration(hours: 48))],
+            day4: [bit('1/4/1', 1, at: const Duration(hours: 72))],
+          },
+          {day3},
+          recorded: recorded(lead: true),
+        ),
+        clock: () => DateTime(2026, 11, 6),
+      ))!;
+      expect(count.unreadable, 1);
+      // Tag 1 und Tag 4 aufgezeichnet; Tag 2 fehlt, Tag 3 unlesbar.
+      expect(count.observed, const Duration(hours: 48));
+      expect(count.channels.single.transitions, 0, reason: 'über die Lücke ist der Zustand unbekannt');
+    });
+  });
+
   group('Verlauf', () {
     test('Tage aufsteigend, dann nur die neueren Telegramme der Aufzeichnung', () async {
       final day1 = DateTime(2026, 11, 2);
@@ -539,6 +638,18 @@ void main() {
       );
       await settle(tester);
       expect(find.text('Ein Tag des Verlaufs ließ sich nicht lesen und fehlt in der Zählung.'), findsOneWidget);
+      expect(find.text('Küche Decke'), findsOneWidget);
+    });
+
+    testWidgets('Fehler beim Zählen: „Erneut versuchen“ zählt noch einmal', (tester) async {
+      final flaky = FlakyLog();
+      addTearDown(flaky.dispose);
+      await open(tester, SwitchCyclesScreen(log: flaky, history: history), const Size(375, 2400));
+      await settle(tester);
+      expect(find.text('Erneut versuchen'), findsOneWidget);
+      await tester.tap(find.text('Erneut versuchen'));
+      await settle(tester);
+      expect(find.text('Erneut versuchen'), findsNothing);
       expect(find.text('Küche Decke'), findsOneWidget);
     });
 

@@ -1,4 +1,4 @@
-// Busclear – dashboard card "Busclear Diagramm" (custom:knx-monitor-chart-card).
+// Busclear – dashboard card "Busclear-Diagramm" (custom:knx-monitor-chart-card).
 //
 // Shows a chart saved in the app on the Home Assistant dashboard.
 // The add-on puts this file into /config/www/knx-monitor/ on every start
@@ -27,7 +27,7 @@ const SERIES = {
 
 const TEXT = {
   de: {
-    name: 'Busclear Diagramm',
+    name: 'Busclear-Diagramm',
     description: 'Ein in Busclear gespeichertes Diagramm, direkt aus dem Busverlauf.',
     chart: 'Diagramm',
     hours: 'Zeitraum',
@@ -35,9 +35,8 @@ const TEXT = {
     range: { 1: '1 h', 6: '6 h', 24: '24 h', 168: '7 T' },
     loading: 'Lade …',
     noChart: 'Wähle in den Karteneinstellungen ein Diagramm.',
-    noCharts: 'Noch keine Diagramme. Lege sie im Busclear unter „Diagramme“ an.',
-    notFound: (n) => `Das Diagramm „${n}“ gibt es im Busclear nicht mehr.`,
-    locked: 'Diagramme im Dashboard gehören zu Busclear Plus.',
+    noCharts: 'Noch keine Diagramme. Lege sie in Busclear unter „Diagramme“ an.',
+    notFound: (n) => `Das Diagramm „${n}“ gibt es in Busclear nicht mehr.`,
     empty: 'Keine Werte in diesem Zeitraum.',
     error: (d) => `Busclear nicht erreichbar (${d}).`,
   },
@@ -52,7 +51,6 @@ const TEXT = {
     noChart: 'Choose a chart in the card settings.',
     noCharts: 'No charts yet. Create them in Busclear under “Charts”.',
     notFound: (n) => `The chart “${n}” no longer exists in Busclear.`,
-    locked: 'Charts on dashboards are part of Busclear Plus.',
     empty: 'No values in this time range.',
     error: (d) => `Busclear not reachable (${d}).`,
   },
@@ -296,7 +294,6 @@ class KnxMonitorChartCard extends HTMLElement {
     else if (this._error?.kind === 'notFound') body = `<div class="note">${esc(t.notFound(this._config.chart))}</div>`;
     else if (this._error && !data) body = `<div class="note">${esc(t.error(this._error.detail || this._error.kind))}</div>`;
     else if (!data) body = `<div class="note">${esc(t.loading)}</div>`;
-    else if (data.allowed === false) body = `<div class="note">${esc(t.locked)}</div>`;
     else body = `<div class="legend"></div><div class="plot"><svg></svg></div>`;
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>
       <div class="head"><div class="title" title="${esc(title)}">${esc(title)}</div>
@@ -308,7 +305,7 @@ class KnxMonitorChartCard extends HTMLElement {
         this._load();
       });
     }
-    if (data && data.allowed !== false && this.shadowRoot.querySelector('.plot')) this._draw(data);
+    if (data && this.shadowRoot.querySelector('.plot')) this._draw(data);
   }
 
   _draw(data) {

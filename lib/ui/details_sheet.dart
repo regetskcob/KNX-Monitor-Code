@@ -19,6 +19,7 @@ import 'write_confirm.dart';
 import '../catalog_store.dart';
 import '../knx/group_catalog.dart';
 import '../knx/knx_tunnel.dart';
+import '../monitor_model.dart' show ownAddressesOf;
 import '../export/pdf_export.dart';
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
@@ -453,17 +454,7 @@ class _TelegramDetailsState extends State<TelegramDetails> {
             Expanded(child: Kennung([t.destinationText, if (dpt != null) 'DPT $dpt'].join(' · '))),
             // Watcher for this address on/off: sound and notification as soon
             // as it is sent.
-            ValueListenableBuilder(
-              valueListenable: WatchRules.instance,
-              builder: (context, _, _) {
-                final rule = WatchRules.instance.forAddress(t.destination);
-                return IconButton(
-                  tooltip: rule == null ? lockedLabel(s.watchAdd, Feature.watcher) : s.watchRemove,
-                  onPressed: () => toggleWatch(context, t.destination),
-                  icon: Icon(AppIcons.watch, color: rule == null ? hz.textMuted : hz.accentText),
-                );
-              },
-            ),
+            WatchBell(address: t.destination),
             SoundAckButton(target: AckGroup(t.destination)),
             PopupMenuButton<VoidCallback>(
               tooltip: s.commonMore,
@@ -509,9 +500,20 @@ class _TelegramDetailsState extends State<TelegramDetails> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        s.detailsCurrent.toUpperCase(),
-                        style: theme.textTheme.labelSmall?.copyWith(color: hz.accentText, fontWeight: FontWeight.w600),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s.detailsCurrent,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: hz.accentText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          // The box opens the chart, which is Plus: the tier shows before the tap.
+                          if (widget.onOpenChart != null && chart.kind != ChartKind.none) ?lockBadge(Feature.charts),
+                        ],
                       ),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -567,7 +569,7 @@ class _TelegramDetailsState extends State<TelegramDetails> {
           ValueListenableBuilder(
             valueListenable: WatchRules.instance,
             builder: (context, _, _) {
-              if (!WatchRules.instance.isNewSender(t.source, own: {?tunnel?.tunnelAddress})) {
+              if (!WatchRules.instance.isNewSender(t.source, own: ownAddressesOf(tunnel))) {
                 return const SizedBox.shrink();
               }
               return Padding(
@@ -1068,7 +1070,7 @@ class _LinkTile extends StatelessWidget {
               padding: const EdgeInsets.only(top: HzSpace.s2),
               child: Icon(
                 link.sends ? AppIcons.sends : AppIcons.receives,
-                size: 16,
+                size: HzIconSize.inline,
                 color: highlight ? hz.accentText : hz.textMuted,
                 semanticLabel: link.sends ? s.detailsSends : s.detailsReceives,
               ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/l10n/app_localizations.dart';
@@ -14,11 +16,14 @@ import 'window.dart';
 import 'package:knx_monitor/l10n/delegates.dart';
 
 class _Store extends PlanSource {
-  _Store({this.list = const [], this.failing = false, this.awaiting = false});
+  _Store({this.list = const [], this.failing = false, this.awaiting = false, this.pending});
 
   final List<PlanOffer> list;
   final bool failing;
   final bool awaiting;
+
+  /// Offers that are still on their way.
+  final Future<List<PlanOffer>>? pending;
 
   @override
   bool get purchasable => true;
@@ -27,7 +32,8 @@ class _Store extends PlanSource {
   Future<Tier> current() async => Tier.free;
 
   @override
-  Future<List<PlanOffer>> offers() async => failing ? throw StateError('offline') : list;
+  Future<List<PlanOffer>> offers() async =>
+      failing ? throw StateError('offline') : await (pending ?? Future.value(list));
 
   @override
   Future<Tier> buy(PlanOffer offer) async => awaiting ? throw const PlanAwaitingApproval() : offer.tier;
@@ -69,6 +75,16 @@ void main() {
     await open(tester, const PlanScreen());
     expect(await top(tester, Tier.pro), lessThan(await top(tester, Tier.plus)));
   });
+  testWidgets('Angebote laden noch: Ladekreis mit Satz', (tester) async {
+    final offers = Completer<List<PlanOffer>>();
+    await tester.runAsync(() => Plan.instance.load(using: _Store(pending: offers.future)));
+    await open(tester, const PlanScreen());
+    expect(find.text('Die Preise werden geladen …'), findsWidgets);
+    offers.complete(const [_pro]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Die Preise werden geladen …'), findsNothing);
+  });
+
   group('Keine Angebote', () {
     Future<void> load(PlanSource source) async {
       await Plan.instance.load(using: source);

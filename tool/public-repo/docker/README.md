@@ -181,6 +181,7 @@ Images exist for amd64 and arm64 only, so a Raspberry Pi needs the 64-bit OS
 | `TZ` | Time zone for the daily history files, e.g. `Europe/Berlin`. |
 | `MQTT_HOST`, `MQTT_PORT`, `MQTT_USER`, `MQTT_PASSWORD`, `MQTT_SSL` | Optional MQTT broker (port 1883 by default, `MQTT_SSL=true` for TLS). |
 | `MQTT_DISCOVERY=false` | Leave out the Home Assistant discovery topics (recommended for ioBroker). |
+| `MQTT_RECORDING_SWITCH=off` | The recording switch over MQTT (`knx_monitor/recording/set`) turns continuous recording off entirely instead of only pausing it. Either way the server sends a notification. Default: pause. |
 | `MQTT_TELEGRAMS=true` | Every group telegram as JSON to `knx_monitor/telegram/…`, for your own database. Fields and options: [telegram stream](https://github.com/regetskcob/KNX-Monitor/blob/main/ha-addon/knx_monitor/DOCS.md#every-telegram-to-mqtt). |
 | `MQTT_REPEATS=true`, `MQTT_SECURE_TELEGRAMS=true` | Telegram stream: include repeated telegrams, and decrypted KNX Data Secure telegrams. |
 | `MQTT_RAW=true`, `MQTT_RAW_ONLY=true` | Telegram stream: add the raw data (cEMI frame, priority, key), or send only raw data without names and values. |

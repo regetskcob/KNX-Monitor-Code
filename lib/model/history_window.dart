@@ -30,6 +30,9 @@ abstract interface class HistoryReader {
 
   /// Telegrams of [day], sorted by time.
   Future<List<Telegram>> telegrams(HistoryDay day);
+
+  /// When the bus was really recorded between [from] and [to] ([Coverage]).
+  Future<Coverage> coverage(DateTime from, DateTime to);
 }
 
 /// The long-term history of the active installation (device, add-on or box).
@@ -41,6 +44,9 @@ class StoreHistoryReader implements HistoryReader {
 
   @override
   Future<List<Telegram>> telegrams(HistoryDay day) async => (await HistoryStore.instance.open(day, name: '')).telegrams;
+
+  @override
+  Future<Coverage> coverage(DateTime from, DateTime to) => HistoryStore.instance.coverage(from, to);
 }
 
 /// No long-term history: for a log the history does not belong to.
@@ -52,6 +58,10 @@ class NoHistoryReader implements HistoryReader {
 
   @override
   Future<List<Telegram>> telegrams(HistoryDay day) async => const [];
+
+  /// A recording or the demo house: when it was recorded is not known.
+  @override
+  Future<Coverage> coverage(DateTime from, DateTime to) async => Coverage.unknown;
 }
 
 /// Whether the long-term history of the active installation belongs to [log]:

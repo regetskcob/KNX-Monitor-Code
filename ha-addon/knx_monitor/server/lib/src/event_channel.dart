@@ -47,14 +47,29 @@ const eventsPath = '/ws/events';
 /// Event sink for [BusService.event]: every event goes to the event channel,
 /// to [others] (the MQTT device) and to Home Assistant through the Supervisor
 /// (does nothing without one), in that order and with the same data.
+///
+/// Each way is guarded on its own: a broker that is just restarting must
+/// neither cost Home Assistant the event nor end the server.
 Future<void> Function(String type, Map<String, Object?> data) serverEventSink({
   required EventChannel channel,
   required HomeAssistant homeAssistant,
   void Function(String type, Map<String, Object?> data)? others,
 }) => (type, data) async {
-  channel.publish(type, data);
-  others?.call(type, data);
-  await homeAssistant.fire(type, data);
+  void guarded(String way, void Function() send) {
+    try {
+      send();
+    } on Object catch (e) {
+      stderr.writeln('Ereignis $type an $way: $e');
+    }
+  }
+
+  guarded('/ws/events', () => channel.publish(type, data));
+  if (others != null) guarded('MQTT', () => others(type, data));
+  try {
+    await homeAssistant.fire(type, data);
+  } on Object catch (e) {
+    stderr.writeln('Ereignis $type an Home Assistant: $e');
+  }
 };
 
 class EventChannel {

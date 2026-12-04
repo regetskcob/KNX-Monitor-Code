@@ -75,6 +75,8 @@ class BoxConnection extends ChangeNotifier with WidgetsBindingObserver {
     // The keychain can take seconds at startup. The old state must not overwrite
     // a pairing made in the meantime.
     if (changes != _changes) return;
+    // Paired before single-label names stopped counting as home network: keeps working.
+    if (stored != null) BoxLink.grandfather(stored);
     saved = stored;
     Addon.box = saved != null && (prefs.getBool(_activeKey) ?? false) ? saved : null;
     notifyListeners();
@@ -105,6 +107,7 @@ class BoxConnection extends ChangeNotifier with WidgetsBindingObserver {
     _changes++;
     saved = null;
     Addon.box = null;
+    BoxLink.forgetGrandfathered();
     await _vault.delete(key: _linkKey);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_activeKey);

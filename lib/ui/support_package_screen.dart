@@ -598,7 +598,7 @@ class _SupportPackageScreenState extends State<SupportPackageScreen> {
               title: s.diagContents,
               soft: true,
               child: package == null
-                  ? const Center(child: CircularProgressIndicator.adaptive())
+                  ? const LoadingHint()
                   : _Contents(
                       package: package,
                       // From the comments themselves: the preview carries no image data,

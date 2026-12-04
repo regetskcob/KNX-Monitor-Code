@@ -147,6 +147,9 @@ abstract final class AppIcons {
   static const locked = HorizontSymbols.lock;
   static const account = HorizontSymbols.person;
   static const watch = HorizontSymbols.notificationsActive;
+
+  /// Bell without a watcher (the bell with a watcher rings: [watch]).
+  static const watchNone = HorizontSymbols.notifications;
   static const soundOn = HorizontSymbols.volumeUp;
   static const soundOff = HorizontSymbols.volumeOff;
 

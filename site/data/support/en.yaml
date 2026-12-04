@@ -4,7 +4,7 @@ contact_text: "Please report bugs, questions and requests as an issue on GitHub:
 contact_mail: "For anything that should not be public, send us an email:"
 checklist_title: "Help us help you quickly"
 checklist:
-  - "Device and version (e.g. iPhone, iOS 26, Busclear 1.9 or the Home Assistant add-on)"
+  - "Device and version (e.g. iPhone, iOS 26, Busclear version, or the Home Assistant add-on with its version)"
   - "Manufacturer and model of your KNX interface or IP router"
   - "What you did, what happened and what you expected"
   - "A screenshot if possible. Issues are public: please don't upload your ETS project or any passwords. Group addresses and project details are best sent as a diagnostics package by e-mail, see [Feedback](https://busclear.de/en/feedback/)."

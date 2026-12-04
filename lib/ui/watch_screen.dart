@@ -17,23 +17,75 @@ import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
 import 'dali_watch.dart';
-import 'figure_box.dart' show RowCard, RowColumns;
+import 'figure_box.dart' show RowCard, RowColumns, showInfoDialog;
 import '../model/dali.dart';
 import 'plan_screen.dart';
 import 'sender_watch.dart';
 import 'statistics_screen.dart' show FigureBox;
 
 /// Turns a watcher for [address] on or off (bell in the detail sheet). Plus.
+///
+/// Removing asks nothing, so it offers the way back: the message carries "undo", which puts the
+/// watcher back at its place with all its settings.
 Future<void> toggleWatch(BuildContext context, int address) async {
   final rules = WatchRules.instance;
-  final existing = rules.forAddress(address);
-  if (existing != null) return rules.remove(existing.id);
-  if (!await unlock(context, Feature.watcher) || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
+  final colors = context.hz;
+  final existing = rules.forAddress(address);
+  if (existing != null) {
+    final index = rules.value.indexWhere((r) => r.id == existing.id);
+    await rules.remove(existing.id);
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        horizontMessageSnackBar(
+          colors,
+          s.watchRemoved(existing.describe()),
+          action: SnackBarAction(
+            label: s.commonUndo,
+            onPressed: () {
+              // A watcher set up again on the address in the meantime stays the only one.
+              if (rules.forAddress(address) == null) unawaited(rules.insert(index, existing));
+            },
+          ),
+        ),
+      );
+    return;
+  }
+  if (!await unlock(context, Feature.watcher) || !context.mounted) return;
   final rule = WatchRule(id: DateTime.now().microsecondsSinceEpoch.toRadixString(36), address: address);
   await rules.add(rule);
   await requestNotificationPermission();
-  messenger.showSnackBar(SnackBar(content: Text(s.watchAdded(rule.describe()))));
+  messenger.showSnackBar(
+    horizontMessageSnackBar(colors, s.watchAdded(rule.describe()), status: HorizontStatus.positive),
+  );
+}
+
+/// Bell for a watcher on [address] (detail sheet). The state shows in the symbol, not in colour
+/// alone: a quiet bell without a watcher, the ringing bell with one; screen readers hear
+/// "selected".
+class WatchBell extends StatelessWidget {
+  const WatchBell({super.key, required this.address});
+
+  final int address;
+
+  @override
+  Widget build(BuildContext context) {
+    final hz = context.hz;
+    return ValueListenableBuilder(
+      valueListenable: WatchRules.instance,
+      builder: (context, _, _) {
+        final on = WatchRules.instance.forAddress(address) != null;
+        return IconButton(
+          tooltip: on ? s.watchRemove : lockedLabel(s.watchAdd, Feature.watcher),
+          isSelected: on,
+          onPressed: () => toggleWatch(context, address),
+          icon: Icon(AppIcons.watchNone, color: hz.textMuted),
+          selectedIcon: Icon(AppIcons.watch, color: hz.accentText),
+        );
+      },
+    );
+  }
 }
 
 /// All watchers: on/off, with or without sound, delete, create new.
@@ -69,19 +121,7 @@ class WatchScreen extends StatelessWidget {
                 : IconButton(
                     tooltip: s.watchTitle,
                     icon: const Icon(AppIcons.info),
-                    onPressed: () => showAdaptiveDialog<void>(
-                      context: context,
-                      builder: (context) => AlertDialog.adaptive(
-                        title: Text(s.watchTitle),
-                        content: Text(explain),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: Text(MaterialLocalizations.of(context).okButtonLabel),
-                          ),
-                        ],
-                      ),
-                    ),
+                    onPressed: () => showInfoDialog(context, title: s.watchTitle, content: Text(explain)),
                   ),
           ),
         ],
@@ -113,13 +153,13 @@ class WatchScreen extends StatelessWidget {
                           OutlinedButton.icon(
                             onPressed: () => addSenderWatch(context, seenSenders: seenSenders),
                             icon: const Icon(AppIcons.topology, size: HzIconSize.row),
-                            label: Text(s.usTemplate),
+                            label: Text(lockedLabel(s.usTemplate, Feature.watcher)),
                           ),
                         if (DaliStore.instance.gateways.any((g) => g.trusted))
                           OutlinedButton.icon(
                             onPressed: () => addDaliWatch(context),
                             icon: const Icon(AppIcons.light, size: HzIconSize.row),
-                            label: Text(s.daliWatchTemplate),
+                            label: Text(lockedLabel(s.daliWatchTemplate, Feature.watcher)),
                           ),
                       ],
                     ),

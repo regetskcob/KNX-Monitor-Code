@@ -49,7 +49,7 @@ void main() {
     await c.put('Heizung', [0x0A01, 0x0A02]);
     final json = c.serverJson();
     expect(json['scope'], 'Haus A');
-    expect(json['allowed'], isA<bool>());
+    expect(json['allowed'], isTrue, reason: 'the dashboard card is not locked by the tier');
     final chart = (json['charts']! as List).single as Map<String, Object?>;
     expect(chart['name'], 'Heizung');
     final series = (chart['series']! as List).cast<Map<String, Object?>>();

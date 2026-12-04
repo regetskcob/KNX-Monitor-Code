@@ -95,7 +95,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
     final store = CatalogStore.instance;
     // Compute only once: the FutureBuilder builds the page several times.
     final check = _check ??= ProjectCheck.of(log);
-    final lint = _lint ??= ProjectLint.of(store.catalog);
+    final lint = _lint ??= ProjectLint.of(store.projectOnly);
 
     void filter(String q) {
       Navigator.pop(context);
@@ -301,7 +301,7 @@ class _ProjectCheckScreenState extends State<ProjectCheckScreen> {
             hint: s.checkIncompleteHint,
             warning: false,
           );
-    final filterCheck = FilterCheck.of(store.catalog, observations: observations);
+    final filterCheck = FilterCheck.of(store.projectOnly, observations: observations);
     String lines(Iterable<int> list) => (list.toList()..sort()).map(formatLine).join(', ');
     final open = [
       for (final c in filterCheck.crossLine)

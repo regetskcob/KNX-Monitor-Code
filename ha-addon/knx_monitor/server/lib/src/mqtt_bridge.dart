@@ -83,9 +83,17 @@ abstract interface class MqttSink {
   Future<void> connect({required String willTopic, required String willPayload});
 
   /// Sends [payload]; [atMostOnce] uses QoS 0 (the telegram stream), else QoS 1.
+  /// May throw while the connection is down ([MqttBridge] catches it).
   void publish(String topic, String payload, {bool retain = false, bool atMostOnce = false});
   void subscribe(String topic);
   Stream<(String, String)> get messages;
+
+  /// Whether the connection is up right now (between reconnects it is not).
+  bool get isConnected;
+
+  /// Fires after the connection came back on its own: the broker has set the
+  /// last will ("offline") meanwhile, so everything has to be announced again.
+  Stream<void> get reconnected;
   Future<void> close();
 }
 
@@ -97,6 +105,7 @@ class MqttClientSink implements MqttSink {
   final MqttBroker broker;
   final MqttServerClient _client;
   final _messages = StreamController<(String, String)>.broadcast();
+  final _reconnected = StreamController<void>.broadcast();
 
   @override
   Future<void> connect({required String willTopic, required String willPayload}) async {
@@ -104,6 +113,9 @@ class MqttClientSink implements MqttSink {
       ..secure = broker.ssl
       ..keepAlivePeriod = 60
       ..autoReconnect = true
+      ..onAutoReconnected = (() {
+        if (!_reconnected.isClosed) _reconnected.add(null);
+      })
       ..logging(on: false)
       ..connectionMessage = MqttConnectMessage()
           .withWillTopic(willTopic)
@@ -134,8 +146,11 @@ class MqttClientSink implements MqttSink {
     );
   }
 
-  /// Whether the client is connected right now (between reconnects it is not).
+  @override
   bool get isConnected => _client.connectionStatus?.state == MqttConnectionState.connected;
+
+  @override
+  Stream<void> get reconnected => _reconnected.stream;
 
   @override
   void subscribe(String topic) => _client.subscribe(topic, MqttQos.atLeastOnce);
@@ -147,6 +162,7 @@ class MqttClientSink implements MqttSink {
   Future<void> close() async {
     _client.disconnect();
     await _messages.close();
+    await _reconnected.close();
   }
 }
 
@@ -179,6 +195,8 @@ class MqttBridge {
     this.installation,
     String? boot,
     DateTime Function() clock = DateTime.now,
+    this.recordingSwitchOff = false,
+    this.notify,
   }) : _clock = clock,
        boot = boot ?? uuidV4(),
        _catalog = CatalogInfo(clock: clock),
@@ -202,6 +220,17 @@ class MqttBridge {
 
   /// Bus of the active installation (changes with the installation).
   final BusService Function() currentBus;
+
+  /// What `recording/set OFF` does. `false` (default): it only pauses writing
+  /// the history, until `ON` or the next start; the bus connection, watchers
+  /// and alarms keep running and the settings stay. `true`
+  /// (MQTT_RECORDING_SWITCH=off): it switches recording off in the settings,
+  /// as before 1.15. Anyone who may publish on the broker can send it.
+  final bool recordingSwitchOff;
+
+  /// Tells the user that the switch was used (Home Assistant notification
+  /// in the add-on); the log says it everywhere.
+  final Future<void> Function(String title, String message)? notify;
   final String version;
   final Duration interval;
   final Duration retry;
@@ -276,7 +305,7 @@ class MqttBridge {
     await _store();
     final sink = _sink;
     if (sink != null && (!_settings.retainValues || !_settings.enabled || _settings.filter != before.filter)) {
-      _clearValues(sink);
+      _clearValues();
     }
     stdout.writeln(
       'MQTT: Telegrammstrom ${_fromApp ? 'in der App eingestellt' : 'zurück auf die Vorgabe'}: '
@@ -298,9 +327,9 @@ class MqttBridge {
 
   /// Removes the retained last values from the broker: they would otherwise stay there for
   /// good after "keep last value" is switched off.
-  void _clearValues(MqttSink sink) {
+  void _clearValues() {
     for (final group in _lastValues.keys) {
-      sink.publish('$base/value/${TelegramStream.formatGroup3(group)}', '', retain: true);
+      _send('$base/value/${TelegramStream.formatGroup3(group)}', '', retain: true);
     }
     _lastValues.clear();
   }
@@ -380,7 +409,7 @@ class MqttBridge {
     if (on) {
       await announce();
     } else {
-      sink.subscribe('$_discovery/+/$_device/+/config');
+      _subscribe('$_discovery/+/$_device/+/config');
     }
   }
 
@@ -430,46 +459,111 @@ class MqttBridge {
     }
     final sink = _sink;
     if (sink == null) return;
-    sink.messages.listen((m) => _settled = Future.wait([_settled, _onMessage(m)]).then((_) {}));
-    sink.subscribe('$base/recording/set');
-    sink.subscribe('$base/telegrams/set');
+    // A message must never end the server: an error left in [_settled] would be
+    // an uncaught one in the zone of bin/server.dart, which exits.
+    sink.messages.listen(
+      (m) => _settled = Future.wait([_settled, _guarded('MQTT: $m', () => _onMessage(m))]).then((_) {}),
+    );
+    // After an automatic reconnect the broker has published the last will
+    // ("offline"); without a new "online" every entity stays unavailable.
+    sink.reconnected.listen((_) => _settled = Future.wait([_settled, _guarded('MQTT', _onReconnected)]).then((_) {}));
+    _subscribe('$base/recording/set');
+    _subscribe('$base/telegrams/set');
     // Home Assistant restarted: announce everything again.
-    sink.subscribe('$_discovery/status');
+    _subscribe('$_discovery/status');
     // Discovery off: the broker delivers earlier retained announcements of this
     // device on subscribe; each one is cleared (including those of long-deleted
     // watchers), otherwise Home Assistant keeps building the entities.
-    if (!discovery) sink.subscribe('$_discovery/+/$_device/+/config');
-    await _figures.measure();
+    if (!discovery) _subscribe('$_discovery/+/$_device/+/config');
+    await _guarded('MQTT', () async {
+      await _figures.measure();
+      await announce();
+    });
+    _timer = Timer.periodic(interval, (_) => unawaited(_guarded('MQTT', tick)));
+  }
+
+  Future<void> _onReconnected() async {
+    _sendFailed = false;
+    stdout.writeln('MQTT wieder verbunden, Gerät wird neu angekündigt');
+    [..._topics].forEach(_subscribe);
+    // Retained single values may have been lost with the broker: send them all again.
+    _flat.clear();
     await announce();
-    _timer = Timer.periodic(interval, (_) => unawaited(tick()));
   }
 
   Future<void> stop() async {
     _stopped = true;
     _timer?.cancel();
     final sink = _sink;
-    _sink = null;
     if (sink != null) {
-      sink.publish('$base/status', 'offline', retain: true);
-      await sink.close();
+      _send('$base/status', 'offline', retain: true);
+      _sink = null;
+      try {
+        await sink.close();
+      } on Object catch (_) {
+        // Shutting down anyway.
+      }
+    }
+  }
+
+  /// Runs [work] and logs instead of throwing.
+  Future<void> _guarded(String what, FutureOr<void> Function() work) async {
+    try {
+      await work();
+    } on Object catch (e) {
+      stderr.writeln('$what: $e');
+    }
+  }
+
+  /// Whether a failed send was logged since the connection last came up (once per outage).
+  bool _sendFailed = false;
+
+  /// Sends [payload] on the current connection. Never throws: while the broker
+  /// restarts (Mosquitto update) the client throws a ConnectionException, which
+  /// used to end the whole server. Returns whether the message went out.
+  bool _send(String topic, String payload, {bool retain = false, bool atMostOnce = false}) {
+    final sink = _sink;
+    if (sink == null || !sink.isConnected) return false;
+    try {
+      sink.publish(topic, payload, retain: retain, atMostOnce: atMostOnce);
+      return true;
+    } on Object catch (e) {
+      if (!_sendFailed) stderr.writeln('MQTT: Senden fehlgeschlagen, bis zum Neuverbinden wird verworfen: $e');
+      _sendFailed = true;
+      return false;
+    }
+  }
+
+  /// Topics this bridge subscribes to, for [_onReconnected].
+  final _topics = <String>{};
+
+  /// Never throws. A subscribe that failed (broker gone for a moment) is not
+  /// registered with mqtt_client, which only resubscribes registered topics
+  /// after a reconnect; [_onReconnected] therefore subscribes all of [_topics]
+  /// again (mqtt_client ignores topics it already has).
+  void _subscribe(String topic) {
+    _topics.add(topic);
+    try {
+      _sink?.subscribe(topic);
+    } on Object catch (e) {
+      stderr.writeln('MQTT: $topic nicht abonniert: $e');
     }
   }
 
   /// Event from the [BusService] (same data as for [HomeAssistant]).
   void onEvent(String type, Map<String, Object?> data) {
-    final sink = _sink;
-    if (sink == null) return;
+    if (_sink == null) return;
     switch (type) {
       case HomeAssistant.watcherEvent:
-        sink.publish('$base/event/watcher', jsonEncode({'event_type': 'fired', ...data}));
-        if (data['watcher_id'] case final String id) sink.publish('$base/watcher/${_safe(id)}', jsonEncode(data));
+        _send('$base/event/watcher', jsonEncode({'event_type': 'fired', ...data}));
+        if (data['watcher_id'] case final String id) _send('$base/watcher/${_safe(id)}', jsonEncode(data));
       case HomeAssistant.alarmEvent:
         final trigger = '${data['kind'] == 'fault' ? 'fault' : 'alarm'}_${data['active'] == true ? 'on' : 'off'}';
-        sink.publish('$base/event/alarm', jsonEncode({'event_type': trigger, ...data}));
-        sink.publish('$base/alarm/$trigger', jsonEncode(data));
+        _send('$base/event/alarm', jsonEncode({'event_type': trigger, ...data}));
+        _send('$base/alarm/$trigger', jsonEncode(data));
         _publishState();
       case HomeAssistant.busEvent:
-        sink.publish('$base/bus/${data['connected'] == true ? 'connected' : 'disconnected'}', jsonEncode(data));
+        _send('$base/bus/${data['connected'] == true ? 'connected' : 'disconnected'}', jsonEncode(data));
         _publishState();
     }
   }
@@ -525,16 +619,14 @@ class MqttBridge {
         telegramsDropped++;
         return;
       }
-      final sink = _sink;
-      if (sink == null || (sink is MqttClientSink && !sink.isConnected)) {
+      final (topic, payload) = message;
+      if (!_send(topic, payload, atMostOnce: true)) {
         telegramsDropped++;
         return;
       }
-      final (topic, payload) = message;
-      sink.publish(topic, payload, atMostOnce: true);
       telegramsSent++;
       _lastTelegram = {'topic': topic, 'payload': payload};
-      if (stream.retainValues) _retainValue(stream, bus, line, payload, sink);
+      if (stream.retainValues) _retainValue(stream, bus, line, payload);
     } on Object catch (_) {
       // A broker hiccup must not disturb the recording.
       telegramsDropped++;
@@ -544,7 +636,7 @@ class MqttBridge {
   /// "Keep last value": [payload] once more, retained, to the value topic of
   /// the address, if the telegram carries a value that differs from the last
   /// one sent there. Read requests carry none.
-  void _retainValue(TelegramStream stream, BusService? bus, Map<String, Object?> line, String payload, MqttSink sink) {
+  void _retainValue(TelegramStream stream, BusService? bus, Map<String, Object?> line, String payload) {
     final group = line['d'];
     final type = line['y'];
     if (group is! int || type is! int || type == 0) return;
@@ -555,7 +647,7 @@ class MqttBridge {
     final value = '${line['m'] == true ? 's' : ''}${line['x'] ?? ''}';
     if (_lastValues[group] == value) return;
     _lastValues[group] = value;
-    sink.publish(stream.valueTopic(group), payload, retain: true);
+    _send(stream.valueTopic(group), payload, retain: true);
     valuesSent++;
   }
 
@@ -647,15 +739,69 @@ class MqttBridge {
         stderr.writeln('MQTT: recording/set mit "$command" ignoriert (nur ON oder OFF)');
         return;
       }
-      stdout.writeln('MQTT: Aufzeichnung über recording/set ${command == 'ON' ? 'eingeschaltet' : 'ausgeschaltet'}');
-      await currentBus().update({'enabled': command == 'ON'});
+      final bus = currentBus();
+      final on = command == 'ON';
+      // Set when the recording was switched off (true) or paused (false).
+      bool? told;
+      if (on) {
+        final resumed = bus.recorder.paused;
+        bus.recorder.paused = false;
+        if (!bus.config.enabled) {
+          stdout.writeln('MQTT: Aufzeichnung über recording/set eingeschaltet');
+          await bus.update({'enabled': true});
+        } else if (resumed) {
+          stdout.writeln('MQTT: Aufzeichnung über recording/set fortgesetzt');
+        }
+      } else if (recordingSwitchOff) {
+        if (bus.config.enabled) {
+          stdout.writeln('MQTT: Aufzeichnung über recording/set ausgeschaltet');
+          await bus.update({'enabled': false});
+          told = true;
+        }
+      } else if (bus.config.enabled && !bus.recorder.paused) {
+        stdout.writeln('MQTT: Aufzeichnung über recording/set angehalten (bis ON oder Neustart)');
+        bus.recorder.paused = true;
+        told = false;
+      }
+      // State first: a notification that hangs or fails must not keep the
+      // switch in Home Assistant showing the old state.
       _publishState();
+      if (told != null) _tell(off: told);
     } else if (topic == '$_discovery/status' && payload.trim() == 'online') {
       await announce();
     } else if (!discovery && payload.isNotEmpty && _ownDiscovery.hasMatch(topic)) {
-      _sink?.publish(topic, '', retain: true);
+      _send(topic, '', retain: true);
     }
   }
+
+  /// Says that the recording was paused or switched off over MQTT: anyone on
+  /// the broker can do it, so it must not go unnoticed. Runs on its own with
+  /// [notifyTimeout]; a failure is logged, never thrown.
+  void _tell({required bool off}) {
+    final send = notify;
+    if (send == null) return;
+    final de = currentBus().config.language.startsWith('de');
+    unawaited(
+      _guarded(
+        'MQTT: Benachrichtigung',
+        () => send(
+          de
+              ? 'Busclear: Aufzeichnung ${off ? 'ausgeschaltet' : 'angehalten'}'
+              : 'Busclear: recording ${off ? 'off' : 'paused'}',
+          de
+              ? 'Über MQTT (knx_monitor/recording/set) wurde die Daueraufzeichnung '
+                    '${off ? 'ausgeschaltet' : 'angehalten. Sie läuft mit ON oder nach einem Neustart weiter'}. '
+                    'War das nicht gewollt, den Broker mit Benutzer und Passwort schützen.'
+              : 'Continuous recording was ${off ? 'switched off' : 'paused'} over MQTT (knx_monitor/recording/set)'
+                    '${off ? '' : '; ON or a restart resumes it'}. If that was not intended, protect the broker '
+                    'with a user and password.',
+        ).timeout(notifyTimeout),
+      ),
+    );
+  }
+
+  /// Upper limit for a notification ([_tell]) before it is given up.
+  static const notifyTimeout = Duration(seconds: 30);
 
   /// Updates the counters, sends the state and syncs the watchers' device
   /// triggers (the app can change rules at any time).
@@ -667,8 +813,7 @@ class MqttBridge {
   }
 
   void _publishState() {
-    final sink = _sink;
-    if (sink == null) return;
+    if (_sink == null) return;
     final state = {
       ..._figures.state(),
       // Telegram stream (issue #11): counters for systems without the app.
@@ -680,14 +825,13 @@ class MqttBridge {
         'telegrams_undecrypted': telegramsUndecrypted,
       },
     };
-    sink.publish('$base/state', jsonEncode(state), retain: true);
+    _send('$base/state', jsonEncode(state), retain: true);
     // The same values individually, for systems without Home Assistant
     // discovery (ioBroker creates one data point per topic). Only on change.
     for (final MapEntry(:key, :value) in state.entries) {
       final text = value == null ? '' : '$value';
       if (_flat[key] == text) continue;
-      _flat[key] = text;
-      sink.publish('$base/$key', text, retain: true);
+      if (_send('$base/$key', text, retain: true)) _flat[key] = text;
     }
   }
 
@@ -701,10 +845,9 @@ class MqttBridge {
 
   /// Announces device, entities and device triggers (discovery, retained).
   Future<void> announce() async {
-    final sink = _sink;
-    if (sink == null) return;
+    if (_sink == null) return;
     if (!discovery) {
-      sink.publish('$base/status', 'online', retain: true);
+      _send('$base/status', 'online', retain: true);
       _publishState();
       return;
     }
@@ -717,7 +860,7 @@ class MqttBridge {
       'sw_version': version,
     };
     final common = {'device': device, 'availability_topic': '$base/status', 'state_topic': '$base/state'};
-    void entity(String component, String key, Map<String, Object?> config) => sink.publish(
+    void entity(String component, String key, Map<String, Object?> config) => _send(
       '$_discovery/$component/$_device/$key/config',
       jsonEncode({...common, 'unique_id': '${_device}_$key', ...config}),
       retain: true,
@@ -846,7 +989,7 @@ class MqttBridge {
       });
     } else {
       for (final (component, key) in streamEntities) {
-        sink.publish('$_discovery/$component/$_device/$key/config', '', retain: true);
+        _send('$_discovery/$component/$_device/$key/config', '', retain: true);
       }
     }
     // Event entities have their own topic, not the state.
@@ -854,7 +997,7 @@ class MqttBridge {
       ('watcher', ['fired']),
       ('alarm', alarmTriggers),
     ]) {
-      sink.publish(
+      _send(
         '$_discovery/event/$_device/$key/config',
         jsonEncode({
           'device': device,
@@ -886,7 +1029,7 @@ class MqttBridge {
         device: device,
       );
     }
-    sink.publish('$base/status', 'online', retain: true);
+    _send('$base/status', 'online', retain: true);
     _watcherTriggers.clear();
     await _syncWatcherTriggers(force: true);
     _publishState();
@@ -898,7 +1041,7 @@ class MqttBridge {
     required String type,
     required String subtype,
     required Map<String, Object?> device,
-  }) => _sink?.publish(
+  }) => _send(
     '$_discovery/device_automation/$_device/$key/config',
     jsonEncode({'automation_type': 'trigger', 'topic': topic, 'type': type, 'subtype': subtype, 'device': device}),
     retain: true,
@@ -907,8 +1050,7 @@ class MqttBridge {
   /// One device trigger per watcher; deleted watchers disappear again (empty
   /// retained message on their discovery topic).
   Future<void> _syncWatcherTriggers({bool force = false}) async {
-    final sink = _sink;
-    if (sink == null || !discovery) return;
+    if (_sink == null || !discovery) return;
     final rules = await currentBus().watchers.rules();
     final keys = {for (final r in rules) _safe(r.id)};
     final device = {
@@ -920,7 +1062,7 @@ class MqttBridge {
       _trigger('watcher_$key', topic: '$base/watcher/$key', type: 'watcher_fired', subtype: r.name, device: device);
     }
     for (final gone in _watcherTriggers.difference(keys)) {
-      sink.publish('$_discovery/device_automation/$_device/watcher_$gone/config', '', retain: true);
+      _send('$_discovery/device_automation/$_device/watcher_$gone/config', '', retain: true);
     }
     _watcherTriggers
       ..clear()

@@ -1,5 +1,5 @@
 name: Busclear
-version: "1.14.1"
+version: "1.15.0"
 slug: knx_monitor
 description: KNX bus monitor, continuous recording, health check and commissioning in the sidebar
 url: https://busclear.de

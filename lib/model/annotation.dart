@@ -283,6 +283,13 @@ class AnnotationStore extends ChangeNotifier {
   /// Lookup of [acknowledgementList] by kind and address.
   Acknowledgements get acknowledgements => DemoTunnel.active ? _demoIndex : _ackIndex;
 
+  /// Whether a diagnostics package of another installation is open (set by the view).
+  bool foreignOpen = false;
+
+  /// The acknowledgements for what is on screen: none in a foreign diagnostics package (they are
+  /// about this installation, not that one), else [acknowledgements].
+  Acknowledgements get acknowledgementsShown => foreignOpen ? Acknowledgements.none : acknowledgements;
+
   /// Acknowledgements made in the sample house: about its project, not the installation's, so they
   /// stay in memory only (like the demo project in `CatalogStore.beginDemo`).
   final _demoAcks = <Acknowledgement>[];
@@ -305,7 +312,18 @@ class AnnotationStore extends ChangeNotifier {
         }) ??
         (<Annotation>[], <Acknowledgement>[]);
     _all = notes;
-    _acks = acks;
+    // Entries from the first version of acknowledgements get an id that names kind and address,
+    // so an older app that saves the file without `ack` no longer turns them into comments.
+    final renamed = acks.any((a) => !a.hasStableId);
+    _acks = [for (final a in acks) a.hasStableId ? a : a.withStableId()];
+    if (renamed) {
+      try {
+        await _save();
+        return;
+      } on Object catch (e) {
+        debugPrint('Quittungen nicht umbenannt: $e');
+      }
+    }
     _index();
     notifyListeners();
   }

@@ -1,7 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:knx_monitor/knx/knx_tunnel.dart';
 import 'package:knx_monitor/knx/telegram.dart';
 import 'package:knx_monitor/model/history_store.dart';
 import 'package:knx_monitor/platform/storage.dart';
@@ -127,5 +128,77 @@ void main() {
       const Duration(seconds: 2),
       reason: 'Systemzeit sprang rückwärts',
     );
+  });
+
+  group('Lebenszeichen', () {
+    late ValueNotifier<TunnelState> state;
+    late DateTime now;
+
+    setUp(() {
+      state = ValueNotifier(TunnelState.disconnected);
+      now = DateTime(2026, 12, 4, 1);
+      store.clock = () => now;
+    });
+
+    tearDown(() {
+      store
+        ..detach()
+        ..clock = DateTime.now;
+    });
+
+    test('Verbunden: jede Minute ein Zeichen; ruhiger Bus ist belegt, Getrenntsein nicht', () async {
+      await store.setRetention(7);
+      state.value = TunnelState.connected;
+      store.attach(state, persist: true);
+      for (var i = 0; i < 60; i++) {
+        now = now.add(HistoryStore.beatInterval);
+        await store.debugBeat();
+      }
+      // Eine Stunde ohne Verbindung, dann noch eine halbe mit.
+      state.value = TunnelState.disconnected;
+      now = now.add(const Duration(hours: 1));
+      state.value = TunnelState.connected;
+      for (var i = 0; i < 30; i++) {
+        now = now.add(HistoryStore.beatInterval);
+        await store.debugBeat();
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final start = DateTime(2026, 12, 4, 1);
+      final c = await store.coverage(start, now);
+      expect(c.since, start);
+      expect(c.leadKnown, isTrue);
+      expect(c.missing(start, now), const Duration(hours: 1));
+
+      // Nach einem Neustart der App aus den Dateien.
+      store.attach(ValueNotifier(TunnelState.disconnected), persist: true);
+      final again = await store.coverage(start, now);
+      expect(again.since, start);
+      expect(again.missing(start, now), const Duration(hours: 1));
+    });
+
+    test('Ohne Lebenszeichen weiß der Verlauf nichts', () async {
+      expect((await store.coverage(DateTime(2026, 12, 1), DateTime(2026, 12, 2))).since, isNull);
+    });
+
+    test('Add-on und Box: lückenlos erst ab dem ersten Lebenszeichen, nicht seit 1970', () {
+      int ms(int h) => DateTime(2026, 12, 4, h).millisecondsSinceEpoch;
+      // Nothing reported and no connection: nothing known.
+      expect(HistoryStore.serverCoverage(const []).since, isNull);
+      // A quiet server: known from the first heartbeat of the current connection on.
+      final quiet = HistoryStore.serverCoverage(const [], connectedSince: DateTime(2026, 12, 4, 8));
+      expect(quiet.since, DateTime(2026, 12, 4, 8, 1));
+      expect(quiet.knows(DateTime(2026, 12, 4, 7)), isFalse);
+      expect(quiet.leadKnown, isFalse);
+      // An earlier outage starts at a heartbeat: known from there on.
+      final out = HistoryStore.serverCoverage([
+        {'from': ms(10), 'to': ms(11), 'kind': 'offline'},
+        {'from': ms(3), 'to': ms(4), 'kind': 'tap'},
+        {'from': ms(5), 'to': ms(6), 'kind': 'disconnected'},
+      ], connectedSince: DateTime(2026, 12, 4, 11));
+      expect(out.since, DateTime(2026, 12, 4, 5));
+      expect(out.gaps, hasLength(2), reason: 'Abgriffspunkte sind keine Lücke des Busses');
+      expect(out.knows(DateTime(2026, 12, 4, 4)), isFalse);
+      expect(out.missing(DateTime(2026, 12, 4, 5), DateTime(2026, 12, 4, 12)), const Duration(hours: 2));
+    });
   });
 }

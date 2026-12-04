@@ -199,12 +199,12 @@ String _buyErrorText(PlatformException e) => switch (e.code) {
 /// and menu item that leads to [unlock] carries it, so nobody learns of the lock only by tapping.
 Widget? lockBadge(Feature feature) => Plan.instance.allows(feature) ? null : TierBadge(feature.tier);
 
-/// [label] with the required tier appended while [feature] is locked ("ETS-XML · PLUS"): for
+/// [label] with the required tier appended while [feature] is locked ("ETS-XML · Plus"): for
 /// tooltips and menu texts, where a [TierBadge] has no room.
 String lockedLabel(String label, Feature feature) =>
     Plan.instance.allows(feature) ? label : '$label$metaSeparator${tierName(feature.tier)}';
 
-/// Small badge of the required tier ("PRO") on locked entries.
+/// Small badge of the required tier ("Pro") on locked entries.
 class TierBadge extends StatelessWidget {
   const TierBadge(this.tier, {super.key});
 
@@ -629,7 +629,7 @@ class _TierCard extends StatelessWidget {
             if (fill) const Spacer(),
             const SizedBox(height: Gap.inner),
             if (loading)
-              const Center(child: CircularProgressIndicator.adaptive())
+              LoadingHint(text: s.planLoadingOffers)
             else
               for (final (i, o) in offers.indexed)
                 Padding(

@@ -82,6 +82,17 @@ class _SwitchCyclesScreenState extends State<SwitchCyclesScreen> {
     }
   }
 
+  /// Counts again from the start after a failed read (e.g. the box was briefly unreachable).
+  void _retry() {
+    setState(() {
+      _failed = false;
+      _sources = null;
+      _count = null;
+      _progress = null;
+    });
+    unawaited(_load());
+  }
+
   @override
   Widget build(BuildContext context) {
     final device = widget.device == null ? null : CatalogStore.instance.device(widget.device!);
@@ -97,7 +108,12 @@ class _SwitchCyclesScreenState extends State<SwitchCyclesScreen> {
   Widget _body(BuildContext context) {
     if (_failed) {
       return Center(
-        child: HorizontEmptyHint(icon: AppIcons.cycle, text: s.causeHistoryError),
+        child: HorizontEmptyHint(
+          icon: AppIcons.cycle,
+          text: s.causeHistoryError,
+          status: HorizontStatus.critical,
+          action: (label: s.causeRetry, onPressed: _retry),
+        ),
       );
     }
     final sources = _sources;

@@ -565,6 +565,22 @@ class BoxAccess {
   /// "Box-Passwort", in Docker just "Passwort" (there is no box).
   String get _passwordWord => container ? 'Passwort' : 'Box-Passwort';
 
+  /// [_passwordWord] in the page's language.
+  String _passwordWordIn(bool en) => en ? (container ? 'Password' : 'Box password') : _passwordWord;
+
+  /// Whether the login and pairing pages answer in English: the browser's first language is not
+  /// German. Without an `Accept-Language` header they stay German, as before.
+  static bool prefersEnglish(String? acceptLanguage) {
+    final first = (acceptLanguage ?? '').split(',').first.split(';').first.trim().toLowerCase();
+    if (first.isEmpty || first == '*') return false;
+    return first != 'de' && !first.startsWith('de-');
+  }
+
+  static bool _english(HttpRequest request) => prefersEnglish(request.headers.value(HttpHeaders.acceptLanguageHeader));
+
+  /// German or English text for the pages.
+  static String _t(bool en, String de, String english) => en ? english : de;
+
   /// Logged in by cookie only: modifying requests and WebSockets must state
   /// their origin (browsers always do), and requests from foreign pages do
   /// not count, even though `SameSite=Strict` should already send them
@@ -677,13 +693,14 @@ class BoxAccess {
       await _redirect(response, loginPath);
       return;
     }
+    final en = _english(request);
     if (request.method == 'GET') {
       final next = safeNext(request.uri.queryParameters['next']);
       if (_sessionOf(request, now) != null) {
         await _redirect(response, next);
         return;
       }
-      await _loginAnswer(response, HttpStatus.ok, next: next);
+      await _loginAnswer(response, HttpStatus.ok, next: next, en: en);
       return;
     }
     if (request.method != 'POST') {
@@ -708,15 +725,23 @@ class BoxAccess {
         response,
         HttpStatus.tooManyRequests,
         next: next,
-        notice:
-            'Zu viele Fehlversuche. Bitte ${seconds < 120 ? '$seconds Sekunden' : '${(seconds / 60).ceil()} Minuten'} warten.',
+        en: en,
+        notice: en
+            ? 'Too many failed attempts. Please wait ${seconds < 120 ? '$seconds seconds' : '${(seconds / 60).ceil()} minutes'}.'
+            : 'Zu viele Fehlversuche. Bitte ${seconds < 120 ? '$seconds Sekunden' : '${(seconds / 60).ceil()} Minuten'} warten.',
       );
       return;
     }
     final password = form['password'] ?? '';
     if (password.isEmpty || password.length > 128) {
       if (password.isNotEmpty) _fail(peer, now);
-      await _loginAnswer(response, HttpStatus.unauthorized, next: next, notice: 'Bitte das Passwort eingeben.');
+      await _loginAnswer(
+        response,
+        HttpStatus.unauthorized,
+        next: next,
+        en: en,
+        notice: _t(en, 'Bitte das Passwort eingeben.', 'Please enter the password.'),
+      );
       return;
     }
     if (_tooManyChecks(peer)) {
@@ -725,13 +750,24 @@ class BoxAccess {
         response,
         HttpStatus.tooManyRequests,
         next: next,
-        notice: 'Zu viele Anmeldungen auf einmal. Bitte kurz warten.',
+        en: en,
+        notice: _t(
+          en,
+          'Zu viele Anmeldungen auf einmal. Bitte kurz warten.',
+          'Too many logins at once. Please wait a moment.',
+        ),
       );
       return;
     }
     if (!await _counted(peer, () => verifyPassword(password))) {
       _fail(peer, _clock());
-      await _loginAnswer(response, HttpStatus.unauthorized, next: next, notice: 'Das Passwort stimmt nicht.');
+      await _loginAnswer(
+        response,
+        HttpStatus.unauthorized,
+        next: next,
+        en: en,
+        notice: _t(en, 'Das Passwort stimmt nicht.', 'The password is not correct.'),
+      );
       return;
     }
     unawaited(_rehash(password));
@@ -741,25 +777,42 @@ class BoxAccess {
     await _redirect(response, _mustChange ? '/pair' : next);
   }
 
-  Future<void> _loginAnswer(HttpResponse response, int status, {required String next, String? notice}) async {
+  Future<void> _loginAnswer(
+    HttpResponse response,
+    int status, {
+    required String next,
+    String? notice,
+    bool en = false,
+  }) async {
     const e = HtmlEscape(HtmlEscapeMode.attribute);
+    final word = _passwordWordIn(en);
+    final hint = container
+        ? _t(
+            en,
+            'Das Passwort aus BOX_PASSWORD oder das zuletzt gesetzte.',
+            'The password from BOX_PASSWORD or the one set last.',
+          )
+        : _t(
+            en,
+            'Das eigene Box-Passwort, bei einer neuen Box das vom Aufkleber.',
+            'Your own box password; on a new box the one from the sticker.',
+          );
     response
       ..statusCode = status
       ..headers.contentType = ContentType.html
-      ..write('<!doctype html><html lang="de"><head><meta charset="utf-8">')
+      ..headers.set(HttpHeaders.varyHeader, 'Accept-Language')
+      ..write('<!doctype html><html lang="${en ? 'en' : 'de'}"><head><meta charset="utf-8">')
       ..write('<meta name="viewport" content="width=device-width, initial-scale=1">')
-      ..write('<title>${e.convert(name)} · Anmelden</title><style>$_css</style></head><body><main>')
-      ..write('<h1>${e.convert(name)}</h1>');
+      ..write('<title>${e.convert(name)} · ${_t(en, 'Anmelden', 'Log in')}</title><style>$_css</style></head>')
+      ..write('<body><main><h1>${e.convert(name)}</h1>');
     if (notice != null) response.write('<p class="notice" role="alert">${e.convert(notice)}</p>');
     response
       ..write('<form method="post" action="$loginPath">')
       ..write('<input type="hidden" name="next" value="${e.convert(next)}">')
-      ..write('<label class="sr" for="password">$_passwordWord</label>')
+      ..write('<label class="sr" for="password">$word</label>')
       ..write('<input id="password" type="password" name="password" autocomplete="current-password" required ')
-      ..write('autofocus placeholder="$_passwordWord"><button>Anmelden</button></form>')
-      ..write(
-        '<p class="hint">${container ? 'Das Passwort aus BOX_PASSWORD oder das zuletzt gesetzte.' : 'Das eigene Box-Passwort, bei einer neuen Box das vom Aufkleber.'}</p>',
-      )
+      ..write('autofocus placeholder="$word"><button>${_t(en, 'Anmelden', 'Log in')}</button></form>')
+      ..write('<p class="hint">$hint</p>')
       ..write('</main></body></html>');
     await response.close();
   }
@@ -1450,7 +1503,8 @@ class BoxAccess {
     }
     Uri? link;
     String? key;
-    String? notice = request.method == 'GET' ? backupNotice(request.uri.queryParameters['backup']) : null;
+    final en = _english(request);
+    String? notice = request.method == 'GET' ? backupNotice(request.uri.queryParameters['backup'], en: en) : null;
     if (request.method == 'POST') {
       final form = await _form(request);
       if (form == null) {
@@ -1467,7 +1521,11 @@ class BoxAccess {
             final admin = form['admin'] == '1';
             final viewOnly = form['viewOnly'] == '1';
             if (admin && !await _withPassword(request, form['current'])) {
-              notice = 'Für ein Gerät mit „Verwalten“ bitte das aktuelle Passwort eingeben.';
+              notice = _t(
+                en,
+                'Für ein Gerät mit „Verwalten“ bitte das aktuelle Passwort eingeben.',
+                'For a device with “Manage”, please enter the current password.',
+              );
             } else if (form['direct'] == '1') {
               // Asked for explicitly: the device token itself, for what cannot hand in a code.
               key = await pair(form['name'] ?? '', admin: admin, viewOnly: viewOnly);
@@ -1480,46 +1538,71 @@ class BoxAccess {
             }
           case '/pair/cancel':
             cancelPairingCode(form['id'] ?? '');
-            notice = 'Kopplungscode verworfen.';
+            notice = _t(en, 'Kopplungscode verworfen.', 'Pairing code withdrawn.');
           case '/pair/revoke':
             if (form['id'] == '*') {
               if (await _confirmCurrent(request, form['current'])) {
                 await revokeAll();
-                notice = 'Alle Geräte gesperrt.';
+                notice = _t(en, 'Alle Geräte gesperrt.', 'All devices revoked.');
               } else {
-                notice = 'Das aktuelle Passwort stimmt nicht.';
+                notice = _t(en, 'Das aktuelle Passwort stimmt nicht.', 'The current password is not correct.');
               }
             } else if (_revokeNeedsPassword(request, form['id'] ?? '') &&
                 !await _withPassword(request, form['current'])) {
-              notice = 'Ein Gerät mit „Verwalten“ lässt sich nur mit dem aktuellen Passwort sperren.';
+              notice = _t(
+                en,
+                'Ein Gerät mit „Verwalten“ lässt sich nur mit dem aktuellen Passwort sperren.',
+                'A device with “Manage” can only be revoked with the current password.',
+              );
             } else {
               await revoke(form['id'] ?? '');
-              notice = 'Gerät gesperrt.';
+              notice = _t(en, 'Gerät gesperrt.', 'Device revoked.');
             }
           case '/pair/lan':
             if (container) {
-              notice = _containerLan;
+              notice = _containerLanIn(en);
             } else {
               await setLanAccess(form['enabled'] == '1');
-              notice = lanAccess ? 'Zugriff über das Kabel ist frei.' : 'Zugriff über das Kabel ist aus.';
+              notice = lanAccess
+                  ? _t(en, 'Zugriff über das Kabel ist frei.', 'Access over the cable is open.')
+                  : _t(en, 'Zugriff über das Kabel ist aus.', 'Access over the cable is off.');
             }
           case '/pair/password':
             final next = form['password'] ?? '';
             if (next.length < 8) {
-              notice = 'Das neue Passwort braucht mindestens 8 Zeichen.';
+              notice = _t(
+                en,
+                'Das neue Passwort braucht mindestens 8 Zeichen.',
+                'The new password needs at least 8 characters.',
+              );
+            } else if (next != (form['password2'] ?? '')) {
+              // Typed blind: a typo would lock the owner out of their own box.
+              notice = _t(
+                en,
+                'Die beiden neuen Passwörter stimmen nicht überein.',
+                'The two new passwords do not match.',
+              );
             } else if (!await _confirmCurrent(request, form['current'])) {
-              notice = 'Das aktuelle Passwort stimmt nicht.';
+              notice = _t(en, 'Das aktuelle Passwort stimmt nicht.', 'The current password is not correct.');
             } else {
               try {
                 await changePassword(next);
-                notice = 'Passwort geändert. Bitte gleich mit dem neuen anmelden.';
+                notice = _t(
+                  en,
+                  'Passwort geändert. Bitte gleich mit dem neuen anmelden.',
+                  'Password changed. Please log in with the new one.',
+                );
               } on SamePasswordException {
-                notice = 'Das ist das Passwort vom Aufkleber. Bitte ein eigenes wählen.';
+                notice = _t(
+                  en,
+                  'Das ist das Passwort vom Aufkleber. Bitte ein eigenes wählen.',
+                  'That is the password from the sticker. Please choose your own.',
+                );
               }
             }
         }
       } on TooManyAttemptsException {
-        notice = 'Zu viele Fehlversuche, bitte warten.';
+        notice = _t(en, 'Zu viele Fehlversuche, bitte warten.', 'Too many failed attempts, please wait.');
       }
     } else if (request.method != 'GET' || path != '/pair') {
       await _deny(response, HttpStatus.methodNotAllowed, 'Nicht erlaubt.');
@@ -1527,10 +1610,11 @@ class BoxAccess {
     }
     response.headers
       ..contentType = ContentType.html
-      ..set(HttpHeaders.cacheControlHeader, 'no-store');
+      ..set(HttpHeaders.cacheControlHeader, 'no-store')
+      ..set(HttpHeaders.varyHeader, 'Accept-Language');
     final peer = request.connectionInfo?.remoteAddress;
     final plainLan = request.requestedUri.scheme != 'https' && !(peer != null && _fromWlan(peer));
-    response.write(_page(link, notice, key: key, plainLan: plainLan, host: host));
+    response.write(_page(link, notice, key: key, plainLan: plainLan, host: host, en: en));
     await response.close();
     return true;
   }
@@ -1717,172 +1801,299 @@ class BoxAccess {
     }
   }
 
-  String _page(Uri? link, String? notice, {String? key, bool plainLan = false, String host = ''}) {
+  String _page(Uri? link, String? notice, {String? key, bool plainLan = false, String host = '', bool en = false}) {
     const e = HtmlEscape(HtmlEscapeMode.attribute);
+    String t(String de, String english) => _t(en, de, english);
+    String date(DateTime d) => _date(d, en: en);
+    final word = _passwordWordIn(en);
     final codes = pairingCodes.reversed.toList();
     final devices = [..._devices]..sort((a, b) => b.created.compareTo(a.created));
+    final role = (bool admin, bool viewOnly) => admin
+        ? ' <small>· ${t('verwalten', 'manage')}</small>'
+        : (viewOnly ? ' <small>· ${t('nur ansehen', 'view only')}</small>' : '');
     final out = StringBuffer()
-      ..write('<!doctype html><html lang="de"><head><meta charset="utf-8">')
+      ..write('<!doctype html><html lang="${en ? 'en' : 'de'}"><head><meta charset="utf-8">')
       ..write('<meta name="viewport" content="width=device-width, initial-scale=1">')
-      ..write('<title>${e.convert(name)} · Geräte koppeln</title><style>$_css</style></head><body><main>')
-      ..write('<h1>${e.convert(name)}</h1>');
-    if (notice != null) out.write('<p class="notice">${e.convert(notice)}</p>');
+      ..write('<title>${e.convert(name)} · ${t('Geräte koppeln', 'Pair devices')}</title>')
+      ..write('<style>$_css</style></head><body><main><h1>${e.convert(name)}</h1>');
+    if (notice != null) out.write('<p class="notice" role="status">${e.convert(notice)}</p>');
     if (plainLan) {
       final https = tlsFingerprint == null
           ? ''
-          : ' Sicherer: <a href="https://${e.convert(host.split(':').first)}:$tlsPort/pair">HTTPS</a> '
-                '(der Browser warnt einmal vor dem eigenen Zertifikat der Box).';
+          : t(
+              ' Sicherer: <a href="https://${e.convert(host.split(':').first)}:$tlsPort/pair">HTTPS</a> '
+                  '(der Browser warnt einmal vor dem eigenen Zertifikat der Box).',
+              ' Safer: <a href="https://${e.convert(host.split(':').first)}:$tlsPort/pair">HTTPS</a> '
+                  '(the browser warns once about the box\'s own certificate).',
+            );
       out.write(
-        '<p class="notice"><b>Unverschlüsselt.</b> Passwort und Daten gehen im Klartext durch dieses Netz.$https</p>',
+        t(
+          '<p class="notice"><b>Unverschlüsselt.</b> Passwort und Daten gehen im Klartext durch dieses Netz.$https</p>',
+          '<p class="notice"><b>Not encrypted.</b> Password and data cross this network in plain text.$https</p>',
+        ),
       );
     }
     if (_mustChange) {
       out.write(
-        '<p class="notice"><b>Bitte ein eigenes Passwort setzen.</b> Das bisherige steht auf dem Aufkleber und auf '
-        'der SD-Karte; wer es hat, kann die Box steuern und den Keyring lesen. Danach verschwindet es von der Karte.</p>',
+        t(
+          '<p class="notice"><b>Bitte ein eigenes Passwort setzen.</b> Das bisherige steht auf dem Aufkleber und auf '
+              'der SD-Karte; wer es hat, kann die Box steuern und den Keyring lesen. Danach verschwindet es von der Karte.</p>',
+          '<p class="notice"><b>Please set a password of your own.</b> The current one is on the sticker and on the SD '
+              'card; whoever has it can control the box and read the keyring. Afterwards it disappears from the card.</p>',
+        ),
       );
     }
+    // New password typed twice: a typo would lock the owner out (checked in handle()).
+    String newPassword(String id) =>
+        '<label for="$id">${t('Neues Passwort (mindestens 8 Zeichen)', 'New password (at least 8 characters)')}</label>'
+        '<input type="password" id="$id" name="password" minlength="8" autocomplete="new-password" required>'
+        '<label for="${id}2">${t('Neues Passwort wiederholen', 'Repeat new password')}</label>'
+        '<input type="password" id="${id}2" name="password2" minlength="8" autocomplete="new-password" required>';
     if (_required) {
       out
-        ..write('<section><h2>Eigenes Box-Passwort</h2><form method="post" action="/pair/password">')
-        ..write('<input type="password" name="password" minlength="8" autocomplete="new-password" ')
-        ..write('placeholder="Neues Passwort"><button>Setzen</button></form></section></main></body></html>');
+        ..write('<section><h2>${t('Eigenes Box-Passwort', 'Your own box password')}</h2>')
+        ..write('<form class="stack" method="post" action="/pair/password">${newPassword('first-password')}')
+        ..write('<button>${t('Setzen', 'Set')}</button></form></section></main></body></html>');
       return '$out';
     }
     if (link != null) {
       out
-        ..write('<section class="pair"><h2>Mit der Kamera scannen</h2>')
+        ..write('<section class="pair"><h2>${t('Mit der Kamera scannen', 'Scan with the camera')}</h2>')
         ..write(qrSvg('$link'))
-        ..write('<p><a class="button" href="${e.convert('$link')}">In der App öffnen</a></p>');
+        ..write(
+          '<p><a class="button" href="${e.convert('$link')}">${t('In der App öffnen', 'Open in the app')}</a></p>',
+        );
       if (key == null) {
-        out
-          ..write('<p class="hint">Der Code gilt ${pairingCodeLifetime.inMinutes} Minuten und nur einmal; er wird ')
-          ..write('nur jetzt angezeigt. Das Gerät erscheint unten, sobald die App ihn eingelöst hat. Meldet die ')
-          ..write('App „Zugang abgelehnt“, kennt sie den Code noch nicht (bis 1.11.2): App aktualisieren oder ')
-          ..write('unten „Schlüssel direkt anzeigen“ wählen.</p></section>');
+        final minutes = pairingCodeLifetime.inMinutes;
+        out.write(
+          t(
+            '<p class="hint">Der Code gilt $minutes Minuten und nur einmal; er wird nur jetzt angezeigt. Das Gerät '
+                'erscheint unten, sobald die App ihn eingelöst hat. Meldet die App „Zugang abgelehnt“, kennt sie den '
+                'Code noch nicht (bis 1.11.2): App aktualisieren oder unten „Schlüssel direkt anzeigen“ wählen.</p>'
+                '</section>',
+            '<p class="hint">The code is valid for $minutes minutes and only once; it is shown only now. The device '
+                'appears below as soon as the app has redeemed it. If the app reports “access denied”, it does not know '
+                'the code yet (up to 1.11.2): update the app or choose “Show key directly” below.</p></section>',
+          ),
+        );
       } else {
         out
-          ..write('<p class="hint">Schlüssel für Home Assistant und ioBroker:</p>')
+          ..write(
+            '<p class="hint">${t('Schlüssel für Home Assistant und ioBroker:', 'Key for Home Assistant and ioBroker:')}</p>',
+          )
           ..write('<p><code>${e.convert(key)}</code></p>')
-          ..write('<p class="hint">Dieser Schlüssel gilt, bis das Gerät gesperrt wird, und steht so im Link und ')
-          ..write('im QR-Code: nicht weitergeben, nicht fotografieren. Er wird nur jetzt angezeigt. Seite danach ')
-          ..write('schließen.</p></section>');
+          ..write(
+            t(
+              '<p class="hint">Dieser Schlüssel gilt, bis das Gerät gesperrt wird, und steht so im Link und im '
+                  'QR-Code: nicht weitergeben, nicht fotografieren. Er wird nur jetzt angezeigt. Seite danach '
+                  'schließen.</p></section>',
+              '<p class="hint">This key is valid until the device is revoked and is in the link and the QR code as '
+                  'it is: do not pass it on, do not photograph it. It is shown only now. Close the page afterwards.</p>'
+                  '</section>',
+            ),
+          );
       }
     }
     out
-      ..write('<section><h2>Neues Gerät koppeln</h2><form class="stack" method="post" action="/pair">')
-      ..write('<input name="name" maxlength="40" placeholder="z. B. iPad Bauleitung" autocomplete="off">')
-      ..write('<label class="check"><input type="checkbox" name="viewOnly" value="1"> Nur ansehen: ')
-      ..write('schaltet nichts und schickt nichts auf den Bus</label>')
-      ..write('<label class="check"><input type="checkbox" name="admin" value="1"> Verwalten: darf alles wie mit ')
-      ..write('dem Passwort, für Home Assistant und ioBroker</label>')
-      ..write('<label class="check"><input type="checkbox" name="direct" value="1"> Schlüssel direkt anzeigen: ')
-      ..write('nur für Home Assistant, ioBroker und Apps bis 1.11.2. Statt des Einmal-Codes steht dann der ')
-      ..write('dauerhafte Schlüssel im Link</label>')
-      ..write('<input type="password" name="current" autocomplete="current-password" ')
-      ..write('placeholder="Aktuelles Passwort (nur für „Verwalten“)">')
-      ..write('<button>QR-Code erzeugen</button></form></section>');
+      ..write('<section><h2>${t('Neues Gerät koppeln', 'Pair a new device')}</h2>')
+      ..write('<form class="stack" method="post" action="/pair">')
+      ..write('<label for="pair-name">${t('Name des Geräts (freiwillig)', 'Name of the device (optional)')}</label>')
+      ..write('<input id="pair-name" name="name" maxlength="40" autocomplete="off" ')
+      ..write('placeholder="${t('z. B. iPad Bauleitung', 'e.g. site manager iPad')}">')
+      ..write('<label class="check"><input type="checkbox" name="viewOnly" value="1"> ')
+      ..write(
+        t(
+          'Nur ansehen: schaltet nichts und schickt nichts auf den Bus',
+          'View only: switches nothing and sends nothing to the bus',
+        ),
+      )
+      ..write('</label><label class="check"><input type="checkbox" name="admin" value="1"> ')
+      ..write(
+        t(
+          'Verwalten: darf alles wie mit dem Passwort, für Home Assistant und ioBroker',
+          'Manage: may do everything the password allows, for Home Assistant and ioBroker',
+        ),
+      )
+      ..write('</label><label class="check"><input type="checkbox" name="direct" value="1"> ')
+      ..write(
+        t(
+          'Schlüssel direkt anzeigen: nur für Home Assistant, ioBroker und Apps bis 1.11.2. Statt des Einmal-Codes '
+              'steht dann der dauerhafte Schlüssel im Link',
+          'Show key directly: only for Home Assistant, ioBroker and apps up to 1.11.2. The link then carries the '
+              'lasting key instead of the one-time code',
+        ),
+      )
+      ..write('</label><label for="pair-current">')
+      ..write(t('Aktuelles Passwort (nur für „Verwalten“)', 'Current password (only for “Manage”)'))
+      ..write('</label><input type="password" id="pair-current" name="current" autocomplete="current-password">')
+      ..write('<button>${t('QR-Code erzeugen', 'Create QR code')}</button></form></section>');
     if (codes.isNotEmpty) {
-      out.write('<section><h2>Kopplungscodes</h2><ul>');
+      out.write('<section><h2>${t('Kopplungscodes', 'Pairing codes')}</h2><ul>');
       for (final c in codes) {
         final used = c.used;
         out
-          ..write('<li><span><b>${c.name.isEmpty ? 'Ohne Namen' : e.convert(c.name)}</b>')
-          ..write(c.admin ? ' <small>· verwalten</small>' : (c.viewOnly ? ' <small>· nur ansehen</small>' : ''))
+          ..write('<li><span><b>${c.name.isEmpty ? t('Ohne Namen', 'Unnamed') : e.convert(c.name)}</b>')
+          ..write(role(c.admin, c.viewOnly))
           ..write('<br><small>')
-          ..write(used == null ? 'wartet auf die App, gültig bis ${_date(c.expires)}' : 'eingelöst ${_date(used)}')
+          ..write(
+            used == null
+                ? t(
+                    'wartet auf die App, gültig bis ${date(c.expires)}',
+                    'waiting for the app, valid until ${date(c.expires)}',
+                  )
+                : t('eingelöst ${date(used)}', 'redeemed ${date(used)}'),
+          )
           ..write('</small></span>');
         if (used == null) {
           out
             ..write('<form method="post" action="/pair/cancel"><input type="hidden" name="id" ')
-            ..write('value="${e.convert(c.id)}"><button class="quiet">Verwerfen</button></form>');
+            ..write('value="${e.convert(c.id)}"><button class="quiet">${t('Verwerfen', 'Withdraw')}</button></form>');
         }
         out.write('</li>');
       }
       out.write('</ul></section>');
     }
-    out.write('<section><h2>Gekoppelte Geräte</h2>');
+    final current = t('Aktuelles Passwort', 'Current password');
+    out.write('<section><h2>${t('Gekoppelte Geräte', 'Paired devices')}</h2>');
     if (devices.isEmpty) {
-      out.write('<p class="hint">Noch keine.</p>');
+      out.write('<p class="hint">${t('Noch keine.', 'None yet.')}</p>');
     } else {
       out.write('<ul>');
       for (final d in devices) {
+        final revoke = '${t('Sperren', 'Revoke')}: ${d.name}';
         out
           ..write('<li><span><b>${e.convert(d.name)}</b>')
-          ..write(d.admin ? ' <small>· verwalten</small>' : (d.viewOnly ? ' <small>· nur ansehen</small>' : ''))
-          ..write('<br><small>gekoppelt ${_date(d.created)}')
-          ..write(d.lastUsed == null ? '' : ' · zuletzt ${_date(d.lastUsed!)}')
+          ..write(role(d.admin, d.viewOnly))
+          ..write('<br><small>${t('gekoppelt', 'paired')} ${date(d.created)}')
+          ..write(d.lastUsed == null ? '' : ' · ${t('zuletzt', 'last used')} ${date(d.lastUsed!)}')
           ..write('</small></span><form method="post" action="/pair/revoke">')
           ..write('<input type="hidden" name="id" value="${e.convert(d.id)}">')
           ..write(
             d.admin
                 ? '<input type="password" name="current" autocomplete="current-password" '
-                      'placeholder="Aktuelles Passwort">'
+                      'placeholder="$current" aria-label="${e.convert('$current ($revoke)')}">'
                 : '',
           )
-          ..write('<button class="quiet">Sperren</button></form></li>');
+          ..write('<button class="quiet" aria-label="${e.convert(revoke)}">${t('Sperren', 'Revoke')}</button>')
+          ..write('</form></li>');
       }
       out
-        ..write('</ul><form method="post" action="/pair/revoke"><input type="hidden" name="id" value="*">')
-        ..write('<input type="password" name="current" autocomplete="current-password" required ')
-        ..write('placeholder="Aktuelles Passwort"><button class="quiet">Alle sperren</button></form>');
+        ..write(
+          '</ul><form class="stack" method="post" action="/pair/revoke"><input type="hidden" name="id" value="*">',
+        )
+        ..write('<label for="revoke-all-current">$current</label>')
+        ..write(
+          '<input type="password" id="revoke-all-current" name="current" autocomplete="current-password" required>',
+        )
+        ..write('<button class="quiet">${t('Alle sperren', 'Revoke all')}</button></form>');
     }
     out
-      ..write('</section><section><h2>$_passwordWord ändern</h2><form method="post" action="/pair/password">')
-      ..write('<input type="password" name="current" autocomplete="current-password" required ')
-      ..write('placeholder="Aktuelles Passwort">')
-      ..write('<input type="password" name="password" minlength="8" autocomplete="new-password" ')
-      ..write('placeholder="Neues Passwort"><button>Ändern</button></form></section>')
-      ..write(container ? _containerLanSection() : _boxLanSection())
-      ..write(_backupSection)
-      ..write('<form method="post" action="$logoutPath" class="end"><a class="hint" href="/">Zum Monitor</a>')
-      ..write('<button class="quiet">Abmelden</button></form></main></body></html>');
+      ..write('</section><section><h2>${t('$word ändern', 'Change ${word.toLowerCase()}')}</h2>')
+      ..write('<form class="stack" method="post" action="/pair/password">')
+      ..write('<label for="change-current">$current</label>')
+      ..write('<input type="password" id="change-current" name="current" autocomplete="current-password" required>')
+      ..write(newPassword('change-password'))
+      ..write('<button>${t('Ändern', 'Change')}</button></form></section>')
+      ..write(container ? _containerLanSection(en) : _boxLanSection(en))
+      ..write(_backupSection(en))
+      ..write('<form method="post" action="$logoutPath" class="end">')
+      ..write('<a class="hint" href="/">${t('Zum Monitor', 'To the monitor')}</a>')
+      ..write('<button class="quiet">${t('Abmelden', 'Log out')}</button></form></main></body></html>');
     return '$out';
   }
 
   /// Download of the whole backup (box_backup.dart, `POST /api/backup/form`). Restoring needs the
   /// app or the API (docs/backup-format.md): it asks back before it replaces anything.
-  String get _backupSection =>
-      '<section><h2>Sicherung</h2><p class="hint">Alle Anlagen mit Verlauf, Projekt, Wächtern und Prüfbuch '
-      'in einer Datei. Mit Passwort (mindestens 12 Zeichen) kommen KNX-Secure-Schlüssel und Zugangsdaten '
-      'verschlüsselt dazu, ohne bleiben sie draußen. Das Passwort getrennt notieren: Ohne es kommt beim '
-      'Wiederherstellen alles außer den Schlüsseln zurück. $_passwordWord, gekoppelte Geräte und Zertifikat '
-      'sind nie darin. Die Datei enthält den Verlauf im Klartext: sicher aufbewahren. Wiederherstellen in der '
-      'App über das Zahnrad der Verbindung.</p><form method="post" action="/api/backup/form" class="stack">'
-      '<label for="backup-password">Passwort für die Schlüssel (freiwillig)</label>'
-      '<input type="password" id="backup-password" name="password" minlength="12" autocomplete="new-password">'
-      '<label for="backup-password2">Passwort wiederholen</label>'
-      '<input type="password" id="backup-password2" name="password2" autocomplete="new-password">'
-      '<button>Sicherung herunterladen</button></form></section>';
+  String _backupSection(bool en) => en
+      ? '<section><h2>Backup</h2><p class="hint">All installations with history, project, watchers and test log '
+            'in one file. With a password (at least 12 characters), KNX Secure keys and credentials are added '
+            'encrypted; without one they stay out. Note the password separately: without it, restoring brings back '
+            'everything except the keys. ${_passwordWordIn(en)}, paired devices and certificate are never in it. The '
+            'file contains the history in plain text: keep it safe. Restore in the app via the gear of the '
+            'connection.</p><form method="post" action="/api/backup/form" class="stack">'
+            '<label for="backup-password">Password for the keys (optional)</label>'
+            '<input type="password" id="backup-password" name="password" minlength="12" autocomplete="new-password">'
+            '<label for="backup-password2">Repeat password</label>'
+            '<input type="password" id="backup-password2" name="password2" autocomplete="new-password">'
+            '<button>Download backup</button></form></section>'
+      : '<section><h2>Sicherung</h2><p class="hint">Alle Anlagen mit Verlauf, Projekt, Wächtern und Prüfbuch '
+            'in einer Datei. Mit Passwort (mindestens 12 Zeichen) kommen KNX-Secure-Schlüssel und Zugangsdaten '
+            'verschlüsselt dazu, ohne bleiben sie draußen. Das Passwort getrennt notieren: Ohne es kommt beim '
+            'Wiederherstellen alles außer den Schlüsseln zurück. $_passwordWord, gekoppelte Geräte und Zertifikat '
+            'sind nie darin. Die Datei enthält den Verlauf im Klartext: sicher aufbewahren. Wiederherstellen in der '
+            'App über das Zahnrad der Verbindung.</p><form method="post" action="/api/backup/form" class="stack">'
+            '<label for="backup-password">Passwort für die Schlüssel (freiwillig)</label>'
+            '<input type="password" id="backup-password" name="password" minlength="12" autocomplete="new-password">'
+            '<label for="backup-password2">Passwort wiederholen</label>'
+            '<input type="password" id="backup-password2" name="password2" autocomplete="new-password">'
+            '<button>Sicherung herunterladen</button></form></section>';
 
   /// Notice on `/pair` after a failed backup download from the form (`?backup=<problem>`, set by
   /// box_backup.dart), so the browser shows text instead of the JSON error.
-  static String? backupNotice(String? problem) => switch (problem) {
-    'mismatch' => 'Sicherung: Die beiden Passwörter stimmen nicht überein.',
-    'passwordShort' => 'Sicherung: Das Passwort braucht mindestens 12 Zeichen.',
-    'busy' => 'Sicherung: Es läuft schon eine Sicherung, bitte gleich noch einmal versuchen.',
+  static String? backupNotice(String? problem, {bool en = false}) => switch (problem) {
     null => null,
-    _ => 'Sicherung: Das hat nicht geklappt, bitte noch einmal versuchen.',
+    'mismatch' => _t(
+      en,
+      'Sicherung: Die beiden Passwörter stimmen nicht überein.',
+      'Backup: The two passwords do not match.',
+    ),
+    'passwordShort' => _t(
+      en,
+      'Sicherung: Das Passwort braucht mindestens 12 Zeichen.',
+      'Backup: The password needs at least 12 characters.',
+    ),
+    'busy' => _t(
+      en,
+      'Sicherung: Es läuft schon eine Sicherung, bitte gleich noch einmal versuchen.',
+      'Backup: A backup is already running, please try again shortly.',
+    ),
+    _ => _t(
+      en,
+      'Sicherung: Das hat nicht geklappt, bitte noch einmal versuchen.',
+      'Backup: That did not work, please try again.',
+    ),
   };
 
   /// Docker: why the switch is not here.
   static const _containerLan = 'Im Container über LAN_ACCESS einstellen (yes oder no) und den Container neu starten.';
 
-  String _boxLanSection() =>
-      '<section><h2>Zugriff über das Kabel</h2><p class="hint">'
-      '${_lanAccess ? 'Frei: Auch Geräte im Netz am Kabel erreichen die Box (mit Passwort).' : 'Aus: Die Box ist nur im eigenen WLAN erreichbar.'}'
-      '</p><form method="post" action="/pair/lan"><input type="hidden" name="enabled" '
-      'value="${_lanAccess ? '0' : '1'}"><button class="quiet">${_lanAccess ? 'Sperren' : 'Freigeben'}</button>'
-      '</form></section>';
+  static String _containerLanIn(bool en) =>
+      en ? 'In the container, set LAN_ACCESS (yes or no) and restart the container.' : _containerLan;
 
-  String _containerLanSection() =>
-      '<section><h2>Zugriff aus dem Netzwerk</h2><p class="hint">'
-      '${_lanAccess ? 'Frei: Geräte im Netzwerk erreichen Busclear (mit Passwort).' : 'Aus: Nur am Rechner mit dem Container selbst erreichbar.'} '
-      '$_containerLan</p></section>';
+  String _boxLanSection(bool en) {
+    String t(String de, String english) => _t(en, de, english);
+    final state = _lanAccess
+        ? t(
+            'Frei: Auch Geräte im Netz am Kabel erreichen die Box (mit Passwort).',
+            'Open: devices in the network on the cable reach the box too (with password).',
+          )
+        : t('Aus: Die Box ist nur im eigenen WLAN erreichbar.', 'Off: the box can only be reached in its own Wi-Fi.');
+    return '<section><h2>${t('Zugriff über das Kabel', 'Access over the cable')}</h2><p class="hint">$state</p>'
+        '<form method="post" action="/pair/lan"><input type="hidden" name="enabled" value="${_lanAccess ? '0' : '1'}">'
+        '<button class="quiet">${_lanAccess ? t('Sperren', 'Block') : t('Freigeben', 'Open')}</button></form></section>';
+  }
 
-  static String _date(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year} '
-      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  String _containerLanSection(bool en) {
+    String t(String de, String english) => _t(en, de, english);
+    final state = _lanAccess
+        ? t(
+            'Frei: Geräte im Netzwerk erreichen Busclear (mit Passwort).',
+            'Open: devices in the network reach Busclear (with password).',
+          )
+        : t(
+            'Aus: Nur am Rechner mit dem Container selbst erreichbar.',
+            'Off: only reachable on the computer running the container.',
+          );
+    return '<section><h2>${t('Zugriff aus dem Netzwerk', 'Access from the network')}</h2>'
+        '<p class="hint">$state ${_containerLanIn(en)}</p></section>';
+  }
+
+  /// German `dd.mm.yyyy hh:mm`, English `yyyy-mm-dd hh:mm`.
+  static String _date(DateTime d, {bool en = false}) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    final time = '${two(d.hour)}:${two(d.minute)}';
+    return en ? '${d.year}-${two(d.month)}-${two(d.day)} $time' : '${two(d.day)}.${two(d.month)}.${d.year} $time';
+  }
 
   static const _css =
       ':root{color-scheme:light dark;--fg:#1b1f1d;--muted:#5b6560;--line:#d5dbd8;--bg:#f7f9f8;--accent:#1f7a4d}'

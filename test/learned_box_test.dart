@@ -14,6 +14,44 @@ import 'package:knx_monitor/platform/storage.dart';
 import 'package:knx_monitor/platform/storage_io.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// The server's data folder: compares like the server (`X-Busclear-Based-On`), and lets a phone
+/// write right after a read.
+class _ServerFolder implements AppStorage, ConditionalWrite {
+  _ServerFolder(this.base);
+
+  final AppStorage base;
+  Future<void> Function()? afterRead;
+  int conflicts = 0;
+
+  @override
+  Future<String?> read(String path) async {
+    final text = await base.read(path);
+    final hook = afterRead;
+    afterRead = null;
+    if (hook != null) await hook();
+    return text;
+  }
+
+  @override
+  Future<bool> writeIfUnchanged(String path, String text, {required String basedOn}) async {
+    if (contentHash(await base.read(path)) != basedOn) {
+      conflicts++;
+      return false;
+    }
+    await base.write(path, text);
+    return true;
+  }
+
+  @override
+  Future<void> write(String path, String text) => base.write(path, text);
+  @override
+  Future<void> append(String path, String text) => base.append(path, text);
+  @override
+  Future<List<StoredFile>> list(String dir) => base.list(dir);
+  @override
+  Future<void> delete(String path) => base.delete(path);
+}
+
 /// Angelernte Namen gehen zur Box, zusammengeführt mit denen anderer Geräte, und kommen zurück.
 void main() {
   late Directory dir;
@@ -167,6 +205,30 @@ void main() {
       ),
     );
     await store.learn([const GroupInfo(address: 3, name: 'Flur')]);
+    final stored = GroupCatalog.fromJson(
+      jsonDecode((await InstallationStore.instance.storage.read('learned.json'))!) as Map<String, Object?>,
+    );
+    expect({for (final g in stored.groups.values) g.address: g.name}, {1: 'Küche', 2: 'Bad', 3: 'Flur'});
+    expect(here(), {1: 'Küche', 2: 'Bad', 3: 'Flur'});
+  });
+
+  test('im Browser: schreibt ein Handy zwischen Lesen und Schreiben, wird neu zusammengeführt', () async {
+    final folder = _ServerFolder(AppStorage.instance);
+    AppStorage.instance = folder;
+    final store = CatalogStore.instance;
+    Addon.box = null;
+    CatalogStore.debugStorageOnServer = true;
+    await store.learn([const GroupInfo(address: 1, name: 'Küche')]);
+    // A phone shares address 2 right after the page read the file.
+    folder.afterRead = () => InstallationStore.instance.storage.write(
+      'learned.json',
+      jsonEncode(
+        GroupCatalog({1: const GroupInfo(address: 1, name: 'Küche'), 2: const GroupInfo(address: 2, name: 'Bad')})
+            .toJson(),
+      ),
+    );
+    await store.learn([const GroupInfo(address: 3, name: 'Flur')]);
+    expect(folder.conflicts, 1);
     final stored = GroupCatalog.fromJson(
       jsonDecode((await InstallationStore.instance.storage.read('learned.json'))!) as Map<String, Object?>,
     );

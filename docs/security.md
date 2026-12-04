@@ -437,7 +437,8 @@ access to an unencrypted gateway can send telegrams without Busclear.
 | Where | Default |
 |---|---|
 | Home Assistant add-on | Option `read_only`, **on** (`ha-addon/knx_monitor/config.yaml`) |
-| Docker, Busclear Box | `READ_ONLY=1`, off |
+| Busclear Box | `READ_ONLY` in `knx-box.txt`, **on** (boxes set up earlier: off) |
+| Docker | `READ_ONLY=1`, off |
 
 With read-only on:
 
@@ -453,7 +454,7 @@ With read-only on:
   read-only mode.
 
 The server sends nothing on its own except that time request. The MQTT bridge
-accepts two commands, `recording/set` (start or stop recording) and
+accepts two commands, `recording/set` (pause or resume recording) and
 `telegrams/set` (pause or resume the telegram stream to the broker, only once
 an admin has set the stream up), each only with `ON` or `OFF`; it never takes
 bus telegrams (`server/lib/src/mqtt_bridge.dart`). Anyone who may publish on
@@ -586,7 +587,8 @@ Without Supervisor (Busclear Box, Docker; `BOX=1`) there is no discovery and no 
 token: the server does not create one (`HaIntegration.tokenAccess`), and one left
 from an earlier start in the add-on is removed. Instead `/api/ha/*` takes a paired
 device with admin rights, sent as `Authorization: Bearer` (the token from a
-link created on `/pair` with "Verwalten" and "Schlüssel direkt anzeigen", or
+link created on `/pair` with "Manage" and "Show key directly" ("Verwalten",
+"Schlüssel direkt anzeigen" on the German page), or
 from `POST /api/box/pair`).
 The request first passes `BoxAccess.guard` like any other (network access, rate
 limit, constant-time hash comparison), then `bin/server.dart` lets only that
@@ -609,8 +611,8 @@ Tests: `server/test/box_access_test.dart`, `server/test/box_security_test.dart`.
 | One-time pairing code (32 random bytes) from `/pair` in the browser, in the QR code and link | App, once, in the body of `POST /api/box/claim` | SHA-256, in memory only, 10 minutes | none; exchanged for a device token |
 | Device token (32 random bytes), from exchanging a pairing code | App, `Authorization: Bearer` | SHA-256 in `access.json` | `device` |
 | Device token from `POST /api/box/pair` (requires the box password itself as HTTP Basic, not a session or token) | App paired with the box password | SHA-256 | `admin` |
-| Device token from a code created with "Nur ansehen" | App or browser that only looks | SHA-256, `viewOnly` | `viewer` |
-| Device token from `/pair` with "Verwalten" (as a code, or shown directly with "Schlüssel direkt anzeigen") | Home Assistant integration, ioBroker | SHA-256, `admin` | `admin` |
+| Device token from a code created with "View only" ("Nur ansehen") | App or browser that only looks | SHA-256, `viewOnly` | `viewer` |
+| Device token from `/pair` with "Manage" (as a code, or shown directly with "Show key directly") | Home Assistant integration, ioBroker | SHA-256, `admin` | `admin` |
 
 Pairing a device on `/pair` (`BoxAccess.createPairingCode`, `claimPairing`,
 tests in `server/test/box_access_test.dart`, group "Kopplungscode"):
@@ -627,7 +629,7 @@ tests in `server/test/box_access_test.dart`, group "Kopplungscode"):
   link has `fp`) and is subject to the same network check (box Wi-Fi, or LAN
   access enabled). The code travels in the body, never in a URL or a header.
 - The device is created at that moment, with the rights chosen on the page
-  ("Nur ansehen", "Verwalten") and the name entered there (without one: the
+  ("View only", "Manage") and the name entered there (without one: the
   name the app gives). Nothing in the request can change the rights.
 - A wrong, used or expired code counts as a failed attempt of the sender, like
   a wrong password, and during a lockout no code is checked. A code that was
@@ -713,7 +715,7 @@ tests in `server/test/box_access_test.dart`, group "Kopplungscode"):
   sticker password, see below): remove a lost device, or lock out all.
 - Admin device tokens survive a password change, so they are only issued
   against the password itself: `POST /api/box/pair` with HTTP Basic, and on
-  `/pair` a device with "Verwalten" (as a key or as a pairing code) only if
+  `/pair` a device with "Manage" (as a key or as a pairing code) only if
   the request carries the password (HTTP Basic) or the form field with the
   current one (`BoxAccess._withPassword`). A borrowed browser session or a
   lost admin tablet cannot mint a lasting one. Devices without admin rights
@@ -730,17 +732,18 @@ tests in `server/test/box_access_test.dart`, group "Kopplungscode"):
 
 Box clock: a box without battery clock and internet takes the first time it is
 offered, from the app of a `device` or from a time sender on the bus
-(`clockFromKnx`, on by default). Retention deletes by age, so a time far
-ahead would empty the history. A step of more than 24 hours forward from such
-a source is therefore applied but marked unconfirmed (`BoxClock.unconfirmed`,
-kept across restarts in `clock-unconfirmed.json`, shown in the clock status):
-until NTP, an RTC or an admin's clock agrees or an admin sets the time,
-nothing is deleted by age; the size limit and "disk full" still apply. The
-same hold applies when `server.json` was lost or taken from its backup
-(`retentionUnconfirmed` in the status), until an admin sends the retention
-again. Not covered: a wrong time below 24 hours ahead, which can expire at
-most one day early, and telegrams stamped with the wrong time until it is
-corrected.
+(`clockFromKnx`, on by default). Retention deletes by age, so a time ahead
+would expire the history early. Any forward step from such a source on a clock
+without a time is therefore applied but marked unconfirmed
+(`BoxClock.unconfirmed`, kept across restarts in `clock-unconfirmed.json`,
+shown in the clock status): until NTP or an admin's clock agrees or an admin
+sets the time, nothing is deleted by age; the size limit and "disk full" still
+apply. An RTC does not confirm it, because the host writes the set time into
+the RTC. A clock that already has a time takes at most 15 minutes from a more
+trusted source without an admin. The same hold applies when `server.json` was
+lost, missing or taken from its backup (`retentionUnconfirmed` in the status),
+until an admin sends the retention again. Not covered: telegrams stamped with
+the wrong time until it is corrected.
 
 Error texts of unexpected restarts (`/api/restarts`) only go to `admin`; a
 paired device sees time and reason.
@@ -761,6 +764,7 @@ the connection to an own tunnel and writes no files at all. The server reports
 | Offer the time to an unset box clock (`/api/box/time`, not in Docker) | yes | yes | no |
 | Other installations (`/api/installations`, `?installation=`, `/api/installations/<id>/files/`) | all, and manage them | only the active one; others answer 403 | like `device` |
 | Read `secure_keys.json` | yes | no | no |
+| Decrypted values of Data Secure addresses in the history, files, charts, floor view and events | yes | yes | yes (see section 8) |
 | Write files over `/api/files/` | all except server-owned ones | own entries in `charts.json` and `watch_rules.json` (at most 1 MiB); a broken rule is skipped on its own, the others keep working | nothing |
 | Error texts of restarts (`/api/restarts`) | yes | time and reason | time and reason |
 
@@ -769,12 +773,9 @@ server (`mergeDeviceEntries` in `server/lib/src/files.dart`): every entry the
 device sends is marked with its device id (`owner`); entries of other devices
 and of the admin (without `owner`) stay as they are, also when the device
 leaves them out or sends an entry with the same name or id. All other fields
-keep their stored value; in particular `allowed` in `charts.json` (whether the
-dashboard card shows values) cannot be changed by a device. Where none is
-stored, the first write of a device sets it to `false`; only a file that
-already holds charts of the admin without the field (written before it
-existed, and read as unlocked) keeps it absent, so a device can neither unlock
-the card nor lock the admin's. A device stores at most 100 charts and 100
+keep their stored value. (`allowed` in `charts.json`, once the unlock of the
+dashboard card, is no longer read: the card always shows the saved charts.)
+A device stores at most 100 charts and 100
 watchers (`maxDeviceEntries`). Writes of the admin replace the whole file, as
 before: an admin app that shares its own list removes entries of devices.
 
@@ -849,7 +850,10 @@ Limits against overload, for all roles:
   Apps pin exactly that fingerprint with a client that trusts no root
   certificates (`lib/platform/addon_io.dart`, `pinnedHttpClient`), so a
   certificate from a public CA cannot replace it. Expiry and host name are not
-  checked; the fingerprint is.
+  checked; the fingerprint is. Paired over plain HTTP (address typed by hand,
+  older link without `fp`), the app reads the fingerprint from `/api/box` and
+  adopts it only after asking (`BoxSetup.confirmCertificate`): it came over
+  plain HTTP, where anyone in between could have put their own.
 - **No secret over plain HTTP to the internet:** without a fingerprint the app
   speaks plain HTTP, which is how a box without a certificate in the home
   network and the box's own Wi-Fi (`10.42.0.1`) work. To an address that is
@@ -862,11 +866,11 @@ Limits against overload, for all roles:
   (`addonRefusal` in `lib/platform/addon_io.dart`, tests in
   `test/box_plain_http_test.dart`). Pairing says so before the box is stored.
   Names only the home network answers are allowed as well
-  (`BoxLink.isHomeName`): a single label such as `nas`, and names under
-  `.home.arpa` or `.internal`. Other names count as not local even if they
-  resolve to a private address, `nas.fritz.box` for instance (`.box` is a
-  public top-level domain): use the IP address, the `.local` name or a
-  certificate (`TLS_CERT`) there.
+  (`BoxLink.isHomeName`): names under `.home.arpa` or `.internal`. Other names
+  count as not local even if they resolve to a private address: a single label
+  such as `nas` (the resolver may append a search domain and reach the
+  internet) or `nas.fritz.box` (`.box` is a public top-level domain). Use the
+  IP address, the `.local` name or a certificate (`TLS_CERT`) there.
 - **Plain HTTP:** a browser in the box's Wi-Fi uses HTTP, so the Wi-Fi password
   (WPA2) is the protection there. The `/pair` page warns when it is opened over
   plain HTTP from outside the box's Wi-Fi.
@@ -933,8 +937,13 @@ Follow-ups of the review of 7 November:
   but not kept, so the cache stays within its budget.
 - **Charts**: at most 8 series per chart on the server, as in the app.
 - **MQTT `recording/set`**: only `ON` and `OFF` are accepted (anything else
-  used to switch the recording off), and every change is logged. Making it
-  opt-in would break the existing Home Assistant switch.
+  used to switch the recording off), and every change is logged. `OFF` only
+  pauses writing the history until `ON` or the next start: the settings, the
+  bus connection, watchers and alarms stay (`recordingPaused` in the status).
+  The add-on also posts a Home Assistant notification when it happens.
+  `MQTT_RECORDING_SWITCH=off` (Docker, box) restores the old behaviour of
+  switching recording off in the settings. Making the switch opt-in would
+  break the existing Home Assistant switch.
 - **`/api/files` allowlist** (`knownAppFiles` in `files.dart`): enforced
   from the release after 1.11.2 (the logs of 1.11 stayed quiet). A first path segment
   outside the list is refused with 403 and logged once; the blocklist of the
@@ -1079,7 +1088,8 @@ Collected from the sections above, and in `tool/public-repo/SECURITY.md`:
 - The box hotspot uses WPA2-PSK only; WPA3 (SAE) is not offered, since support
   in access point mode on the Pi's Wi-Fi chip is unverified.
 - The MQTT bridge accepts the command to pause or resume recording from
-  anyone who may publish to its topic on the broker. Protect the broker with
+  anyone who may publish to its topic on the broker. A pause ends with the
+  next start and is announced as a notification in the add-on. Protect the broker with
   a user and password (some ioBroker and Mosquitto setups allow anonymous
   clients).
 - KNXnet/IP routing and plain tunnelling have no sender authentication: a
@@ -1090,6 +1100,19 @@ Collected from the sections above, and in `tool/public-repo/SECURITY.md`:
   sets it). A plain `docker run` without `PUID`, `--cap-drop` and
   `no-new-privileges` keeps root and Docker's default capabilities, including
   `NET_RAW`.
+- Paired devices without admin rights, including the `viewer` role, read the
+  values of KNX Data Secure addresses as the server recorded them: decrypted.
+  The keyring stays with the admin, but the values do not. They reach a
+  device through the history API, the day files the app reads directly over
+  `/api/files/history/` (gzipped), the ETS export, charts, the floor view,
+  watcher and alarm events on `/ws/events` and the reports; the MCP server is
+  switched on and given its token by an admin. Blanking them per role would
+  mean a filtered copy of every day file per request and a second path in
+  each of these readers, and the apps of `device` users would lose values
+  they show today. It is therefore documented rather than enforced: pair a
+  device as `viewer` only for someone who may see the installation's values,
+  secured ones included. Live, `/ws/bus` carries the original encrypted
+  frame.
 - Behind a reverse proxy every client has the proxy's address: one sender's
   lockout after wrong passwords locks out every browser login (paired apps
   keep working).
@@ -1099,9 +1122,9 @@ Collected from the sections above, and in `tool/public-repo/SECURITY.md`:
 - IP Secure without a device authentication code does not verify the gateway.
   Secure routing is not implemented.
 - A Busclear Box without battery clock and internet takes the first time it is
-  offered, also from a device without admin rights or from the bus. A step of
-  more than 24 hours ahead deletes nothing until an admin, NTP or an RTC
-  confirms it; telegrams recorded meanwhile carry the wrong time.
+  offered, also from a device without admin rights or from the bus. Such a time
+  deletes nothing by age until an admin or NTP confirms it; telegrams recorded
+  meanwhile carry the wrong time.
 - The add-on container runs as root with host network, the Supervisor and Home
   Assistant APIs and write access to the Home Assistant configuration (for the
   dashboard cards), without an AppArmor profile of its own. A flaw in the

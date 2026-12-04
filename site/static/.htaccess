@@ -43,6 +43,24 @@ AddType application/wasm .wasm
   # without includeSubDomains; raise to a year once it has run without trouble.
   Header always set Strict-Transport-Security "max-age=2592000"
 
+  # Content-Security-Policy. The pages load scripts, styles, fonts and images
+  # only from here; inline is only style (style attributes of the drawings, set
+  # in the templates and by the scripts), no inline script (JSON data blocks
+  # and JSON-LD do not run). The buy page loads paddle.js from cdn.paddle.com
+  # once a clientToken is set; Paddle (2.x) frames its checkout from
+  # (sandbox-)buy.paddle.com, loads paddle.css and images from
+  # (sandbox-)cdn.paddle.com, calls (sandbox-)api.paddle.com and, live with
+  # Retain, ProfitWell. paddle.js has no SRI: /paddle/v2/ is not pinned and
+  # changes in place (Paddle says to always load it from its CDN), a fixed hash
+  # would break the checkout with the next Paddle update. /socials/ (built on
+  # deploy by tool/social/preview.py, noindex) has its script inline.
+  <If "%{REQUEST_URI} =~ m#^/socials/#">
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+  </If>
+  <Else>
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.paddle.com https://public.profitwell.com; style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com; img-src 'self' data: https://cdn.paddle.com https://sandbox-cdn.paddle.com; font-src 'self'; connect-src 'self' https://api.paddle.com https://sandbox-api.paddle.com https://*.profitwell.com; frame-src https://buy.paddle.com https://sandbox-buy.paddle.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+  </Else>
+
   # The offers (kaufen/angebote.json) are read by the web app and the add-on
   # from another origin, as GitHub Pages allowed it.
   <FilesMatch "\.json$">

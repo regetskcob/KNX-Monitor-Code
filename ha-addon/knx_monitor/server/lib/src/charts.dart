@@ -35,7 +35,9 @@ class ChartService {
   Future<Map<String, Object?>> list(Directory root) async {
     final json = await _read(root);
     return {
-      'allowed': json?['allowed'] != false,
+      // Charts are no longer tied to a tier: always shown, also where an older
+      // app stored `allowed: false`. Kept in the answer for older cards.
+      'allowed': true,
       'charts': [
         for (final c in _charts(json))
           {
@@ -60,20 +62,14 @@ class ChartService {
     if (chart == null) return null;
     final to = now ?? DateTime.now();
     final from = to.subtract(Duration(hours: hours.clamp(1, maxHours)));
-    final allowed = json?['allowed'] != false;
     final result = <String, Object?>{
       'name': name,
-      'allowed': allowed,
+      // See [list]: no unlock any more.
+      'allowed': true,
       'from': from.millisecondsSinceEpoch,
       'to': to.millisecondsSinceEpoch,
     };
-    // Without the unlock, only the description and no values.
     final defs = _seriesOf(chart).toList();
-    if (!allowed)
-      return {
-        ...result,
-        'series': [for (final s in defs) _describe(s)],
-      };
     await recorder.flush();
     bool isMetric(Map<String, Object?> s) => s['metric'] is String;
     final addresses = {

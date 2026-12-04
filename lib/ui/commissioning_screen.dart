@@ -254,7 +254,11 @@ class _CommissioningScreenState extends State<CommissioningScreen> {
         (g) => DaliStore.instance.groupsOf(g.address).any((x) => x.switchGroup != null),
       ))
         PopupMenuItem(value: _Menu.daliGroups, child: Text(s.daliCommOpen)),
-      PopupMenuItem(value: _Menu.acceptance, enabled: _c.items.isNotEmpty, child: Text(s.acceptTitle)),
+      PopupMenuItem(
+        value: _Menu.acceptance,
+        enabled: _c.items.isNotEmpty,
+        child: Text(lockedLabel(s.acceptTitle, Feature.acceptance)),
+      ),
       PopupMenuItem(value: _Menu.restart, child: Text(s.commRestart)),
     ],
   );
@@ -321,7 +325,7 @@ class _CommissioningScreenState extends State<CommissioningScreen> {
           return FilledButton.icon(
             onPressed: _toggleTone,
             icon: Icon(on ? AppIcons.stop : AppIcons.ack, size: HzIconSize.row),
-            label: Text(on ? s.commToneOff : s.commToneOn),
+            label: Text(on ? s.commToneOff : lockedLabel(s.commToneOn, Feature.soundAck)),
           );
         },
       );

@@ -131,7 +131,7 @@ class _AiAccessScreenState extends State<AiAccessScreen> {
               const SizedBox(height: Gap.section),
               if (_error != null) HorizontNotice(HorizontStatus.critical, child: Text(_error!)),
               if (settings == null && _error == null)
-                const Center(child: CircularProgressIndicator.adaptive())
+                const LoadingHint()
               else if (settings != null) ...[
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
@@ -216,10 +216,7 @@ class _AiAccessScreenState extends State<AiAccessScreen> {
           const SizedBox(height: Gap.inner),
           HorizontNotice(HorizontStatus.critical, child: Text(_error!)),
         ],
-        if (_settings == null && _error == null) ...[
-          const SizedBox(height: Gap.section),
-          const Center(child: CircularProgressIndicator.adaptive()),
-        ],
+        if (_settings == null && _error == null) ...[const SizedBox(height: Gap.section), const LoadingHint()],
         const SizedBox(height: Gap.section),
       ],
       columns: [

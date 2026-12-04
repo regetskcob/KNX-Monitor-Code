@@ -1,0 +1,25 @@
+# Public scripts and workflows that name a private part (private.txt) on
+# purpose, checked by tool/export_public_source.sh: a reference that is skipped
+# without the private part, so the public snapshot still works. Any other
+# reference stops the export. One file (shell pattern) and one private.txt
+# entry per line; say why next to it. Comment lines of scripts never count.
+
+# CI gate and job "supabase": run only when a pull request touches supabase/,
+# which the public repository does not have.
+.github/workflows/ci.yml supabase
+# CI gate: streuwerk/ counts as "no app code" in the list of changed files.
+.github/workflows/ci.yml streuwerk
+
+# Repository settings of the werkbank: each use sits behind [ -d … ] or [ -f … ]
+# (Streuwerk check, Supabase tests, social page, session device test), the
+# media list is only a pattern.
+tool/werkbank.conf intern
+tool/werkbank.conf streuwerk
+tool/werkbank.conf tool/social
+tool/werkbank.conf supabase
+tool/werkbank.conf integration_test/session_test.dart
+
+# The werkbank copy (changed only in its own repository): store/ is the
+# standard's place for store texts and uploads, used only by releases from the
+# main checkout.
+tool/werkbank/* store

@@ -147,14 +147,15 @@ void main() {
     ]);
   });
 
-  test('unbekanntes Diagramm: null; ohne Freischaltung keine Werte', () async {
+  test('unbekanntes Diagramm: null; allowed=false einer älteren App sperrt nichts mehr', () async {
     await charts(allowed: false);
     await day(now, [line(temp, '0C7E', now.subtract(const Duration(hours: 1)))]);
     final service = ChartService();
     expect(await service.series(data, recorder, 'Gibt es nicht', now: now), isNull);
-    final locked = (await service.series(data, recorder, 'Wohnen', now: now))!;
-    expect(locked['allowed'], isFalse);
-    expect((locked['series']! as List).first, isNot(contains('points')));
+    final shown = (await service.series(data, recorder, 'Wohnen', now: now))!;
+    expect(shown['allowed'], isTrue);
+    expect((shown['series']! as List).first, contains('points'));
+    expect((await service.list(data))['allowed'], isTrue);
   });
 
   test('Wert am Rand auch aus dem Vortag', () async {

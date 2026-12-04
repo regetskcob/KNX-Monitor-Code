@@ -43,7 +43,7 @@ serial=$(tr -d '\0' <"$ROOT/proc/device-tree/serial-number" 2>/dev/null || cat "
 suffix=$(printf '%s' "$serial" | tail -c 4 | tr '[:lower:]' '[:upper:]')
 
 name=$(get NAME)
-valid_name "$name" || name="KNX-Box-$suffix"
+valid_name "$name" || name="Busclear-Box-$suffix"
 ssid=$(get WLAN_SSID)
 valid_name "$ssid" || ssid="$name"
 wlan_password=$(get WLAN_PASSWORD)
@@ -57,7 +57,7 @@ sharing=$(get INTERNET_SHARING)
 lan=$(get LAN_ACCESS)
 [ "$lan" = yes ] || lan=no
 read_only=$(get READ_ONLY)
-[ "$read_only" = yes ] || read_only=no
+[ "$read_only" = no ] || read_only=yes
 health_check=$(get HEALTH_CHECK)
 [ "$health_check" = yes ] || health_check=no
 ssh_key=$(get SSH_PUBKEY)
@@ -180,6 +180,20 @@ cat >"$CONF.new" <<EOF
 # Ohne Kamera (Linux-App, Desktop): den Link aus knx-box-link.txt einfügen.
 # Ohne App: knx-box-wlan.png (WLAN-QR-Code für die Kamera), dann im Browser
 # http://knx-box.local oder http://10.42.0.1 mit dem Box-Passwort.
+#
+# Busclear Box – set up on $(LC_ALL=C date '+%Y-%m-%d %H:%M')
+#
+# These values apply now. Changes here no longer take effect. At the first login
+# the box asks for a password of your own (app or http://knx-box.local/pair);
+# then it disappears from this card, as does the Wi-Fi password once it is
+# changed in the app. Forgotten? Put a file knx-box-reset.txt with
+# BOX_PASSWORD=… and/or WLAN_PASSWORD=… on this card and restart.
+# Everything on one sheet to print: knx-box-en.pdf, knx-box-de.pdf.
+# Sticker: knx-box-app.png. In the app "Add Busclear Box" and scan this QR code:
+# the app joins the Wi-Fi, pairs and sets the clock.
+# Without a camera (Linux app, desktop): paste the link from knx-box-link.txt.
+# Without the app: knx-box-wlan.png (Wi-Fi QR code for the camera), then in the
+# browser http://knx-box.local or http://10.42.0.1 with the box password.
 
 NAME=$name
 WLAN_SSID=$ssid

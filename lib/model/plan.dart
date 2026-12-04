@@ -370,6 +370,18 @@ class Plan extends ValueNotifier<Tier> {
     await prefs.setString(_key, shown.name);
   }
 
+  /// Signed out of the account that carried the tier ([PlanSource.boundToAccount]): nothing paid
+  /// remains to bridge.
+  Future<void> _forgetPaid() async {
+    _paid = Tier.free;
+    _paidSeen = null;
+    _freeSince = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_paidKey);
+    await prefs.remove(_paidSeenKey);
+    await prefs.remove(_freeSinceKey);
+  }
+
   /// Purchased tier plus beta, thank-you and transition period.
   void _show(Tier bought) {
     _bought = bought;
@@ -452,6 +464,7 @@ class Plan extends ValueNotifier<Tier> {
   Future<void> identify(String? userId) async {
     try {
       await source.identify(userId);
+      if (userId == null && source.boundToAccount) await _forgetPaid();
       await _apply(await source.current());
     } on Object catch (e) {
       debugPrint('Plan: $e');

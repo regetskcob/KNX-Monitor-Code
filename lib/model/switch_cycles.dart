@@ -31,6 +31,11 @@ abstract final class CycleRules {
   /// Days of the long-term history that are read at most.
   static const historyDays = 30;
 
+  /// Only for telegrams without [Coverage] (history of an older version, a
+  /// recording, a server without signs of life): there the recording itself
+  /// says nothing about gaps, so a silence has to be guessed at. Otherwise the
+  /// signs of life decide, and a quiet bus counts as observed however long.
+  ///
   /// Silence on the whole bus longer than this always counts as "not
   /// observed" (app closed, box switched off): the time does not count and the
   /// state of every channel is unknown afterwards.
@@ -343,7 +348,9 @@ class _Track {
 /// chunk (a day of history at a time), so a month never has to be in memory.
 /// Reads telegrams only; it never queries the bus.
 class CycleCounter {
-  CycleCounter(Iterable<CycleSource> sources) {
+  /// [coverage] says when the bus was really recorded; where it knows nothing (older history, a
+  /// recording) a silence counts as not observed by [CycleRules.gapFor].
+  CycleCounter(Iterable<CycleSource> sources, {this._coverage = Coverage.unknown}) {
     for (final s in sources) {
       final track = _Track(s);
       _tracks.add(track);
@@ -358,6 +365,31 @@ class CycleCounter {
   DateTime? _previous;
   Duration _observed = Duration.zero;
   DateTime? _first;
+  Coverage _coverage;
+
+  /// First gap of [_coverage] that may still overlap a step: steps come in time order.
+  int _gapIndex = 0;
+
+  /// Adds a stretch without recording found while reading (a day that could not be read).
+  void addGap(CoverageGap gap) {
+    _coverage = _coverage.withGaps([gap]);
+    _gapIndex = 0;
+  }
+
+  /// Part of [from]–[to] without recording, moving [_gapIndex] along.
+  Duration _missing(DateTime from, DateTime to) {
+    final gaps = _coverage.gaps;
+    while (_gapIndex < gaps.length && !gaps[_gapIndex].to.isAfter(from)) {
+      _gapIndex++;
+    }
+    var sum = Duration.zero;
+    for (var i = _gapIndex; i < gaps.length && gaps[i].from.isBefore(to); i++) {
+      final a = gaps[i].from.isAfter(from) ? gaps[i].from : from;
+      final b = gaps[i].to.isBefore(to) ? gaps[i].to : to;
+      if (b.isAfter(a)) sum += b.difference(a);
+    }
+    return sum;
+  }
 
   /// First telegram seen.
   DateTime? get first => _first;
@@ -365,7 +397,8 @@ class CycleCounter {
   /// Last telegram seen.
   DateTime? get last => _previous;
 
-  /// Observed time so far: gaps ([CycleRules.gapFor]) left out.
+  /// Observed time so far: time without recording left out ([Coverage], otherwise
+  /// [CycleRules.gapFor]).
   Duration get observed => _observed;
 
   /// Feeds [telegrams], sorted by time. Every telegram counts for the observed
@@ -379,12 +412,17 @@ class CycleCounter {
       final previous = _previous;
       if (previous != null) {
         final step = t.time.difference(previous);
-        if (step > gap) {
+        if (step <= Duration.zero) {
+          // Same time: nothing to add.
+        } else if (_coverage.knows(previous)) {
+          // Recorded except for the gaps: a quiet bus counts in full, however long.
+          final missing = _missing(previous, t.time);
+          if (missing > Duration.zero) _forget();
+          _observed += step - missing;
+        } else if (step > gap) {
           // Not observed: what happened in between is unknown.
-          for (final track in _tracks) {
-            track.forget();
-          }
-        } else if (step > Duration.zero) {
+          _forget();
+        } else {
           _observed += step;
         }
       }
@@ -397,6 +435,28 @@ class CycleCounter {
         track.observe(value, t.time);
       }
     }
+  }
+
+  void _forget() {
+    for (final track in _tracks) {
+      track.forget();
+    }
+  }
+
+  /// Counts the recorded time from [start] to the first telegram, where [Coverage.leadKnown] says
+  /// the recording ran before it (a quiet morning on the first day).
+  void lead(DateTime start) {
+    final first = _first;
+    if (first == null || !_coverage.leadKnown || !start.isBefore(first)) return;
+    final from = _coverage.since!.isAfter(start) ? _coverage.since! : start;
+    if (from.isBefore(first)) _observed += first.difference(from) - _coverage.missing(from, first);
+  }
+
+  /// Counts the recorded time from the last telegram to [end] (a quiet night up to now).
+  void close(DateTime end) {
+    final last = _previous;
+    if (last == null || !end.isAfter(last) || !_coverage.knows(last)) return;
+    _observed += end.difference(last) - _coverage.missing(last, end);
   }
 
   /// Result per channel, in the order of the sources.
@@ -439,7 +499,10 @@ class CycleCount {
 
 /// Counts the switching operations of [sources] over the last
 /// [CycleRules.historyDays] days of [history] and the [capture] telegrams
-/// newer than the history (not written yet). `null` when [cancelled] says so.
+/// newer than the history (not written yet). Where [HistoryReader.coverage]
+/// knows when the bus was recorded, exactly that time counts as observed (a
+/// quiet night too); days missing from the history or not readable count as
+/// not observed. `null` when [cancelled] says so.
 Future<CycleCount?> countCycles({
   required List<CycleSource> sources,
   required List<Telegram> capture,
@@ -447,27 +510,39 @@ Future<CycleCount?> countCycles({
   int days = CycleRules.historyDays,
   void Function(int done, int total)? progress,
   bool Function()? cancelled,
+  DateTime Function() clock = DateTime.now,
 }) async {
-  final counter = CycleCounter(sources);
-  final List<HistoryDay> all;
+  final now = clock();
+  var picked = const <HistoryDay>[];
   try {
-    all = await history.days();
+    final recent = [
+      for (final d in await history.days())
+        if (!d.withoutTime) d,
+    ]..sort((a, b) => b.date.compareTo(a.date));
+    picked = recent.take(days).toList().reversed.toList();
   } on Object {
     // No history (none kept, box unreachable): the capture alone.
-    counter.add(capture);
-    return CycleCount(
-      channels: counter.result,
-      days: 0,
-      observed: counter.observed,
-      from: counter.first,
-      to: counter.last,
-    );
   }
-  final recent = [
-    for (final d in all)
-      if (!d.withoutTime) d,
-  ]..sort((a, b) => b.date.compareTo(a.date));
-  final picked = recent.take(days).toList().reversed.toList();
+  DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+  DateTime nextDay(DateTime d) => DateTime(d.year, d.month, d.day + 1);
+  final start = picked.isNotEmpty ? dayOf(picked.first.date) : (capture.isEmpty ? now : capture.first.time);
+  var coverage = Coverage.unknown;
+  try {
+    coverage = await history.coverage(start, now);
+  } on Object {
+    // Server without outages (older version) or not reachable: guessed from silence.
+  }
+  if (cancelled?.call() ?? false) return null;
+  // Days between the first one read and today without a file were not recorded (switched off,
+  // deleted); today's file may simply not exist yet.
+  final present = {for (final d in picked) dayOf(d.date)};
+  final today = dayOf(now);
+  coverage = coverage.withGaps([
+    if (picked.isNotEmpty)
+      for (var d = start; d.isBefore(today); d = nextDay(d))
+        if (!present.contains(d)) (from: d, to: nextDay(d)),
+  ]);
+  final counter = CycleCounter(sources, coverage: coverage);
   var unreadable = 0;
   for (final (i, day) in picked.indexed) {
     progress?.call(i, picked.length);
@@ -475,10 +550,11 @@ Future<CycleCount?> countCycles({
     try {
       telegrams = await history.telegrams(day);
     } on Object {
-      // One day not readable (connection lost): left out; the silence it
-      // leaves counts as not observed.
+      // One day not readable (connection lost): left out, its time counts as
+      // not observed.
       if (cancelled?.call() ?? false) return null;
       unreadable++;
+      counter.addGap((from: dayOf(day.date), to: nextDay(dayOf(day.date))));
       continue;
     }
     if (cancelled?.call() ?? false) return null;
@@ -486,10 +562,13 @@ Future<CycleCount?> countCycles({
   }
   progress?.call(picked.length, picked.length);
   final latest = counter.last;
-  counter.add([
-    for (final t in capture)
-      if (latest == null || t.time.isAfter(latest)) t,
-  ]);
+  counter
+    ..add([
+      for (final t in capture)
+        if (latest == null || t.time.isAfter(latest)) t,
+    ])
+    ..lead(start)
+    ..close(now);
   return CycleCount(
     channels: counter.result,
     days: picked.length - unreadable,

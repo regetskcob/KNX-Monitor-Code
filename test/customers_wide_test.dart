@@ -102,6 +102,10 @@ void main() {
     expect(find.byType(CustomerDetailView), findsOneWidget);
     expect(find.byType(CustomerDetailScreen), findsNothing);
     expect(find.text('0123'), findsOneWidget);
+    // Copying is visible, not only behind a long press.
+    await tester.tap(find.byTooltip('Telefon kopieren'));
+    await tester.pump();
+    expect(find.text('In die Zwischenablage kopiert'), findsOneWidget);
     expect(selected(tester, first), isTrue);
     expect(selected(tester, second), isFalse);
     // Liste links von der Akte.

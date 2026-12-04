@@ -353,7 +353,7 @@ class _QuizState extends State<_Quiz> {
                         i == q.correct
                             ? AppIcons.success
                             : (i == answered ? HorizontStatus.critical.icon : AppIcons.unselected),
-                        size: 18,
+                        size: HzIconSize.row,
                         color: i == q.correct ? hz.positive : (i == answered ? hz.critical : null),
                       ),
                 label: Text(a),

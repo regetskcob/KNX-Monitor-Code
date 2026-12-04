@@ -5,6 +5,7 @@ import 'package:knx_monitor/knx/demo_tunnel.dart';
 import 'package:knx_monitor/knx/group_catalog.dart';
 import 'package:knx_monitor/knx/telegram.dart';
 import 'package:knx_monitor/model/cause_chain.dart';
+import 'package:knx_monitor/model/who_switched.dart';
 
 int _ga(String s) => parseGroup(s)!;
 int _pa(String s) => parseIndividual(s)!;
@@ -148,6 +149,54 @@ void main() {
     final chain = CauseChain.of(lux, [valve, lux], catalog);
     expect(chain.cause, isNull);
     expect(chain.before.single.role, ChainRole.coincident);
+  });
+
+  test('feedback of another actuator is no trigger, a sensor state is', () {
+    // The visualization 1.1.200 listens to the feedback of L01; 800 ms later it switches L02.
+    final catalog = GroupCatalog({
+      for (final g in [..._catalog.groups.values])
+        g.address: g.address == _ga('1/4/0')
+            ? GroupInfo(address: g.address, name: g.name, dpt: g.dpt, links: [...g.links, _hear('1.1.200')])
+            : g,
+    }, devices: _catalog.devices);
+    final feedback = _t(0, '1.1.10', '1/4/0');
+    final command = _t(800, '1.1.200', '1/1/1');
+    expect(CauseChain.of(command, [feedback, command], catalog).cause, isNull);
+    // A read response of the presence detector is an answer, not news the logic reacted to.
+    final response = _t(0, '1.1.60', '8/0/0', type: TelegramType.response);
+    final light = _t(120, '1.1.150', '1/1/9');
+    expect(CauseChain.of(light, [response, light], catalog).cause, isNull);
+    final write = _t(0, '1.1.60', '8/0/0');
+    expect(CauseChain.of(light, [write, light], catalog).cause?.telegram, same(write));
+  });
+
+  test('"who switched": a trigger seen once is chance, repeated it is a pattern', () {
+    final presence = [for (var i = 0; i < 3; i++) _t(i * 60000, '1.1.60', '8/0/0')];
+    final light = [for (var i = 0; i < 3; i++) _t(i * 60000 + 120, '1.1.150', '1/1/9')];
+    final once = _t(300000, '1.1.200', '1/1/9');
+    final log = [
+      for (var i = 0; i < 3; i++) ...[presence[i], light[i]],
+      _t(299500, '1.1.60', '8/0/0'),
+      once,
+    ];
+    final groups = WhoSwitched.group(WhoSwitched.events(_ga('1/1/9'), log, _catalog));
+    final byLogic = groups.firstWhere((g) => g.device == _pa('1.1.150'));
+    expect(byLogic.causeAddress, _ga('8/0/0'));
+    expect(byLogic.events, hasLength(3));
+    // The visualization does not listen to presence: no trigger anyway.
+    expect(groups.firstWhere((g) => g.device == _pa('1.1.200')).causeAddress, isNull);
+
+    // The logic switches once more after a status it heard by chance: alone it is no group.
+    final catalog = GroupCatalog({
+      for (final g in [..._catalog.groups.values])
+        g.address: g.address == _ga('1/1/1')
+            ? GroupInfo(address: g.address, name: g.name, dpt: g.dpt, links: [...g.links, _hear('1.1.150')])
+            : g,
+    }, devices: _catalog.devices);
+    final chance = [_t(400000, '1.1.99', '1/1/1'), _t(400200, '1.1.150', '1/1/9')];
+    final again = WhoSwitched.group(WhoSwitched.events(_ga('1/1/9'), [...log, ...chance], catalog));
+    final logic = again.where((g) => g.device == _pa('1.1.150')).toList();
+    expect(logic.map((g) => (g.causeAddress, g.events.length)), unorderedEquals([(_ga('8/0/0'), 3), (null, 1)]));
   });
 
   test('Ohne Projekt nur Zeitnähe', () {

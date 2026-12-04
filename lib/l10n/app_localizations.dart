@@ -404,6 +404,36 @@ abstract class AppLocalizations {
   /// **'Netzwerkfehler: {error}'**
   String errorNetwork(String error);
 
+  /// Connection error: the system reports no route to the host or the network is down.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Netz ist nicht erreichbar. WLAN oder VPN prüfen.'**
+  String get errorNetworkUnreachable;
+
+  /// Connection error: the host name could not be resolved.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Adresse wurde nicht gefunden. Namen oder IP-Adresse prüfen.'**
+  String get errorHostUnknown;
+
+  /// Connection error: connection refused.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Gegenstelle nimmt die Verbindung nicht an. Adresse und Port prüfen.'**
+  String get errorConnectionRefused;
+
+  /// Connection error: the TCP connection was closed or reset by the other side.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Gegenstelle hat die Verbindung beendet.'**
+  String get errorConnectionClosed;
+
+  /// Connection error with a system message we do not know; the raw text is not shown.
+  ///
+  /// In de, this message translates to:
+  /// **'Netzwerkfehler. WLAN, Adresse und Port prüfen.'**
+  String get errorNetworkOther;
+
   /// Sending while disconnected.
   ///
   /// In de, this message translates to:
@@ -1118,6 +1148,12 @@ abstract class AppLocalizations {
   /// **'Monitor leeren'**
   String get monitorClear;
 
+  /// Message after clearing the monitor, with an undo action.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Telegramm geleert} other{{count} Telegramme geleert}}'**
+  String monitorCleared(int count);
+
   /// Menu item importing a project.
   ///
   /// In de, this message translates to:
@@ -1165,6 +1201,96 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Anzeige pausieren'**
   String get monitorPause;
+
+  /// macOS menu bar: menu with the commands of the monitor in front.
+  ///
+  /// In de, this message translates to:
+  /// **'Monitor'**
+  String get deskMenuMonitor;
+
+  /// macOS menu bar: focus the search field of the monitor (⌘F).
+  ///
+  /// In de, this message translates to:
+  /// **'Suchen'**
+  String get deskSearch;
+
+  /// macOS menu bar: open the export of the monitor in front (⌘E).
+  ///
+  /// In de, this message translates to:
+  /// **'Exportieren …'**
+  String get deskExport;
+
+  /// macOS menu bar: the window menu.
+  ///
+  /// In de, this message translates to:
+  /// **'Fenster'**
+  String get deskMenuWindow;
+
+  /// macOS menu bar: the edit menu (undo, cut, copy, paste).
+  ///
+  /// In de, this message translates to:
+  /// **'Bearbeiten'**
+  String get deskMenuEdit;
+
+  /// macOS menu bar, edit menu: undo the last text change (⌘Z).
+  ///
+  /// In de, this message translates to:
+  /// **'Widerrufen'**
+  String get deskUndo;
+
+  /// macOS menu bar, edit menu: redo the undone text change (⇧⌘Z).
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederholen'**
+  String get deskRedo;
+
+  /// macOS menu bar, edit menu: cut the selected text (⌘X).
+  ///
+  /// In de, this message translates to:
+  /// **'Ausschneiden'**
+  String get deskCut;
+
+  /// macOS menu bar, edit menu: copy the selected text (⌘C).
+  ///
+  /// In de, this message translates to:
+  /// **'Kopieren'**
+  String get deskCopy;
+
+  /// macOS menu bar, edit menu: paste text (⌘V).
+  ///
+  /// In de, this message translates to:
+  /// **'Einsetzen'**
+  String get deskPaste;
+
+  /// macOS menu bar, edit menu: select all text (⌘A).
+  ///
+  /// In de, this message translates to:
+  /// **'Alles auswählen'**
+  String get deskSelectAll;
+
+  /// macOS menu bar, edit menu: submenu to read the selected text aloud.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprachausgabe'**
+  String get deskSpeech;
+
+  /// macOS menu bar: the view menu (full screen).
+  ///
+  /// In de, this message translates to:
+  /// **'Darstellung'**
+  String get deskMenuView;
+
+  /// macOS menu bar: the help menu.
+  ///
+  /// In de, this message translates to:
+  /// **'Hilfe'**
+  String get deskMenuHelp;
+
+  /// macOS menu bar, help menu: open busclear.de in the browser.
+  ///
+  /// In de, this message translates to:
+  /// **'Busclear-Website'**
+  String get deskWebsite;
 
   /// Banner text when the tunnel was disconnected.
   ///
@@ -6674,6 +6800,12 @@ abstract class AppLocalizations {
   /// **'Alle entfernen'**
   String get chartsClear;
 
+  /// Tooltip of the X beside one address in a chart; the address and its data stay.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus dem Diagramm nehmen'**
+  String get chartsRemoveSeries;
+
   /// Semantics for resize handle.
   ///
   /// In de, this message translates to:
@@ -7550,6 +7682,12 @@ abstract class AppLocalizations {
   /// **'Unterspannung: Das Netzteil liefert zu wenig. Ein Netzteil mit 5,1 V und 3 A verwenden, beim Pi 5 mit 5 A.'**
   String get boxHealthUnderVoltage;
 
+  /// No description provided for @boxHealthDataOnSdCard.
+  ///
+  /// In de, this message translates to:
+  /// **'Die SSD fehlt oder ließ sich nicht einbinden: Die Box speichert gerade auf der SD-Karte, getrennt vom bisherigen Verlauf. Kabel und SSD prüfen und die Box neu starten.'**
+  String get boxHealthDataOnSdCard;
+
   /// Thermal throttling right now
   ///
   /// In de, this message translates to:
@@ -7957,6 +8095,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Keine früheren Käufe gefunden.'**
   String get planNothingRestored;
+
+  /// Satz unter dem Ladekreis, solange die Angebote einer Stufe laden
+  ///
+  /// In de, this message translates to:
+  /// **'Die Preise werden geladen …'**
+  String get planLoadingOffers;
 
   /// Fehler beim Laden der Preise
   ///
@@ -15182,6 +15326,12 @@ abstract class AppLocalizations {
   /// **'Notizen'**
   String get customerNotes;
 
+  /// Tooltip and menu item of the copy button beside a customer file field
+  ///
+  /// In de, this message translates to:
+  /// **'{field} kopieren'**
+  String customerCopyField(String field);
+
   /// Feld
   ///
   /// In de, this message translates to:
@@ -17720,6 +17870,18 @@ abstract class AppLocalizations {
   /// **'Speicher voll: Die Box zeichnet gerade nicht auf. Ältere Tage sind schon gelöscht. Platz schaffen oder Aufbewahrung verkürzen, dann läuft es von selbst weiter.'**
   String get boxLowSpace;
 
+  /// No description provided for @boxLowSpaceElsewhere.
+  ///
+  /// In de, this message translates to:
+  /// **'Speicher voll durch andere Daten: Busclear hat seinen Verlauf behalten, weil Löschen kaum Platz brächte, und zeichnet gerade nicht auf. Platz auf dem Gerät schaffen, dann läuft es von selbst weiter.'**
+  String get boxLowSpaceElsewhere;
+
+  /// No description provided for @addonRecordingPaused.
+  ///
+  /// In de, this message translates to:
+  /// **'Aufzeichnung pausiert (über MQTT). Mit demselben Schalter geht es weiter.'**
+  String get addonRecordingPaused;
+
   /// Cloud sync between own devices.
   ///
   /// In de, this message translates to:
@@ -18679,6 +18841,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{address} liegt nicht im lokalen Netz und ist nur unverschlüsselt (HTTP) erreichbar. Die App schickt den Zugang dorthin nicht: Er wäre unterwegs für jeden lesbar. Auf der Seite der Box unter HTTPS einen neuen QR-Code erzeugen und scannen, oder die Box im eigenen Netz verbinden.'**
   String boxPlainRefused(String address);
+
+  /// Dialog title after pairing over plain HTTP: the box reports a certificate the app could trust from now on.
+  ///
+  /// In de, this message translates to:
+  /// **'Verschlüsselung übernehmen?'**
+  String get boxCertTitle;
+
+  /// Dialog body: adopt the certificate fingerprint the box reported over plain HTTP. The fingerprint is a 43-character code.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Box meldet ein Zertifikat. Mit ihm spricht die App ab jetzt verschlüsselt mit ihr und vertraut nur noch diesem. Gemeldet hat es die Box aber unverschlüsselt: Nur übernehmen, wenn du gerade im eigenen Netz oder im WLAN der Box bist.\n\nFingerabdruck: {fingerprint}'**
+  String boxCertBody(String fingerprint);
+
+  /// Dialog button: do not adopt the certificate, the box stays on plain HTTP.
+  ///
+  /// In de, this message translates to:
+  /// **'Unverschlüsselt lassen'**
+  String get boxCertKeep;
+
+  /// Dialog button (primary): adopt the certificate and talk to the box over HTTPS.
+  ///
+  /// In de, this message translates to:
+  /// **'Übernehmen'**
+  String get boxCertUse;
 
   /// Dialog title: a pairing link would replace the box that is already paired.
   ///
@@ -21500,6 +21686,18 @@ abstract class AppLocalizations {
   /// **'Die Box hat die Anfrage nicht verarbeitet. Versuch es noch einmal; bleibt es dabei, hilft das Diagnosepaket.'**
   String get boxRequestFailed;
 
+  /// Download from box or add-on refused: another export is running.
+  ///
+  /// In de, this message translates to:
+  /// **'Es läuft schon ein Export. Bitte warten, bis er fertig ist.'**
+  String get boxExportBusy;
+
+  /// Download from box or add-on refused: nothing recorded yet.
+  ///
+  /// In de, this message translates to:
+  /// **'Es ist noch kein Verlauf aufgezeichnet.'**
+  String get boxNoHistoryYet;
+
   /// Fehler im Browser: WebSocket zum Add-on geschlossen
   ///
   /// In de, this message translates to:
@@ -22400,6 +22598,12 @@ abstract class AppLocalizations {
   /// **'Nicht mehr als bekannt führen: {sender}'**
   String usKnownRemove(String sender);
 
+  /// Row in the list of known senders after removing one, with an undo button
+  ///
+  /// In de, this message translates to:
+  /// **'{sender} nicht mehr bekannt'**
+  String usKnownRemoved(String sender);
+
   /// Dialog: Knopf, übernimmt alle seit dem Verbinden gehörten Sender
   ///
   /// In de, this message translates to:
@@ -22483,6 +22687,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Importiere das geänderte ETS-Projekt, dann entsteht ein neuer Stand.'**
   String get pcNeedTwoDetail;
+
+  /// Project comparison: button in the empty state, the first step towards a second state
+  ///
+  /// In de, this message translates to:
+  /// **'ETS-Projekt importieren'**
+  String get pcImport;
 
   /// Project comparison: both pickers on one state
   ///
@@ -22673,7 +22883,7 @@ abstract class AppLocalizations {
   /// Schaltspiele je Relaiskanal
   ///
   /// In de, this message translates to:
-  /// **'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Ist der ganze Bus viel länger still als sonst üblich (mindestens eine halbe Stunde, spätestens nach {hours} Stunden), zählt die Zeit nicht als beobachtet. Die App fragt nichts ab.'**
+  /// **'Zählt, wie oft jeder Kanal eines Schaltaktors ein- und ausschaltet: aus dem Langzeitverlauf (bis {days} Tage) und der laufenden Aufzeichnung. Gezählt wird die Statusrückmeldung, ohne sie die Schaltbefehle; gleiche Werte hintereinander zählen nicht. Zeit ohne Aufzeichnung (App geschlossen, keine Busverbindung, Box oder Add-on aus) zählt nicht als beobachtet, ein ruhiger Bus bei laufender Aufzeichnung schon, auch nachts. Bei älterem Verlauf ohne diese Angabe gilt eine Stille als Lücke, wenn sie viel länger ist als sonst üblich (mindestens eine halbe Stunde, spätestens nach {hours} Stunden). Die App fragt nichts ab.'**
   String scExplain(int days, int hours);
 
   /// Schaltspiele je Relaiskanal

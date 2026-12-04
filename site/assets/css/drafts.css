@@ -311,14 +311,14 @@ body { margin: 0; }
 .knx-plans thead td { width: 34%; }
 .knx-plans th, .knx-plans td { padding: var(--s-12) var(--s-12); text-align: center; vertical-align: middle; }
 .knx-plans thead th { vertical-align: bottom; text-align: left; border-bottom: var(--line-hairline) solid var(--line-strong); }
-.knx-plans-name { display: block; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.knx-plans-name { display: block; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; color: var(--text-muted); }
 .knx-plans-price { display: block; margin-top: var(--s-4); font-size: 1.25rem; font-weight: 600; color: var(--text); }
 .knx-plans-sub { display: block; margin-top: var(--s-4); font-size: 0.8125rem; font-weight: 400; color: var(--text-muted); }
 .knx-plans tbody th[scope="row"] { text-align: left; font-weight: 400; color: var(--text); }
 .knx-plans tbody tr { border-bottom: var(--line-hairline) solid var(--line); }
 .knx-plans-group th {
   padding-top: var(--s-32); text-align: left;
-  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.02em; color: var(--text-muted);
 }
 .knx-plans td .hz-symbol { color: var(--accent-text); }
 .knx-plans-no { color: var(--text-faint, var(--text-muted)); }

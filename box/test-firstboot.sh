@@ -37,11 +37,11 @@ value() { sed -n "s/^$1=//p" "$tmp/root/boot/firmware/knx-box.txt"; }
 # 1. Empty template: everything is generated.
 cp "$here/files/knx-box.txt" "$tmp/root/boot/firmware/"
 run
-[ "$(value NAME)" = KNX-Box-1A2B ] || fail "Name aus Seriennummer: $(value NAME)"
-[ "$(value WLAN_SSID)" = KNX-Box-1A2B ] || fail "SSID"
+[ "$(value NAME)" = Busclear-Box-1A2B ] || fail "Name aus Seriennummer: $(value NAME)"
+[ "$(value WLAN_SSID)" = Busclear-Box-1A2B ] || fail "SSID"
 app=$(cat "$tmp/root/boot/firmware/knx-box-app.png")
 case "$app" in
-  "knxmonitor://box?url=http%3A%2F%2F10.42.0.1%2F&name=KNX-Box-1A2B&ssid=KNX-Box-1A2B&fp="*"&wifi="*"&pw=$(value BOX_PASSWORD)") ;;
+  "knxmonitor://box?url=http%3A%2F%2F10.42.0.1%2F&name=Busclear-Box-1A2B&ssid=Busclear-Box-1A2B&fp="*"&wifi="*"&pw=$(value BOX_PASSWORD)") ;;
   *) fail "Kopplungslink für die App: $app" ;;
 esac
 [ "$(cat "$tmp/root/boot/firmware/knx-box-link.txt")" = "$app" ] || fail "Kopplungslink als Text"
@@ -59,18 +59,18 @@ grep -qx "LAN_ACCESS=no" "$tmp/sheet" || fail "Blatt: Kabelzugang"
 [ "$(value WLAN_PASSWORD | wc -c)" -eq 13 ] || fail "WLAN-Passwort: $(value WLAN_PASSWORD)"
 [ "$(value BOX_PASSWORD | wc -c)" -eq 11 ] || fail "Box-Passwort: $(value BOX_PASSWORD)"
 grep -q "^BOX_PASSWORD=\"$(value BOX_PASSWORD)\"$" "$tmp/root/etc/knx-box/env" || fail "env"
-grep -q '^BOX_NAME="KNX-Box-1A2B"$' "$tmp/root/etc/knx-box/env" || fail "env-Name"
+grep -q '^BOX_NAME="Busclear-Box-1A2B"$' "$tmp/root/etc/knx-box/env" || fail "env-Name"
 grep -q '^LAN_ACCESS="no"$' "$tmp/root/etc/knx-box/env" || fail "Kabel standardmäßig zu"
 [ "$(value LAN_ACCESS)" = no ] || fail "LAN_ACCESS zurückgeschrieben"
-! grep -q READ_ONLY "$tmp/root/etc/knx-box/env" || fail "Nur-Lesen standardmäßig an"
-[ "$(value READ_ONLY)" = no ] || fail "READ_ONLY zurückgeschrieben"
+grep -q '^READ_ONLY="1"$' "$tmp/root/etc/knx-box/env" || fail "Nur-Lesen standardmäßig aus"
+[ "$(value READ_ONLY)" = yes ] || fail "READ_ONLY zurückgeschrieben"
 ! grep -q HEALTH_CHECK "$tmp/root/etc/knx-box/env" || fail "Gesundheitsprüfung standardmäßig an"
 [ "$(value HEALTH_CHECK)" = no ] || fail "HEALTH_CHECK zurückgeschrieben"
 ap=$tmp/root/etc/NetworkManager/system-connections/knx-box-ap.nmconnection
 grep -q "^psk=$(value WLAN_PASSWORD)$" "$ap" || fail "Hotspot-Passwort"
-grep -q '^ssid=KNX-Box-1A2B$' "$ap" || fail "Hotspot-SSID"
+grep -q '^ssid=Busclear-Box-1A2B$' "$ap" || fail "Hotspot-SSID"
 [ "$(stat -c %a "$ap" 2>/dev/null || stat -f %Lp "$ap")" = 600 ] || fail "Keyfile-Rechte"
-grep -q "^WIFI:T:WPA;S:KNX-Box-1A2B;P:$(value WLAN_PASSWORD);;$" "$tmp/root/boot/firmware/knx-box-wlan.png" ||
+grep -q "^WIFI:T:WPA;S:Busclear-Box-1A2B;P:$(value WLAN_PASSWORD);;$" "$tmp/root/boot/firmware/knx-box-wlan.png" ||
   fail "WLAN-QR"
 grep -q 'raspi-config nonint do_wifi_country DE' "$tmp/calls" || fail "Ländercode"
 
@@ -94,7 +94,7 @@ mkdir -p "$tmp/root/usr/share/zoneinfo/America"
 printf 'NAME=$(touch /tmp/knx-box-pwned)\r\n' >>"$tmp/root/boot/firmware/knx-box.txt"
 run
 [ ! -e /tmp/knx-box-pwned ] || fail "Datei wurde ausgeführt"
-[ "$(value NAME)" = KNX-Box-1A2B ] || fail "ungültiger Name nicht ersetzt: $(value NAME)"
+[ "$(value NAME)" = Busclear-Box-1A2B ] || fail "ungültiger Name nicht ersetzt: $(value NAME)"
 [ "$(value WLAN_PASSWORD)" = 'Geheim;Wlan:1' ] || fail "eigenes WLAN-Passwort"
 [ "$(value BOX_PASSWORD)" != kurz ] || fail "zu kurzes Box-Passwort übernommen"
 [ "$(value COUNTRY)" = AT ] || fail "Land"
@@ -152,7 +152,7 @@ secrets
 [ ! -e "$data/sticker-scrub" ] || fail "Bitte bleibt liegen"
 [ -z "$(value BOX_PASSWORD)" ] || fail "Box-Passwort noch in knx-box.txt"
 [ "$(value WLAN_PASSWORD)" = "$old_wlan" ] || fail "WLAN-Passwort zu früh entfernt"
-[ "$(value NAME)" = KNX-Box-1A2B ] || fail "knx-box.txt beschädigt"
+[ "$(value NAME)" = Busclear-Box-1A2B ] || fail "knx-box.txt beschädigt"
 ! grep -q BOX_PASSWORD "$tmp/root/etc/knx-box/env" || fail "Box-Passwort noch in env"
 # Replaced by rename, with the old permissions and nothing left behind.
 [ "$(stat -c %a "$tmp/root/etc/knx-box/env" 2>/dev/null || stat -f %Lp "$tmp/root/etc/knx-box/env")" = 600 ] || fail "env-Rechte nach dem Ersetzen"
@@ -273,7 +273,7 @@ for cmd in systemctl nmcli raspi-config rfkill; do cp "$tmp/bin/$cmd" "$tmp/bin-
 PATH="$tmp/bin-noqr:$tmp/sys" KNX_BOX_ROOT="$tmp/root" bash "$here/files/firstboot.sh" >/dev/null
 [ ! -e "$tmp/root/boot/firmware/knx-box-app.png" ] || fail "qrencode nicht abgeschaltet"
 case "$(cat "$tmp/root/boot/firmware/knx-box-link.txt")" in
-  "knxmonitor://box?url=http%3A%2F%2F10.42.0.1%2F&name=KNX-Box-1A2B&"*"&pw=$(value BOX_PASSWORD)") ;;
+  "knxmonitor://box?url=http%3A%2F%2F10.42.0.1%2F&name=Busclear-Box-1A2B&"*"&pw=$(value BOX_PASSWORD)") ;;
   *) fail "Kopplungslink als Text ohne qrencode" ;;
 esac
 
@@ -390,12 +390,21 @@ data_fails() {
 }
 data_fails env FSCK_RC=4
 data_fails env MOUNT_RC=32
+# The server learns of it: it cannot read /etc/knx-box.
+grep -q 'einhängen' "$tmp/root/run/knx-box-data/on-sd" || fail "kein Merker für den Server"
+[ "$(stat -c %a "$tmp/root/run/knx-box-data/on-sd" 2>/dev/null || stat -f %Lp "$tmp/root/run/knx-box-data/on-sd")" = 644 ] ||
+  fail "Merker für den Server nicht lesbar"
 rm -f "$tmp/KNXBOXDATA"
 data_fails env
 [ "$(grep -c '^sleep ' "$tmp/data-calls")" -eq 120 ] || fail "wartet nicht länger auf die bekannte Datenpartition"
+touch "$tmp/KNXBOXDATA"
+data
+[ ! -e "$tmp/root/run/knx-box-data/on-sd" ] || fail "Merker für den Server bleibt nach dem Einhängen"
+rm -f "$tmp/KNXBOXDATA"
 rm "$tmp/root/etc/knx-box/data-on-ssd"
 data
 [ "$(grep -c '^sleep ' "$tmp/data-calls")" -eq 6 ] || fail "ohne Merker zu lange gewartet"
+[ ! -e "$tmp/root/run/knx-box-data/on-sd" ] || fail "SD-Karte ohne frühere Datenpartition gilt als Fehler"
 
 # 6a. Health check: three silent checks in a row restart the server, an answer
 # in between starts over, and a stopped server is left alone.

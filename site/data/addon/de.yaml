@@ -59,7 +59,7 @@ recording:
 options:
   label: "Optionen"
   title: "Was sich in der Konfiguration einstellen lässt."
-  text: "Unter Einstellungen › Add-ons › Busclear › Konfiguration."
+  text: "Unter Einstellungen › Add-ons › Busclear › Konfiguration. Alle Optionen mit Beispielen stehen in der [Dokumentation des Add-ons](https://github.com/regetskcob/KNX-Monitor/blob/main/ha-addon/knx_monitor/DOCS.md) (englisch)."
   points:
     - { term: "Nur lesen", value: "`read_only`: Der Server sendet nichts auf den Bus, auch keine Leseanfragen. Standard an; ausschalten, wenn du aus dem Add-on Werte schreiben oder abfragen willst." }
     - { term: "Alarme", value: "`alarm_notifications`: Benachrichtigung bei Alarmen und Störungen, Standard an." }
@@ -68,6 +68,13 @@ options:
     - { term: "Karte", value: "`dashboard_card`: meldet die Dashboard-Karte „Busclear Diagramm“ als Ressource an, Standard an." }
     - { term: "Telegramme", value: "`mqtt_telegrams`: schickt jedes Telegramm als JSON an `knx_monitor/telegram/1/2/3`, mit Name, DPT und Wert, soweit das ETS-Projekt sie kennt. Standard aus; auch in der App unter Exporte › Dauerhaft › Datenexport (Expertenmodus) einstellbar, ohne Neustart." }
     - { term: "Secure", value: "`mqtt_secure_telegrams`: schickt auch mit KNX Data Secure geschützte Telegramme, dann entschlüsselt. Wer den Broker lesen kann, sieht genau die Werte, die die Verschlüsselung schützen soll. Standard aus." }
+    - { term: "Rohdaten", value: "`mqtt_raw`: fügt jedem Telegramm an MQTT den cEMI-Rahmen als Hex, Art des Rahmens, Priorität, Bestätigungswunsch und eine Prüfsumme gegen Doppelte hinzu. Standard aus." }
+    - { term: "Nur Rohdaten", value: "`mqtt_raw_only`: wie Rohdaten, aber ohne Name, DPT, Wert und Einheit aus dem ETS-Projekt, für Datenbanken, die selbst auswerten. Standard aus." }
+    - { term: "Letzter Wert", value: "`mqtt_retain_values`: schickt jeden geänderten Wert zusätzlich mit retain an `knx_monitor/value/<Adresse>`; wer sich später anmeldet, hat sofort den letzten Stand. Standard aus." }
+    - { term: "Filter", value: "`mqtt_filter`: nur diese Gruppenadressen an MQTT, etwa `1/#,3/2/#,4/1/7`. Leer: alle." }
+    - { term: "Anlage", value: "`mqtt_installation`: Kennung `inst` in jeder MQTT-Nachricht, hält mehrere Server in einer Datenbank auseinander. Leer: die Kennung der aktiven Anlage." }
+    - { term: "Verstummt", value: "`silent_after_hours`: nach so vielen Stunden ohne Telegramm meldet die Integration eine sonst regelmäßige Adresse als verstummt. Standard 12, Zeiten ohne Aufzeichnung zählen nicht." }
+    - { term: "Gesundheit", value: "`health_check`: prüft den Verlauf einmal täglich und auf Wunsch auf falsche Datentypen, hängende Messwerte, Wiederholungen und unbeantwortete Leseanfragen. Liest nur, sendet nichts. Standard aus." }
 
 faq:
   label: "Fragen"

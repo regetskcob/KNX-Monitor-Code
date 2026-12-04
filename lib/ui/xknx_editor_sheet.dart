@@ -92,11 +92,16 @@ class _HandoverDialogState extends State<_HandoverDialog> {
       if (own != null && own.isNotEmpty && open.name != own && mounted) {
         final go = await showDialog<bool>(
           context: context,
-          builder: (dialog) => AlertDialog(
+          builder: (dialog) => AlertDialog.adaptive(
             content: Text(s.xknxEditorOtherProject(open.name, own)),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.commonCancel)),
-              FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.xknxEditorSend)),
+              horizontDialogAction(dialog, label: s.commonCancel, onPressed: () => Navigator.pop(dialog, false)),
+              horizontDialogAction(
+                dialog,
+                label: s.xknxEditorSend,
+                primary: true,
+                onPressed: () => Navigator.pop(dialog, true),
+              ),
             ],
           ),
         );

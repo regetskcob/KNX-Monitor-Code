@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n/locale_controller.dart';
 import '../platform/udp.dart';
 import 'knx_tunnel.dart';
+import 'network_error.dart';
 import 'telegram.dart';
 
 /// KNXnet/IP routing (multicast 224.0.23.12) instead of a tunnel.
@@ -63,7 +64,7 @@ class RoutingTunnel extends KnxTunnel {
       throw KnxException(s.routingUnavailable(e.message), ConnectProblem.routing);
     }
     final socket = _socket!;
-    _sub = socket.datagrams.listen(_onDatagram, onError: (Object e) => connectionLost(s.errorSocket('$e')));
+    _sub = socket.datagrams.listen(_onDatagram, onError: (Object e) => connectionLost(networkErrorText('$e')));
     tunnelAddress = address;
     state.value = TunnelState.connected;
     _networkMisses = 0;

@@ -252,6 +252,52 @@ void main() {
     expect(prefs.getString(InstallationStore.scopedKey(b.id, 'gateway_host')), isNull);
   });
 
+  test('Löschen nimmt alle Dateien der Anlage mit, auch Notizen, Exporte und Fehlersuche', () async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    await store.load();
+    final b = await store.create('Weg damit');
+    final storage = ScopedStorage(AppStorage.instance, 'installations/${b.id}/');
+    for (final f in InstallationStore.deletedFiles) {
+      await storage.write(f, '{}');
+    }
+    for (final d in InstallationStore.deletedDirs) {
+      await storage.write('$d/eins.json', '{}');
+    }
+    await storage.write('annotations.json.corrupt-1', 'kaputt');
+
+    await store.delete(b.id);
+    final folder = Directory('${dir.path}/installations/${b.id}');
+    final left = [
+      if (folder.existsSync())
+        for (final e in folder.listSync(recursive: true))
+          if (e is File) e.path.substring(folder.path.length + 1),
+    ];
+    expect(left, isEmpty);
+  });
+
+  test('Die Löschliste kennt jede Datei, die ein Store in den Anlagenordner schreibt', () {
+    // Gegenprobe zu InstallationStore.delete: Dateinamen aus allen Quellen, die in den Ordner
+    // der Anlage schreiben, stehen in der Löschliste oder liegen in einem ihrer Ordner.
+    final scoped = RegExp(r'InstallationStore\.instance\.storage|installations\.storageOf|CustomerStore\.storageOf');
+    final named = RegExp(r"static const \w+ = '([\w/]+\.json)'");
+    // Liegt nicht im Anlagenordner: der Keyring selbst (verschlüsselt bzw. im Datenordner).
+    const elsewhere = {'secure_keys.json'};
+    final missing = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final text = f.readAsStringSync();
+      if (!scoped.hasMatch(text)) continue;
+      for (final m in named.allMatches(text)) {
+        final path = m[1]!;
+        if (elsewhere.contains(path) || InstallationStore.deletedFiles.contains(path)) continue;
+        if (InstallationStore.deletedDirs.any((d) => path.startsWith('$d/'))) continue;
+        missing.add('${f.path}: $path');
+      }
+    }
+    expect(missing, isEmpty);
+  });
+
   test('ScopedStorage legt Pfade unter das Präfix', () async {
     final s = ScopedStorage(AppStorage.instance, 'installations/x/');
     await s.write('history/a.ndjson', '1');

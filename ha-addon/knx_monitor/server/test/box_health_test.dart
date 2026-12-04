@@ -14,7 +14,7 @@ void main() {
   setUp(() => sys = Directory.systemTemp.createTempSync('sys'));
   tearDown(() => sys.deleteSync(recursive: true));
 
-  BoxHealth health() => BoxHealth(sys: sys.path, now: () => now);
+  BoxHealth health() => BoxHealth(sys: sys.path, now: () => now, dataFallbackFile: '${sys.path}/run/on-sd');
 
   test('parseThrottled accepts the sysfs and vcgencmd forms', () {
     expect(parseThrottled('50005'), 0x50005);
@@ -26,6 +26,16 @@ void main() {
 
   test('without a Raspberry Pi there is no status', () {
     final h = health()..sample();
+    expect(h.status(), isNull);
+  });
+
+  test('box fell back to the SD card: reported with the reason, gone once the SSD is back', () {
+    write('run/on-sd', 'KNXBOXDATA lässt sich nicht einhängen\n');
+    final h = health()..sample();
+    expect(h.dataFallback, 'KNXBOXDATA lässt sich nicht einhängen');
+    expect(h.status(), containsPair('dataOnSdCard', 'KNXBOXDATA lässt sich nicht einhängen'));
+    File('${sys.path}/run/on-sd').deleteSync();
+    h.sample();
     expect(h.status(), isNull);
   });
 

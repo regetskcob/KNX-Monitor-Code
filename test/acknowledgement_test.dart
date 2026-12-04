@@ -176,6 +176,29 @@ void main() {
       expect(store.acknowledgementList, hasLength(3));
     });
 
+    test('an acknowledgement with an id of the first version gets a stable id on load', () async {
+      final store = AnnotationStore.instance;
+      // As written by the first version: the bare time as id.
+      storage.files['annotations.json'] = jsonEncode([
+        {
+          'id': when.microsecondsSinceEpoch.toRadixString(36),
+          't': when.microsecondsSinceEpoch,
+          'note': 'Reserve',
+          'ack': {'kind': 'neverSeen', 'g': light},
+        },
+      ]);
+      store.debugReset();
+      await store.load();
+      expect(store.acknowledgementList.single.hasStableId, isTrue);
+      // Written back at once: an older app that drops `ack` now leaves it recognisable.
+      final saved = (jsonDecode(storage.files['annotations.json']!) as List).cast<Map<String, Object?>>();
+      storage.files['annotations.json'] = jsonEncode([for (final e in saved) Annotation.fromJson(e).toJson()]);
+      store.debugReset();
+      await store.load();
+      expect(store.all, isEmpty);
+      expect(store.acknowledgements.of(HintKind.neverSeen, group: light)!.reason, 'Reserve');
+    });
+
     test('in the sample house acknowledgements stay in memory', () async {
       final store = AnnotationStore.instance;
       await store.acknowledge(ack(HintKind.withoutSender, group: status, reason: 'echt'));
@@ -230,6 +253,13 @@ void main() {
       expect(issuesOf(t, log, includeAcknowledged: true), contains(TelegramIssue.unusualHop));
       // Another sender with the same address still gets the hint: scope is the device.
       expect(issuesOf(hop(aktor, light), log), contains(TelegramIssue.unusualHop));
+
+      // A foreign diagnostics package: this installation's acknowledgements say nothing there.
+      AnnotationStore.instance.foreignOpen = true;
+      addTearDown(() => AnnotationStore.instance.foreignOpen = false);
+      expect(issuesOf(t, log), contains(TelegramIssue.unusualHop));
+      AnnotationStore.instance.foreignOpen = false;
+      expect(issuesOf(t, log), isNot(contains(TelegramIssue.unusualHop)));
     });
 
     test('unknown address acknowledged in the analysis is the same hint as in the project check', () async {

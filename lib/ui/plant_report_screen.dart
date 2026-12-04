@@ -162,9 +162,10 @@ class _PlantReportScreenState extends State<PlantReportScreen> {
   Future<void> _generate() async {
     setState(() => _busy = true);
     try {
-      final report = await withProgress(context, s.plantGenerating, widget.client.generateNow);
+      // The box keeps building after "cancel"; the list below shows the report once it is there.
+      final report = await withCancelableProgress(context, s.plantGenerating, widget.client.generateNow);
       await _load();
-      if (mounted) await _open(report);
+      if (mounted && report != null) await _open(report);
     } on AddonException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {

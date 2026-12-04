@@ -10,7 +10,7 @@ import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
-import 'plan_screen.dart' show unlock;
+import 'plan_screen.dart' show lockBadge, lockedLabel, unlock;
 import 'project_comparison_screen.dart';
 import 'telegram_row.dart' show formatDate;
 
@@ -196,7 +196,25 @@ class _ProjectStatesScreenState extends State<ProjectStatesScreen> {
         title: Text(s.projectStatesTitle),
         actions: [
           if (states.length > 1)
-            IconButton(tooltip: s.pcAction, icon: const Icon(AppIcons.compare), onPressed: () => _compare(selected)),
+            // Pro: an icon alone hides the lock, so the tier stands next to it while locked.
+            ListenableBuilder(
+              listenable: Plan.instance,
+              builder: (context, _) => switch (lockBadge(Feature.projectComparison)) {
+                final badge? => Tooltip(
+                  message: lockedLabel(s.pcAction, Feature.projectComparison),
+                  child: TextButton.icon(
+                    onPressed: () => _compare(selected),
+                    icon: const Icon(AppIcons.compare),
+                    label: badge,
+                  ),
+                ),
+                null => IconButton(
+                  tooltip: s.pcAction,
+                  icon: const Icon(AppIcons.compare),
+                  onPressed: () => _compare(selected),
+                ),
+              },
+            ),
         ],
       ),
       body: !wide

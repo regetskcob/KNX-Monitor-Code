@@ -137,11 +137,7 @@ Future<Uint8List?> addonDownload(String path, String fileName, {Duration? timeou
   final url = _api(path);
   final probe = await http.get(url.replace(queryParameters: {...url.queryParameters, 'check': '1'}));
   loginIfExpired(probe.statusCode);
-  if (probe.statusCode >= 300) {
-    final text = utf8.decode(probe.bodyBytes, allowMalformed: true).trim();
-    throw Addon.errorOf(probe.bodyBytes) ??
-        AddonException(text.isEmpty || text.length > 200 ? s.boxRequestFailed : text);
-  }
+  if (probe.statusCode >= 300) throw Addon.downloadError(probe.statusCode, probe.bodyBytes);
   final link = web.HTMLAnchorElement()
     ..href = _api(path).toString()
     ..download = fileName;

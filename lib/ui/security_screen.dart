@@ -12,6 +12,7 @@ import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'figure_box.dart' show showInfoDialog;
 import 'statistics_screen.dart' show FigureBox;
 
 /// Security check: Secure usage of the connection and the project, unknown
@@ -40,19 +41,7 @@ class SecurityScreen extends StatelessWidget {
           IconButton(
             tooltip: s.secTitle,
             icon: const Icon(AppIcons.info),
-            onPressed: () => showAdaptiveDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog.adaptive(
-                title: Text(s.secTitle),
-                content: Text(s.secExplain),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(MaterialLocalizations.of(context).okButtonLabel),
-                  ),
-                ],
-              ),
-            ),
+            onPressed: () => showInfoDialog(context, title: s.secTitle, content: Text(s.secExplain)),
           ),
         ],
       ),

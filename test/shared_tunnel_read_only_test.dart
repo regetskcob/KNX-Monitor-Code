@@ -81,4 +81,50 @@ void main() {
     await Future.wait([a, b]);
     expect(tunnel.state.value, TunnelState.connected);
   });
+
+  test('server goes away while waiting for the bus: connect fails at once, disconnecting stays quiet', () async {
+    var server = _ReadOnlyServer();
+    final tunnel = SharedTunnel(open: () async => server);
+    addTearDown(tunnel.dispose);
+    final lost = tunnel.connect();
+    await Future<void>.delayed(Duration.zero);
+    unawaited(server._messages.close());
+    await expectLater(lost.timeout(const Duration(seconds: 1)), throwsA(isA<KnxException>()));
+    expect(tunnel.state.value, TunnelState.disconnected);
+
+    server = _ReadOnlyServer();
+    final ended = tunnel.connect();
+    await Future<void>.delayed(Duration.zero);
+    await tunnel.disconnect();
+    await ended.timeout(const Duration(seconds: 1));
+    expect(tunnel.state.value, TunnelState.disconnected);
+    expect(tunnel.error.value, isNull);
+  });
+
+  test('a confirmation of another view to the same address is not ours', () async {
+    final server = _EchoServer();
+    final tunnel = SharedTunnel(open: () async => server);
+    addTearDown(tunnel.dispose);
+    final connecting = tunnel.connect();
+    await Future<void>.delayed(Duration.zero);
+    server.status({'state': 'connected', 'address': 0x11FF});
+    await connecting;
+
+    expect(await tunnel.write(0x0A03, small: 1), isTrue);
+  });
+}
+
+/// Accepts every send; before the confirmation of it, another view's negative confirmation to the
+/// same address with another value arrives.
+class _EchoServer extends _ReadOnlyServer {
+  @override
+  void send(List<int> data) {
+    if (data.first != 0x10) return;
+    final req = data.sublist(3);
+    _messages.add(Uint8List.fromList([0x11, data[1], data[2], 0]));
+    final foreign = [0x2E, 0x00, 0xBD, 0xE0, 0x11, 0xFF, req[6], req[7], 0x01, 0x00, 0x80];
+    _messages.add(Uint8List.fromList([0x01, ...foreign]));
+    final own = [0x2E, 0x00, 0xBC, 0xE0, 0x11, 0xFF, ...req.sublist(6)];
+    _messages.add(Uint8List.fromList([0x01, ...own]));
+  }
 }

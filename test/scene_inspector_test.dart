@@ -402,6 +402,9 @@ void main() {
 
 /// History in memory: one list of telegrams per day.
 class _Reader implements HistoryReader {
+  @override
+  Future<Coverage> coverage(DateTime from, DateTime to) async => Coverage.unknown;
+
   _Reader(this.byDay);
 
   final Map<DateTime, List<Telegram>> byDay;

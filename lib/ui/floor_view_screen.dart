@@ -87,7 +87,8 @@ class FloorCanvas extends StatelessWidget {
   final void Function(FloorPoint point, double dx, double dy)? onMove;
   final ValueChanged<FloorPoint>? onMoveEnd;
 
-  static const _hit = 44.0;
+  /// Hit area of a point, at least the touch size; the legend shows the dots at this size too.
+  static const _hit = HzSize.touch;
 
   @override
   Widget build(BuildContext context) {
@@ -422,6 +423,10 @@ class _FloorViewScreenState extends State<FloorViewScreen> {
     return text;
   }
 
+  /// "Add level", with the tier while a further level is locked (the first one is free).
+  String get _addFloorLabel =>
+      _store.view.floors.isEmpty ? s.floorAddLevel : lockedLabel(s.floorAddLevel, Feature.homePlan);
+
   Future<void> _addFloor() async {
     // As in the house plan: the first level is free.
     if (_store.view.floors.isNotEmpty && !await unlock(context, Feature.homePlan)) return;
@@ -440,6 +445,7 @@ class _FloorViewScreenState extends State<FloorViewScreen> {
 
   Future<void> _pickImage(FloorLevel floor) async {
     final messenger = ScaffoldMessenger.of(context);
+    final colors = context.hz;
     final file = await FilePicker.pickFile(type: FileType.image);
     final bytes = await file?.readAsBytes();
     if (bytes == null) return;
@@ -453,7 +459,7 @@ class _FloorViewScreenState extends State<FloorViewScreen> {
       await _store.setImage(floor, jpeg, aspect);
       _images.remove(floor.image);
     } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(s.floorImageUnreadable)));
+      messenger.showSnackBar(horizontMessageSnackBar(colors, s.floorImageUnreadable, status: HorizontStatus.critical));
     }
   }
 
@@ -503,6 +509,7 @@ class _FloorViewScreenState extends State<FloorViewScreen> {
           horizontDialogAction(
             dialog,
             label: s.commonDelete,
+            primary: true,
             destructive: true,
             onPressed: () => Navigator.pop(dialog, true),
           ),
@@ -593,11 +600,7 @@ class _FloorViewScreenState extends State<FloorViewScreen> {
           const SizedBox(height: Gap.section),
           Align(
             alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed: _addFloor,
-              icon: const Icon(AppIcons.add),
-              label: Text(s.floorAddLevel),
-            ),
+            child: FilledButton.icon(onPressed: _addFloor, icon: const Icon(AppIcons.add), label: Text(_addFloorLabel)),
           ),
         ],
       ),
@@ -624,7 +627,7 @@ class _FloorViewScreenState extends State<FloorViewScreen> {
           if (_editing) ...[
             ActionChip(
               avatar: const Icon(AppIcons.add, size: HzIconSize.row),
-              label: Text(s.floorAddLevel),
+              label: Text(_addFloorLabel),
               onPressed: _addFloor,
             ),
             ActionChip(
@@ -686,9 +689,9 @@ class _FloorViewScreenState extends State<FloorViewScreen> {
                   child: Row(
                     mainAxisSize: column == null ? MainAxisSize.min : MainAxisSize.max,
                     children: [
-                      SizedBox(
-                        width: 44,
-                        height: 44,
+                      // The dot as big as on the plan; the row grows with the text.
+                      SizedBox.square(
+                        dimension: FloorCanvas._hit,
                         child: ExcludeSemantics(
                           child: _PointDot(
                             point: FloorPoint(id: '', name: '', x: 0, y: 0),

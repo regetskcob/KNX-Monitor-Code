@@ -128,6 +128,27 @@ void main() {
     expect(plan.value, Tier.free);
   });
 
+  test('Abmelden vom Konto, das die Stufe trägt: sofort Free, keine Schonfrist', () async {
+    final windows = _Account(Tier.pro);
+    await plan.load(using: windows);
+    await plan.refreshing;
+    expect(plan.value, Tier.pro);
+    windows.tier = Tier.free;
+    await plan.identify(null);
+    expect(plan.value, Tier.free);
+    await plan.load(using: windows);
+    await plan.refreshing;
+    expect(plan.value, Tier.free, reason: 'auch nach dem Neustart');
+
+    // Im Store bleibt die Schonfrist: Die Käufe hängen dort am Store-Konto, nicht am Busclear-Konto.
+    final store = _FakeStore(Tier.pro);
+    await plan.load(using: store);
+    await plan.refreshing;
+    store.tier = Tier.free;
+    await plan.identify(null);
+    expect(plan.value, Tier.pro);
+  });
+
   test('Schonfrist gilt nicht bei zurückgedrehter Uhr', () async {
     var now = DateTime(2026, 11, 1);
     Plan.clock = () => now;
@@ -492,6 +513,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isTrue);
   });
+}
+
+class _Account extends _FakeStore {
+  _Account(super.tier);
+
+  @override
+  bool get boundToAccount => true;
 }
 
 class _Pending extends _FakeStore {

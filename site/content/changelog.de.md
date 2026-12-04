@@ -7,6 +7,17 @@ slug: "changelog"
 ---
 Was die letzten Versionen von Busclear gebracht haben, neueste zuerst. App, Home-Assistant-Add-on und Busclear Box haben eine gemeinsame Versionsnummer. Jede Version liegt auf [GitHub](https://github.com/regetskcob/KNX-Monitor/releases); in Home Assistant zeigt das Add-on dieselben Hinweise vor einem Update (auf Englisch).
 
+## 1.15.0 – 04.12.2026
+
+- Zuverlässiger: Ein kurzer Ausfall des MQTT-Brokers stoppt Add-on und Box nicht mehr. Füllen andere Daten die Platte, bleibt der Verlauf erhalten und eine Mitteilung sagt Bescheid, statt Tag für Tag zu löschen.
+- Busclear Box: Neue Boxen senden ab Werk nichts auf den Bus (nur lesen), das WLAN heißt „Busclear-Box-…“, die Uhr gilt erst mit NTP als gestellt, Anmelde- und Koppelseite gibt es auch auf Englisch, und die App zeigt, wenn die Box nach einem SSD-Ausfall von der SD-Karte läuft.
+- Diagramme im Home-Assistant-Dashboard sind immer frei, egal welche Stufe die App hat. MQTT „Aufnahme aus“ pausiert jetzt nur und meldet das.
+- Rückgängig: Raum löschen, Monitor leeren, Wächter und Gruppenadressen entfernen lassen sich zurücknehmen.
+- Am Mac: Tastenkürzel und eine Menüleiste; auf allen Geräten „Erneut versuchen“ bei Fehlern und verständliche Meldungen statt roher Netzwerkfehler.
+- Wiederholte KNX-Data-Secure-Telegramme zählen nicht mehr als abgewiesen; bricht die Leitung beim Verbinden ab, sagt die App das klar.
+- Jede bezahlte Funktion zeigt vorher, zu welcher Stufe sie gehört; Beschriftungen ohne Großbuchstaben.
+- Konto: Löschen verlangt eine frische Anmeldung. Betriebslösung: Gründung lässt sich nach einem Abbruch abschließen, Änderungen anderer im Team werden sicher erkannt.
+
 ## 1.14.1 – 03.12.2026
 
 - Angelernte Namen: Die App schreibt sie nur noch auf Add-on oder Box, wenn sie dort niemand inzwischen geändert hat, und führt sie sonst zusammen. Zwei Geräte, die gleichzeitig anlernen, verlieren so keine Namen mehr.

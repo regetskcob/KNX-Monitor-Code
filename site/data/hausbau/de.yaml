@@ -243,7 +243,7 @@ state:
   - feature: busview
     part: '**Bus auf dem Grundriss**'
     where: App, Add-on und Karte für Dashboards
-  tiers: '**Frei und Plus:** Frei sind Wünsche, Raumbuch, eine Ebene mit Grundriss, Kanalbedarf, PDF ohne Maße, CSV, die Hausplan-Datei und das Weitergeben. Zu Plus gehören Prüfungen, Fristen, weitere Ebenen, Maße im PDF, DXF sowie Zuordnen und Rundgang nach dem Einzug. Beim Bus auf dem Grundriss ist die erste Ebene in jeder Stufe enthalten. In der Beta ist noch alles frei, kaufen kann man noch nichts. [Die Stufen im Überblick](/#roadmap)'
+  tiers: '**Free und Plus:** In Free sind Wünsche, Raumbuch, eine Ebene mit Grundriss, Kanalbedarf, PDF ohne Maße, CSV, die Hausplan-Datei und das Weitergeben. Zu Plus gehören Prüfungen, Fristen, weitere Ebenen, Maße im PDF, DXF sowie Zuordnen und Rundgang nach dem Einzug. Beim Bus auf dem Grundriss ist die erste Ebene in jeder Stufe enthalten. In der Beta ist noch alles frei, kaufen kann man noch nichts. [Die Stufen im Überblick](/changelog/#prices)'
 talk:
   label: Mitreden
   title: Du baust gerade? Erzähl, was dir bei der Planung fehlt.
@@ -270,7 +270,7 @@ faq:
   - q: Sagt mir die App, was KNX kostet?
     a: 'Sie zeigt, was sich aus dem Plan berechnen lässt: Kanäle, Geräte und Reserve. Damit vergleichst du Angebote auf derselben Grundlage. Die Preise kommen aus dem Angebot deines Betriebs.'
   - q: Was ist frei, und wofür brauche ich Plus?
-    a: 'Frei sind Wünsche, Raumbuch, eine Ebene mit Grundriss, Kanalbedarf, PDF ohne Maße, CSV, die Hausplan-Datei und das Weitergeben. Zu Plus gehören Prüfungen, Fristen, weitere Ebenen, Maße im PDF, DXF sowie Zuordnen und Rundgang nach dem Einzug. Beim Bus auf dem Grundriss ist die erste Ebene in jeder Stufe enthalten. In der Beta ist noch alles frei, kaufen kann man noch nichts. Die Stufen stehen im [Fahrplan auf der Startseite](/#roadmap).'
+    a: 'In Free sind Wünsche, Raumbuch, eine Ebene mit Grundriss, Kanalbedarf, PDF ohne Maße, CSV, die Hausplan-Datei und das Weitergeben. Zu Plus gehören Prüfungen, Fristen, weitere Ebenen, Maße im PDF, DXF sowie Zuordnen und Rundgang nach dem Einzug. Beim Bus auf dem Grundriss ist die erste Ebene in jeder Stufe enthalten. In der Beta ist noch alles frei, kaufen kann man noch nichts. Die Stufen stehen bei den [Preisen im Fahrplan](/changelog/#prices).'
   - q: Wo liegen mein Grundriss und meine Wünsche?
     a: Auf deinem Gerät. Weitergeben kannst du sie als Datei, selbst und nur, wenn du willst.
   - q: Was ist der Unterschied zur Seite „Bauherren-Paket“?

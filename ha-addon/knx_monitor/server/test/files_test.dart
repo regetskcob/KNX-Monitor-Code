@@ -208,59 +208,18 @@ void main() {
       expect(((await stored('watch_rules.json'))['rules']! as List), hasLength(2));
     });
 
-    test('Diagramme: Freischaltung „allowed“ bleibt, wie sie ist', () async {
-      expect(
-        (await send(
-          'charts.json',
-          method: 'PUT',
-          owner: 'A',
-          body: jsonEncode({
-            'allowed': true,
-            'scope': 'a',
-            'charts': [
-              {'name': 'Temperatur', 'series': <Object?>[]},
-            ],
-          }),
-        )).$1,
-        204,
-      );
-      // Ohne gespeicherten Wert schaltet ein Gerät die Karte nicht frei.
-      expect(await stored('charts.json'), {
-        'scope': 'a',
-        'allowed': false,
-        'charts': [
-          {'name': 'Temperatur', 'series': <Object?>[], 'owner': 'A'},
-        ],
-      });
+    test('Diagramme: andere Felder behalten den gespeicherten Wert', () async {
       await File('${data.path}/charts.json').writeAsString(
         jsonEncode({
-          'allowed': true,
+          'scope': 'a',
           'charts': [
             {'name': 'Strom', 'series': <Object?>[]},
           ],
         }),
       );
-      await send('charts.json', method: 'PUT', owner: 'A', body: '{"allowed":false,"charts":[{"name":"Strom"}]}');
-      expect(await stored('charts.json'), {
-        'allowed': true,
-        'charts': [
-          {'name': 'Strom', 'series': <Object?>[]},
-        ],
-      });
-    });
-
-    test('Diagramme ohne gespeichertes „allowed“: ein Gerät sperrt die Karte des Admins nicht', () async {
-      // Datei aus der Zeit vor dem Feld: fehlt es, liest der Server „frei“.
-      await File('${data.path}/charts.json').writeAsString(
-        jsonEncode({
-          'charts': [
-            {'name': 'Strom', 'series': <Object?>[]},
-          ],
-        }),
-      );
-      await send('charts.json', method: 'PUT', owner: 'A', body: '{"charts":[{"name":"Temperatur"}]}');
+      await send('charts.json', method: 'PUT', owner: 'A', body: '{"scope":"b","charts":[{"name":"Temperatur"}]}');
       final after = await stored('charts.json');
-      expect(after.containsKey('allowed'), isFalse);
+      expect(after['scope'], 'a');
       expect((after['charts']! as List), hasLength(2));
     });
 

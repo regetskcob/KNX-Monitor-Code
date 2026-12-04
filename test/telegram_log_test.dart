@@ -52,4 +52,40 @@ void main() {
     quick.add(t(2, type: TelegramType.response));
     expect(quick.openReadCount, 0);
   });
+
+  test('Leeren rückgängig: Zähler, Typen und Verlauf wie vorher, dazu was seitdem kam', () {
+    final log = _Log();
+    for (var i = 10; i < 15; i++) {
+      log.add(t(i));
+    }
+    log.add(t(15, type: TelegramType.read));
+    expect(log.log, hasLength(3));
+    final before = log.snapshot();
+    log.clear();
+    expect(log.counts, isEmpty);
+    log.add(t(20));
+
+    log.restore(before);
+    // Counts cover the five telegrams the list had already dropped, plus the one since.
+    expect(log.counts[ga], 7);
+    expect(log.typeCounts[TelegramType.write], 6);
+    expect(log.typeCounts[TelegramType.read], 1);
+    expect(log.log.last.time, t(20).time);
+    expect(log.log, hasLength(3));
+  });
+
+  test('Leeren rückgängig in der Pause: die alten Telegramme sichtbar, neue warten', () {
+    final log = TelegramLog();
+    log
+      ..add(t(1))
+      ..add(t(2));
+    log.setPaused(true);
+    final before = log.snapshot();
+    log.clear();
+    log.add(t(3));
+    log.restore(before);
+    expect(log.visibleLog, hasLength(2));
+    expect(log.pending, 1);
+    expect(log.counts[ga], 3);
+  });
 }

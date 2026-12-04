@@ -9,11 +9,13 @@ import '../l10n/locale_controller.dart';
 import '../model/channel_control.dart';
 import '../model/device_channels.dart';
 import '../model/lock_prefs.dart';
+import '../model/plan.dart';
 import '../model/telegram_log.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'channel_test_screen.dart';
 import 'locks_screen.dart';
+import 'plan_screen.dart' show lockedLabel;
 import 'write_confirm.dart';
 
 /// Whether a tap on a channel or key of a device drawing sends to the bus
@@ -84,7 +86,7 @@ class _OperateBarState extends State<OperateBar> {
                 ),
                 if ((device, log) case (final device?, final log?))
                   ActionChip(
-                    label: Text(s.channelTestTitle),
+                    label: Text(lockedLabel(s.channelTestTitle, Feature.commissioning)),
                     onPressed: () => unawaited(openChannelTest(context, device, log)),
                   ),
                 if (on && result != null)

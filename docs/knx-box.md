@@ -8,7 +8,7 @@ tablets and laptops either pair the Busclear app with it or open the web app in
 a browser.
 
 ```
-KNX IP interface ──eth0── Raspberry Pi ──wlan0── Wi-Fi "KNX-Box-XXXX" ── app / browser
+KNX IP interface ──eth0── Raspberry Pi ──wlan0── Wi-Fi "Busclear-Box-XXXX" ── app / browser
   (or kBerry HAT ──UART── /dev/ttyAMA0, see kberry.md)
                              │
                              ├─ knx-box.service    /opt/knx-box/server, BOX=1, ports 80 + 443
@@ -200,7 +200,7 @@ to start until that file exists.
    Windows line endings are stripped, and invalid values are replaced by defaults.
 2. Generate what is missing (see the table below).
 3. Write `/etc/knx-box/env` (directory 0700, file 0600) with `BOX_NAME`,
-   `BOX_PASSWORD`, `LAN_ACCESS` and, if requested, `READ_ONLY="1"`.
+   `BOX_PASSWORD`, `LAN_ACCESS` and, unless `READ_ONLY=no`, `READ_ONLY="1"`.
 4. Set the Wi-Fi country (`raspi-config nonint do_wifi_country`), unblock Wi-Fi
    and write the hotspot profile
    `/etc/NetworkManager/system-connections/knx-box-ap.nmconnection` (0600).
@@ -215,14 +215,14 @@ to start until that file exists.
 
 | Key | Default | Accepted values | Effect |
 | --- | --- | --- | --- |
-| `NAME` | `KNX-Box-<last 4 characters of the serial number>` | 1–32 of `A–Z a–z 0–9 . _ -` | Name of the box, shown in the app; default SSID |
+| `NAME` | `Busclear-Box-<last 4 characters of the serial number>` (`KNX-Box-…` on boxes set up earlier) | 1–32 of `A–Z a–z 0–9 . _ -` | Name of the box, shown in the app; default SSID |
 | `WLAN_SSID` | same as `NAME` | as `NAME` | SSID of the hotspot |
 | `WLAN_PASSWORD` | 12 random characters | 8–63 printable characters, no space and none of `" ' \ $` and backtick | WPA2 passphrase |
 | `BOX_PASSWORD` | 10 random characters | as `WLAN_PASSWORD` | First password for browser login and pairing |
 | `COUNTRY` | `DE` | two capital letters | Wi-Fi regulatory country; without it the Pi keeps Wi-Fi blocked |
 | `INTERNET_SHARING` | `no` | `yes`/`no` | `yes`: devices in the box Wi-Fi may be routed to the Ethernet side (LAN and internet) |
 | `LAN_ACCESS` | `no` | `yes`/`no` | `yes`: web app and API also reachable over Ethernet. Can be changed later in the app |
-| `READ_ONLY` | `no` | `yes`/`no` | `yes`: the server sends nothing to the bus, not even read requests; recording continues |
+| `READ_ONLY` | `yes` | `yes`/`no` | `yes`: the server sends nothing to the bus, not even read requests; recording continues. `no`: sending from the app is possible (boxes set up earlier default to `no`) |
 | `HEALTH_CHECK` | `no` | `yes`/`no` | `yes`: the server's health check for Home Assistant ([health-check.md](health-check.md)): once a day and on request, from the history only, nothing is sent |
 | `TIMEZONE` | `Europe/Berlin` | a name from the zone database, e.g. `Europe/Vienna` | Time zone of the site: day change of history and retention. Unknown names fall back to the default |
 | `SSH_PUBKEY` | empty | `ssh-ed25519`, `ecdsa-sha2-nistp256` or `ssh-rsa` key, optional comment, no options | Enables SSH for `knxadmin` with this key only |
@@ -436,7 +436,10 @@ After the first successful mount the box remembers it (`/etc/knx-box/data-on-ssd
 From then on it waits up to 60 s for the drive, and a missing, damaged or
 unmountable partition makes `knx-box-data.service` fail with a message in the
 journal: the server still starts, but on the SD card, with the password, paired
-devices and history found there, not those of the drive. To move a box back to the
+devices and history found there, not those of the drive. The reason goes to
+`/run/knx-box-data/on-sd` (readable by the server, which cannot read
+`/etc/knx-box`); the server logs it and reports it as `health.dataOnSdCard` in
+`GET /api/box`, so the app can say why the box looks new. To move a box back to the
 SD card on purpose, remove the mark: `sudo rm /etc/knx-box/data-on-ssd`.
 
 Whoever plugs in a drive labelled `KNXBOXDATA` decides what the server reads
@@ -527,7 +530,10 @@ needed) at most once a minute and on every maintenance run:
    files first, then day files — until 384 MiB (1.5×) are free. Today's file and
    the current start's `unsynced` file are never deleted. This happens regardless
    of `maxMegabytes`, because a small card fills up long before the configured
-   limit.
+   limit. Only if the history's own share can get there: when deleting all of it
+   would still leave less than 384 MiB, something else fills the disk, nothing
+   is deleted, and the bus sends one notification (`lowSpaceElsewhere` in the
+   status, `low_space_elsewhere` for the integration).
 2. If that is not enough, it stops writing (`lowSpace`), counts the discarded
    telegrams (`droppedLowSpace`) and logs it. Writing resumes at 384 MiB free, so it
    does not flap.
@@ -624,10 +630,19 @@ In increasing order of trust (`ClockSource`):
 | `rtc` | `/sys/class/rtc/rtc0/since_epoch` later than 2025-01-01 |
 | `knx` | A time master on the bus (below) |
 | `client` | The clock of a phone or tablet running the app (`POST /api/box/time`) |
-| `ntp` | `chronyc -c tracking`: valid reference ID, stratum 1–15, leap status `Normal` |
+| `ntp` | `chronyc -c tracking`: valid reference ID, stratum 1–15, system time within 1 s of it, leap status `Normal` |
 
-`rtc` and `ntp` are probed when the server starts; `knx` and `client` are offered
+`rtc` and `ntp` are probed when the server starts, and again every minute while
+the clock has no source or is unconfirmed (below): the server starts before
+chrony's first sync, since wait-online is off. `knx` and `client` are offered
 while it runs.
+
+A first time from a source without admin rights (`knx`, or `client` from a
+device without admin rights) that moves the clock forward is applied but marked
+unconfirmed (`unconfirmed` in the clock status, kept in
+`clock-unconfirmed.json`). Until NTP or an admin's clock agrees, or an admin sets
+the time, retention deletes nothing by age. An RTC does not confirm it, because
+`settime.sh` wrote that same time into the RTC.
 
 ### Decision rules
 
@@ -683,8 +698,8 @@ Recording has priority: the box records from the first second.
   extra `mono` field (microseconds on the server's monotonic stopwatch).
 - When the clock is set, `Recorder.retime` converts that file into the right day
   files (`t = set time − (mono at set − mono of line)`) and deletes it.
-- The availability heartbeat is suspended while the time is unknown, since it would
-  land on the wrong day.
+- The availability heartbeat and the connection events are suspended while the
+  time is unknown, since they would land on the wrong day.
 - With `recordOnlyWithTime` (app setting), telegrams before a known time are only
   counted (`waiting`), not recorded.
 - If the box is switched off before the time is ever set, the file cannot be placed
@@ -782,6 +797,9 @@ Wi-Fi and for older apps.
 Browsers log in on the box's own page `/login` with the box password only, then
 get a session cookie (`/logout`, button on `/pair`, ends it); tools such as curl
 may still use HTTP Basic;
+`/login` and `/pair` answer in German when the browser's first language
+(`Accept-Language`) is German or none is sent, otherwise in English; a new box
+password is typed twice there;
 paired apps send a per-device bearer token. Devices paired with the box password
 are administrators; devices paired through a QR code on `/pair` may read and send
 group values but not manage the box or read the keyring, unless "Verwalten" was
@@ -875,7 +893,10 @@ sudo ./setup.sh --rollback   # back to the version before the last update
 
 `setup.sh` keeps the running version as `server.prev`, `web.prev`, `VERSION.prev`,
 installs the new one atomically (`*.new` then `mv`), restarts the services and
-waits up to 40 s for any HTTP answer from `http://127.0.0.1/healthz`. If the
+waits up to 40 s for any HTTP answer from `http://127.0.0.1/healthz`. While the
+service runs without restarting but the port is still closed, it waits up to
+10 minutes: the server opens the port only after its history maintenance, and the
+first start after midnight packs the previous day. If the
 service does not start or does not answer, it restores the previous version on its
 own and exits with an error. Passwords, Wi-Fi settings, paired devices, the
 certificate, the firewall choice and the recording stay untouched. `setup.sh` also
@@ -952,7 +973,7 @@ as `knx-box-case-<version>.zip`.
 | Test | What it covers | Runs in |
 | --- | --- | --- |
 | `box/test-firstboot.sh` | `firstboot.sh` in a temp root with stubs for `systemctl`, `nmcli`, `raspi-config`, `rfkill`, `qrencode` and the server: generated and given values, invalid input, certificate and fingerprint, scrubbing, Wi-Fi change, reset file (including symlinks and invalid content, written and read as the server user through a `setpriv` stub), `settime.sh` (range, links), missing `qrencode`, `lan-access.sh` (static closed table, exception only, fail closed, links), SSH key handling, `data-mount.sh` with clean, repaired and failing `fsck` and `nosuid,nodev,noexec`, ordering and hardening lines of the units | `box-image.yml`, `tool/release.sh verify` |
-| `box/test-setup.sh` | `setup.sh` in a temp root: first install, update with rollback copy, certificate kept, firewall choice kept, automatic rollback for a server that does not start or does not answer, manual `--rollback`, broken previous version, missing package | `box-image.yml`, `tool/release.sh verify` |
+| `box/test-setup.sh` | `setup.sh` in a temp root: first install, update with rollback copy, certificate kept, firewall choice kept, automatic rollback for a server that does not start or does not answer, no rollback for one that opens its port late, manual `--rollback`, broken previous version, missing package | `box-image.yml`, `tool/release.sh verify` |
 | `server/test/box_access_test.dart`, `box_security_test.dart` | Login, tokens, roles, rate limit, origin checks, LAN check, sticker password flow | server tests |
 | `server/test/box_clock_test.dart` | Decision table, `now()` correction, DPT 19/10/11 parsing, retiming of `unsynced` lines, strict mode | server tests |
 | `server/test/recorder_space_test.dart` | `fsync` cadence (5 s / 30 s), deleting oldest days, pause and resume on low space, error counting, `statvfs` | server tests |

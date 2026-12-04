@@ -105,6 +105,14 @@ class CauseChain {
       return member?.feedback ?? ObjectIndex.isFeedbackName(name);
     }
 
+    // Status feedback of an actuator channel (its object also has a command). A sensor's state
+    // (presence, window contact) is no feedback in this sense: logic reacts to it.
+    bool isActuatorFeedback(int ga) {
+      final object = index.objectOf(ga);
+      if (object == null || object.commands.isEmpty) return false;
+      return object.members.any((m) => m.address == ga && m.feedback);
+    }
+
     final focusIsFeedback = focus.type == TelegramType.response || isFeedbackGa(focus.destination);
     // Measured values (brightness, temperature, counters) are sent cyclically or on
     // change; a telegram shortly before did not trigger them.
@@ -122,13 +130,17 @@ class CauseChain {
       final offset = t.time.difference(focus.time);
       if (-offset > causeWindow) break;
       if (identical(t, focus) || t.type == TelegramType.read) continue;
-      // The address itself (an earlier switching of the same light) and measured
-      // values sent cyclically (outside temperature) are no trigger, even when
+      // The address itself (an earlier switching of the same light), measured
+      // values sent cyclically (outside temperature), responses and status
+      // feedback of actuators (the light that went on a second ago) are no
+      // trigger, even when
       // the sender listens to them (a visualization listens to almost everything).
       final role =
           focusIsMeasurement ||
               t.destination == focus.destination ||
               isMeasurement(catalog[t.destination]?.dpt) ||
+              t.type == TelegramType.response ||
+              isActuatorFeedback(t.destination) ||
               before.any((l) => l.role == ChainRole.cause)
           ? ChainRole.coincident
           : _causeRole(t, focus, object, listeners, focusIsFeedback: focusIsFeedback);

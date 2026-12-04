@@ -37,8 +37,8 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('FUNKSIGNAL'), findsOneWidget);
-      expect(find.text('BATTERIE'), findsOneWidget);
+      expect(find.text('Funksignal'), findsOneWidget);
+      expect(find.text('Batterie'), findsOneWidget);
       expect(find.text('schwach'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

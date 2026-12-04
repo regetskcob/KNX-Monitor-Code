@@ -6,6 +6,7 @@ import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/demo_tunnel.dart';
 import 'package:knx_monitor/knx/group_catalog.dart';
 import 'package:knx_monitor/knx/telegram.dart';
+import 'package:knx_monitor/model/project_check.dart';
 import 'package:knx_monitor/model/teach_in.dart';
 import 'package:knx_monitor/platform/storage.dart';
 import 'package:knx_monitor/platform/storage_io.dart';
@@ -408,6 +409,45 @@ void main() {
       expect(store.learned.length, 1);
       await store.forget(ga('1/0/3'));
       expect(store.catalog.isEmpty, isTrue);
+    });
+
+    test('Projektprüfung: nur Angelerntes ist kein Fehler im Projekt', () async {
+      const flags = ComFlags(write: true, transmit: true);
+      await store.adopt(
+        GroupCatalog(
+          {
+            ga('1/0/1'): GroupInfo(
+              address: ga('1/0/1'),
+              name: 'Projekt',
+              links: const [
+                GroupLink(device: 0x1101, sends: true, flags: flags),
+                GroupLink(device: 0x1102, flags: ComFlags(write: true)),
+              ],
+            ),
+            ga('1/0/2'): GroupInfo(address: ga('1/0/2'), name: 'Flur'),
+          },
+          devices: {
+            0x1101: const DeviceInfo(address: 0x1101, name: 'Taster'),
+            0x1102: const DeviceInfo(address: 0x1102, name: 'Aktor'),
+          },
+        ),
+        name: 'haus.knxproj',
+      );
+      await store.learn(
+        [
+          GroupInfo(address: ga('5/0/1'), name: 'Angelernt'),
+          GroupInfo(address: ga('1/0/2'), name: 'Flur', dpt: const Dpt(1, 1)),
+        ],
+        devices: [const DeviceInfo(address: 0x1163, name: 'Angelerntes Gerät')],
+      );
+      expect(store.catalog[ga('5/0/1')], isNotNull, reason: 'shown everywhere else');
+      final only = store.projectOnly;
+      expect(only[ga('5/0/1')], isNull);
+      expect(only.devices.keys, {0x1101, 0x1102});
+      expect(only[ga('1/0/2')]!.dpt, const Dpt(1, 1), reason: 'what teach-in completes in the project stays');
+      final lint = ProjectLint.of(only);
+      expect(lint.withoutReceiver.map((g) => g.address), [ga('1/0/2')]);
+      expect(lint.devicesWithoutLinks, isEmpty);
     });
 
     test('Demo: eigenes Angelerntes ausgeblendet, Demo-Angelerntes verfällt', () async {

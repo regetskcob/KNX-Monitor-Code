@@ -159,6 +159,60 @@ void main() {
     });
   });
 
+  group('probe again', () {
+    test('without a source: asks again until chrony has synced, then sorts in the lines', () async {
+      var probe = ClockSource.none;
+      final set = <DateTime>[];
+      final c = BoxClock(probe: () async => probe, system: () => system, monotonic: watch)
+        ..onSet = (time, _) => set.add(time);
+      await c.init();
+      expect(c.synced, isFalse);
+      expect(await c.reprobe(), isFalse);
+      probe = ClockSource.ntp;
+      expect(await c.reprobe(), isTrue);
+      expect(c.source, ClockSource.ntp);
+      expect(set, [system]);
+      // Synced: nothing more to ask.
+      expect(await c.reprobe(), isFalse);
+    });
+
+    test('runs every interval and stops once synced', () async {
+      var probe = ClockSource.none;
+      var asked = 0;
+      final c = BoxClock(
+        probe: () async {
+          asked++;
+          return probe;
+        },
+        system: () => system,
+        monotonic: watch,
+      );
+      await c.init();
+      c.probeUntilSynced(interval: const Duration(milliseconds: 5));
+      addTearDown(c.stopProbing);
+      while (asked < 3) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      probe = ClockSource.rtc;
+      while (!c.synced) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final after = asked;
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(asked, after);
+    });
+
+    test('chrony: synced only with a real source and a small offset', () {
+      const ok = 'C0A80001,ntp.example,3,1733300000.1,0.000012,0.0001,0.0002,1.2,0.01,0.1,0.02,0.01,64.0,Normal';
+      expect(chronySynced(ok), isTrue);
+      expect(chronySynced(ok.replaceFirst('C0A80001', '00000000')), isFalse, reason: 'no source');
+      expect(chronySynced(ok.replaceFirst('C0A80001', '7F7F0101')), isFalse, reason: 'local reference');
+      expect(chronySynced(ok.replaceFirst(',0.000012,', ',-7200.5,')), isFalse, reason: 'still slewing');
+      expect(chronySynced(ok.replaceFirst('Normal', 'Not synchronised')), isFalse);
+      expect(chronySynced(''), isFalse);
+    });
+  });
+
   group('Aufzeichnung ohne Zeit', () {
     test('wird beim Stellen in die richtigen Tage umgerechnet', () async {
       var known = false;
@@ -186,6 +240,17 @@ void main() {
       );
       expect(lines.every((l) => !l.containsKey('mono')), isTrue);
       expect(history.listSync().where((f) => f.path.contains('unsynced')), isEmpty);
+    });
+
+    test('connection events wait for a known time, then use the box clock', () async {
+      var known = false;
+      final availability = Availability(data, clock: () => DateTime(2026, 10, 19, 12), timeKnown: () => known);
+      await availability.connectionEvent(reason: 'gone');
+      expect(Directory('${data.path}/status').existsSync(), isFalse);
+      known = true;
+      await availability.connectionEvent(reason: 'gone');
+      final line = jsonDecode(File('${data.path}/status/availability-2026-10.ndjson').readAsLinesSync().single) as Map;
+      expect(line['t'], DateTime(2026, 10, 19, 12).millisecondsSinceEpoch);
     });
 
     test('streng: ohne Zeit wird nur gezählt', () async {
@@ -226,12 +291,95 @@ void main() {
       expect(c.unconfirmed, isTrue);
     });
 
-    test('an ordinary restart (small step) is not held up', () async {
+    test('even a few hours ahead from a device stay unconfirmed (no early expiry)', () async {
       final c = clock();
       await c.init();
       expect(await c.offer(system.add(const Duration(hours: 3)), ClockSource.client), 'set');
+      expect(c.unconfirmed, isTrue);
+    });
+
+    test('a few minutes ahead on a clock without a time are taken without the mark', () async {
+      final c = clock();
+      await c.init();
+      // A phone or KNX time master slightly off must not keep retention off for good.
+      expect(await c.offer(system.add(const Duration(minutes: 8)), ClockSource.knx), 'set');
+      expect(c.unconfirmed, isFalse);
+      expect(File('${data.path}/clock-unconfirmed.json').existsSync(), isFalse);
+    });
+
+    test('an RTC found after start keeps probing until NTP confirms the remembered mark', () async {
+      await clock().init();
+      await clock().offer(DateTime(2099), ClockSource.client);
+      expect(File('${data.path}/clock-unconfirmed.json').existsSync(), isTrue);
+      var probe = ClockSource.none;
+      final c = BoxClock(
+        stateFile: File('${data.path}/clock-unconfirmed.json'),
+        probe: () async => probe,
+        system: () => system,
+        monotonic: watch,
+      );
+      await c.init();
+      expect(c.unconfirmed, isTrue);
+      c.probeUntilSynced(interval: const Duration(milliseconds: 5));
+      addTearDown(c.stopProbing);
+      probe = ClockSource.rtc;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(c.source, ClockSource.rtc);
+      expect(c.unconfirmed, isTrue);
+      probe = ClockSource.ntp;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(c.unconfirmed, isFalse, reason: 'probing must go on while the time is unconfirmed');
+    });
+
+    test('a small correction of a running clock is not held up', () async {
+      final c = BoxClock(
+        requestFile: File('${data.path}/time-request.json'),
+        stateFile: File('${data.path}/clock-unconfirmed.json'),
+        probe: () async => ClockSource.rtc,
+        system: () => system,
+        monotonic: watch,
+      );
+      await c.init();
+      expect(await c.offer(system.add(const Duration(minutes: 5)), ClockSource.knx), 'set');
       expect(c.unconfirmed, isFalse);
       expect(c.status().containsKey('unconfirmed'), isFalse);
+    });
+
+    test('an RTC does not confirm: the host wrote the unconfirmed time into it', () async {
+      var c = clock();
+      await c.init();
+      await c.offer(DateTime(2099), ClockSource.client);
+      system = DateTime(2099, 1, 1, 0, 5);
+      c = BoxClock(
+        stateFile: File('${data.path}/clock-unconfirmed.json'),
+        probe: () async => ClockSource.rtc,
+        system: () => system,
+        monotonic: watch,
+      );
+      await c.init();
+      expect(c.source, ClockSource.rtc);
+      expect(c.unconfirmed, isTrue);
+    });
+
+    test('NTP found later confirms it', () async {
+      var probe = ClockSource.none;
+      final c = BoxClock(
+        requestFile: File('${data.path}/time-request.json'),
+        stateFile: File('${data.path}/clock-unconfirmed.json'),
+        probe: () async => probe,
+        system: () => system,
+        monotonic: watch,
+      );
+      await c.init();
+      await c.offer(DateTime(2027), ClockSource.knx);
+      expect(c.unconfirmed, isTrue);
+      expect(await c.reprobe(), isFalse);
+      probe = ClockSource.rtc;
+      expect(await c.reprobe(), isFalse, reason: 'only NTP ends an unconfirmed time');
+      probe = ClockSource.ntp;
+      expect(await c.reprobe(), isTrue);
+      expect(c.unconfirmed, isFalse);
+      expect(File('${data.path}/clock-unconfirmed.json').existsSync(), isFalse);
     });
 
     test('an admin who agrees, or sets the time, confirms it', () async {

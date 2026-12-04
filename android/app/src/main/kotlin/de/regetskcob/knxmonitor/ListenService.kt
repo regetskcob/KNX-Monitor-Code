@@ -79,7 +79,7 @@ class ListenService : Service() {
                 acquire(MAX_HOLD_MS)
             }
         }
-        // Geräte nur mit LAN haben keinen WifiManager und brauchen keine WLAN-Sperre.
+        // Devices with LAN only have no WifiManager and need no Wi-Fi lock.
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         if (wifiLock == null && wifi != null) {
             @Suppress("DEPRECATION")

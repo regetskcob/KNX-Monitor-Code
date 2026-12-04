@@ -1,4 +1,5 @@
 # Busclear Box – Einstellungen für den ersten Start
+# Busclear Box – settings for the first start
 #
 # Vor dem ersten Start ausfüllen oder leer lassen. Leere Werte erzeugt die Box
 # selbst und trägt sie nach dem ersten Start hier ein (SD-Karte am PC lesen).
@@ -7,33 +8,58 @@
 # knx-box-reset.txt mit BOX_PASSWORD=… und/oder WLAN_PASSWORD=… hier ablegen und
 # neu starten.
 #
+# Fill in before the first start or leave empty. The box generates empty values
+# itself and writes them here after the first start (read the SD card on a PC).
+# After that, these values change nothing. At the first login the box asks for a
+# password of your own; it then disappears from this card. Forgotten? Put a file
+# knx-box-reset.txt with BOX_PASSWORD=… and/or WLAN_PASSWORD=… here and restart.
+#
 # Passwörter: 8–63 Zeichen, ohne Leerzeichen, " ' \ $ und `.
+# Passwords: 8–63 characters, without spaces, " ' \ $ and `.
 
 # Name der Box, z. B. Baustelle-Sued (Buchstaben, Ziffern, . _ -)
+# Name of the box, e.g. Site-South (letters, digits, . _ -)
 NAME=
 # WLAN der Box (leer = wie NAME)
+# Wi-Fi of the box (empty = like NAME)
 WLAN_SSID=
 WLAN_PASSWORD=
 # Anmeldung im Browser und zum Koppeln von iPad/iPhone
+# Login in the browser and for pairing iPad/iPhone
 BOX_PASSWORD=
 # Ländercode fürs WLAN
+# Country code for the Wi-Fi
 COUNTRY=DE
 # yes = Geräte im Box-WLAN dürfen über das LAN-Kabel ins Netz und Internet
+# yes = devices in the box Wi-Fi may reach the network and internet over the LAN cable
 INTERNET_SHARING=no
 # yes = die Box ist auch über das LAN-Kabel erreichbar (eigene Box im eigenen
 # Netz). no = nur im WLAN der Box, so kommt beim Kunden niemand aus dessen Netz
 # an sie heran. Später umschaltbar in der App unter Box-Einstellungen.
+# yes = the box can also be reached over the LAN cable (your own box in your own
+# network). no = only in the box Wi-Fi, so nobody on a customer's network can
+# reach it. Can be changed later in the app under box settings.
 LAN_ACCESS=no
-# yes = nur lesen: Die Box sendet nichts auf den Bus, auch keine Leseanfragen.
-# Aufzeichnung und Auswertung laufen weiter. no = Schreiben aus der App möglich.
-READ_ONLY=no
+# yes = nur lesen (Vorgabe): Die Box sendet nichts auf den Bus, auch keine
+# Leseanfragen. Aufzeichnung und Auswertung laufen weiter. no = Schreiben aus der
+# App möglich. Nach dem ersten Start nur noch über SSH änderbar.
+# yes = read only (default): the box sends nothing to the bus, not even read
+# requests. Recording and analysis keep running. no = writing from the app is
+# possible. After the first boot this can only be changed over SSH.
+READ_ONLY=yes
 # yes = Gesundheitsprüfung für Home Assistant: Die Box prüft den aufgezeichneten
 # Verkehr einmal täglich und auf Wunsch der Busclear-Integration. Sie liest nur
 # den Verlauf und sendet nichts auf den Bus.
+# yes = health check for Home Assistant: the box checks the recorded traffic once
+# a day and when the Busclear integration asks. It only reads the history and
+# sends nothing to the bus.
 HEALTH_CHECK=no
 # Zeitzone des Standorts, z. B. Europe/Vienna oder America/New_York: Tageswechsel
 # von Verlauf und Aufbewahrung (leer = Europe/Berlin)
+# Time zone of the site, e.g. Europe/Vienna or America/New_York: day change of
+# history and retention (empty = Europe/Berlin)
 TIMEZONE=
 # Öffentlicher SSH-Schlüssel für die Wartung als knxadmin, mit sudo
 # (leer = SSH bleibt aus)
+# Public SSH key for maintenance as knxadmin, with sudo (empty = SSH stays off)
 SSH_PUBKEY=

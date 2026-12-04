@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 import 'addon_io.dart' if (dart.library.js_interop) 'addon_web.dart' as impl;
 import '../knx/telegram.dart';
+import '../l10n/locale_controller.dart';
 import 'box_link.dart';
 
 /// Connection to the server of the Home Assistant add-on or the Busclear Box.
@@ -78,6 +80,20 @@ abstract final class Addon {
       // not JSON: generic message
     }
     return null;
+  }
+
+  /// Error of a refused download ([status], [body]) in the app's words. The server answers some
+  /// downloads with a plain text in German; the known ones become a text of their own, anything
+  /// else the general one.
+  static AddonException downloadError(int status, List<int> body) {
+    final structured = errorOf(body);
+    if (structured != null) return structured;
+    final text = utf8.decode(body, allowMalformed: true).trim();
+    if (status == 429) return AddonException(s.boxExportBusy, status: status);
+    // ets_xml.dart: "Noch kein Verlauf aufgezeichnet."
+    if (status == 400 && text.startsWith('Noch kein Verlauf')) return AddonException(s.boxNoHistoryYet, status: status);
+    if (text.isNotEmpty) debugPrint('Download abgelehnt ($status): $text');
+    return AddonException(s.boxRequestFailed, status: status);
   }
 
   /// Bus view on the floor plan: when each linked group address was last in the history.

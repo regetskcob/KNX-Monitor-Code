@@ -83,6 +83,10 @@ abstract class PlanSource {
   /// Assigns purchases to an account (`null` = signed out); see Account.
   Future<void> identify(String? userId) async {}
 
+  /// Whether the tier belongs to the signed-in account and nothing else (Windows). Signing out
+  /// then is a definite answer: the paid tier ends at once, without [Plan.paidGrace].
+  bool get boundToAccount => false;
+
   /// Paid tier that lapsed for lack of verification (account offline for more
   /// than 30 days); the paywall then explains why Free applies again.
   Tier? get lapsed => null;

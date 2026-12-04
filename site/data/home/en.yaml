@@ -102,7 +102,7 @@ expert:
     - { term: "Connection", value: "**Port, tunnel address,** connection options and keyring right on the connect screen" }
     - { term: "Scenes", value: "**Scene inspector:** what each scene really triggers, how fast and whether every recall ends the same way, including teach-ins; plus response times per channel over the capture, a day or a week" }
     - { term: "Alarms", value: "**Alarm notifications** as soon as an alarm or fault object fires" }
-    - { term: "Acceptance", value: "**Ring-through with sound acknowledgement** and an acceptance report signed on the device" }
+    - { term: "Acceptance", value: "**Ring-through test with sound acknowledgement** and an acceptance report signed on the device" }
     - { term: "Fault hunt", value: "**Catch sporadic faults** over days, with the Busclear Box" }
     - { term: "Photo docs", value: "**Photos of the distribution board** and labels with QR codes, per installation" }
 
@@ -183,7 +183,7 @@ ha:
 privacy:
   label: "Privacy"
   title: "Your data stays yours."
-  text: "Busclear works on your network and stores on your devices. We have hardened the systems considerably, and the control stays with you: you need no account, and the app does not send your project, telegrams or keys to anyone on its own. In the store versions it asks RevenueCat for your purchase status, even if you have bought nothing; the account exists for purchases, not for your installation."
+  text: "Busclear works on your network and stores on your devices. We have hardened the systems considerably, and the control stays with you: you need no account, and the app does not send your project, telegrams or keys to anyone on its own. In the store versions it asks RevenueCat for your purchase status, even if you have bought nothing, with a random identifier instead of an account and nothing about your installation."
   text_live: "Busclear works on your network and stores on your devices. We have hardened the systems considerably, and the control stays with you: you need no account, and the app does not send your project, telegrams or keys to anyone on its own."
   # Home page only: short.
   home_text: "Busclear works on your network and stores on your devices, without an account and without tracking. In the store versions the app asks RevenueCat for your purchase status."

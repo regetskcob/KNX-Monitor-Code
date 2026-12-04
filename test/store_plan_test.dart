@@ -145,6 +145,13 @@ void main() {
       expect(old([_entitlement('pro', 'pro_yearly')]), isNull);
     });
 
+    test('Team-Abo wird beim Wechsel abgelöst wie Pro', () {
+      final info = _info([_entitlement('team', 'pro_team_5:monthly')]);
+      expect(StorePlanSource.googleSubscriptionToReplace(info, 'pro_team_10:monthly'), 'pro_team_5');
+      expect(StorePlanSource.googleSubscriptionToReplace(info, 'pro_yearly:yearly'), 'pro_team_5');
+      expect(StorePlanSource.googleSubscriptionToReplace(info, 'pro_team_5:yearly'), isNull);
+    });
+
     test('Ohne Kundendaten (Apple) keine Angabe', () {
       expect(StorePlanSource.purchaseParams(_package('pro_yearly'), null).productChangeInfo, isNull);
     });
@@ -155,6 +162,16 @@ void main() {
     expect(StorePlanSource.purchaseFailure(error(PurchasesErrorCode.paymentPendingError)), isA<PlanAwaitingApproval>());
     expect(StorePlanSource.purchaseFailure(error(PurchasesErrorCode.purchaseCancelledError)), isA<PlanCancelled>());
     expect(StorePlanSource.purchaseFailure(error(PurchasesErrorCode.networkError)), isA<PlatformException>());
+  });
+
+  test('Entitlement team zählt wie Pro', () {
+    expect(StorePlanSource.tierOf(_info([_entitlement('team', 'pro_team_5')])), Tier.pro);
+    expect(
+      StorePlanSource.tierOf(_info([_entitlement('team', 'pro_team_5'), _entitlement('plus', 'plus_yearly')])),
+      Tier.pro,
+    );
+    expect(StorePlanSource.tierOf(_info([_entitlement('plus', 'plus_yearly')])), Tier.plus);
+    expect(StorePlanSource.tierOf(_info([])), Tier.free);
   });
 
   group('Eindeutige Antwort des Stores', () {

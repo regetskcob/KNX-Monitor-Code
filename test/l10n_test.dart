@@ -91,8 +91,7 @@ void main() {
       need(RegExp('[Aa]n(ge)?lern|[Aa]nzulernen'), RegExp('teach|taught'), 'teach-in');
       if (RegExp('roll call|learned').hasMatch(lower)) wrong.add('$key: roll call/learned ($english)');
       final site = RegExp(r'(?<!on )\bsites?\b(?! (survey|notes?|manager|visit)|\})').hasMatch(lower);
-      // The tour tells the building (Anlage) from its profile in the app (Installation); there "site" stays.
-      if (site && key != 'tourConnectText' && RegExp(r'\bAnlagen?\b').hasMatch(german)) {
+      if (site && RegExp(r'\bAnlagen?\b').hasMatch(german)) {
         wrong.add('$key: installation, not site ($english)');
       }
     }

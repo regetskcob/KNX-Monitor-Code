@@ -1,8 +1,11 @@
+import 'dart:ui' show Tristate;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:knx_monitor/catalog_store.dart';
 import 'package:knx_monitor/knx/group_catalog.dart';
 import 'package:knx_monitor/model/watch_rules.dart';
+import 'package:knx_monitor/theme/app_icons.dart';
 import 'package:knx_monitor/ui/sender_watch.dart';
 import 'package:knx_monitor/ui/watch_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,6 +49,39 @@ void main() {
     await pumpWindow(tester, const WatchScreen(), const Size(800, 1000));
     expect(columnsOf(tester, find.byType(Switch)), hasLength(1));
     await pumpWindow(tester, const WatchScreen(), wideWindow, textScale: 2);
+  });
+
+  testWidgets('Glocke: Wächter entfernen bietet Rückgängig, Zustand über Symbol und Semantik', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    rules.value = some(2);
+    await pumpWindow(tester, const Scaffold(body: WatchBell(address: 0x0800)), phoneWindow);
+    expect(find.byIcon(AppIcons.watch), findsOneWidget);
+    expect(tester.getSemantics(find.byType(IconButton)).flagsCollection.isSelected, Tristate.isTrue);
+    await tester.tap(find.byType(IconButton));
+    await tester.pumpAndSettle();
+    expect(rules.forAddress(0x0800), isNull);
+    expect(find.byIcon(AppIcons.watchNone), findsOneWidget);
+    expect(find.text('Rückgängig'), findsOneWidget);
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pump();
+    // Back at its old place, with the same id.
+    expect(rules.value.first.id, 'r0');
+    expect(rules.value, hasLength(2));
+  });
+
+  testWidgets('Rückgängig nach neuem Wächter auf derselben Adresse legt keinen zweiten an', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    rules.value = some(1);
+    await pumpWindow(tester, const Scaffold(body: WatchBell(address: 0x0800)), phoneWindow);
+    await tester.tap(find.byType(IconButton));
+    await tester.pumpAndSettle();
+    expect(rules.value, isEmpty);
+    // Set up again elsewhere (another screen) while the message still offers undo.
+    await tester.runAsync(() => rules.add(const WatchRule(id: 'neu', address: 0x0800)));
+    await tester.pump();
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pump();
+    expect(rules.value.single.id, 'neu');
   });
 
   testWidgets('ohne Wächter bleibt die Erklärung eine Lesespalte', (tester) async {
@@ -125,6 +161,15 @@ void main() {
       await tester.tap(find.byTooltip('Nicht mehr als bekannt führen: 1.2.1'));
       await tester.pumpAndSettle();
       expect(find.text('1.2.1'), findsNothing);
+      expect(rules.senderRule!.known, {0x1202});
+      // The row stays with a way back.
+      expect(find.text('1.2.1 nicht mehr bekannt'), findsOneWidget);
+      await tester.tap(find.text('Rückgängig'));
+      await tester.pumpAndSettle();
+      expect(rules.senderRule!.known, {0x1201, 0x1202});
+      expect(find.text('1.2.1'), findsOneWidget);
+      await tester.tap(find.byTooltip('Nicht mehr als bekannt führen: 1.2.1'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Aktuelle Sender übernehmen'));
       await tester.pumpAndSettle();
       expect(rules.senderRule!.known, {0x1202, 0x1203});

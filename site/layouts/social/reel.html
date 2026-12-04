@@ -25,7 +25,7 @@
     animation: pulse 2.2s cubic-bezier(.4,0,.6,1) infinite; }
   .r-scene { position: absolute; inset: 0; }
   .r-top { position: absolute; left: 80px; right: 80px; top: 280px; }
-  .r-kennung { font: 600 28px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .r-kennung { font: 700 28px/1 var(--font-mono); letter-spacing: 0.02em; color: var(--text-muted); }
   .r-title { margin: 30px 0 0; font: 300 96px/1.05 var(--font-serif); letter-spacing: -0.01em; text-wrap: balance; }
   .r-text { margin: 30px 0 0; font: 400 38px/1.4 var(--font-sans); color: var(--text-muted); text-wrap: pretty; }
   .r-stand { position: absolute; left: 0; right: 0; bottom: 420px; display: flex; justify-content: center; align-items: flex-end; }
@@ -101,7 +101,7 @@
   .r-clock { position: absolute; left: 80px; right: 80px; top: 600px; display: flex; align-items: center; gap: 30px; }
   .r-clock-t { position: relative; width: 400px; height: 120px; font: 500 120px/120px var(--font-mono); }
   .r-clock-t span { position: absolute; left: 0; animation: show .01s linear var(--a) both, hide .01s linear var(--z) forwards; }
-  .r-rec { display: flex; align-items: center; gap: 14px; font: 600 28px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+  .r-rec { display: flex; align-items: center; gap: 14px; font: 600 28px/1 var(--font-mono); letter-spacing: 0.02em; color: var(--text-muted); }
   .r-rec i { width: 22px; height: 22px; border-radius: 50%; background: var(--warning); animation: blink 1s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .15; } }
   .r-log { position: absolute; left: 80px; right: 80px; top: 790px; font: 400 30px/1 var(--font-mono); }
@@ -126,7 +126,7 @@
   .r-node--ga { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .r-node--ga b { color: var(--on-accent); opacity: .8; }
   /* Writing */
-  .r-field { margin-top: 26px; font: 600 24px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+  .r-field { margin-top: 26px; font: 600 24px/1 var(--font-mono); letter-spacing: 0.02em; color: var(--text-muted); }
   .r-input { margin-top: 14px; height: 84px; padding: 0 24px; border: 2px solid var(--line-strong); border-radius: 14px; display: flex; align-items: center; font: 500 40px/1 var(--font-mono); }
   .r-type { display: inline-block; overflow: hidden; white-space: nowrap; width: 17ch; animation: type 1.5s steps(17) 1.5s both; }
   @keyframes type { from { width: 0; } }
@@ -162,7 +162,7 @@
     animation: tap .7s ease-out 7.1s both; opacity: 0; }
   @keyframes tap { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4); } }
   .r-dev { position: absolute; left: 80px; right: 80px; top: 560px; }
-  .r-dev-head { font: 600 26px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+  .r-dev-head { font: 600 26px/1 var(--font-mono); letter-spacing: 0.02em; color: var(--text-muted); }
   .r-dev-name { margin-top: 16px; font: 500 52px/1.1 var(--font-sans); }
   .r-dev .r-kpis { margin-top: 22px; }
   .r-frames { position: absolute; left: 160px; top: 800px; width: 760px; height: 696px; overflow: hidden; }

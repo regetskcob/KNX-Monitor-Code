@@ -17,6 +17,7 @@ set -euo pipefail
 # Only for box/test-setup.sh: all paths under a test directory, shorter timeout.
 root=${KNX_BOX_ROOT:-}
 health_seconds=${KNX_BOX_HEALTH_SECONDS:-40}
+start_seconds=${KNX_BOX_START_SECONDS:-600}
 
 here=$(cd "$(dirname "$0")" && pwd)
 image=no
@@ -39,17 +40,27 @@ env_file=$root/etc/knx-box/env
 
 # Does the server respond on port 80? Since 1.9.2 /healthz returns 200 without
 # login; any HTTP response counts, because a rollback to an older version gets
-# 401 here. Only no connection does not. At most 40 s in total: the server reads
-# the history at startup.
+# 401 here. Only no connection does not. Up to 40 s in general. While the
+# service runs and has not restarted, no connection means "still starting":
+# the server opens the port only after its history maintenance, and the first
+# start after midnight packs the previous day, which takes minutes on a Pi.
+# That gets up to 10 minutes; a server that crashes is restarted by systemd
+# and then gets the 40 s again.
 healthy() {
-  local deadline=$((SECONDS + health_seconds)) code
-  while [ $SECONDS -lt $deadline ]; do
+  local deadline=$((SECONDS + health_seconds)) starting=$((SECONDS + start_seconds)) code restarts
+  restarts=$(systemctl show -p NRestarts --value knx-box.service 2>/dev/null || true)
+  while :; do
     sleep 2
-    systemctl is-active --quiet knx-box.service || continue
-    code=$(curl -s -o /dev/null --connect-timeout 2 -m 3 -w '%{http_code}' http://127.0.0.1/healthz 2>/dev/null || true)
-    [ -n "$code" ] && [ "$code" != 000 ] && return 0
+    if systemctl is-active --quiet knx-box.service; then
+      code=$(curl -s -o /dev/null --connect-timeout 2 -m 3 -w '%{http_code}' http://127.0.0.1/healthz 2>/dev/null || true)
+      [ -n "$code" ] && [ "$code" != 000 ] && return 0
+      if [ $SECONDS -lt $starting ] &&
+        [ "$(systemctl show -p NRestarts --value knx-box.service 2>/dev/null || true)" = "$restarts" ]; then
+        continue
+      fi
+    fi
+    [ $SECONDS -lt $deadline ] || return 1
   done
-  return 1
 }
 
 lib=$root/usr/local/lib/knx-box

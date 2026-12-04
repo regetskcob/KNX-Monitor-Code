@@ -70,6 +70,26 @@ class FakeGateway {
   /// Schickt die älteste zurückgehaltene Bestätigung.
   void release() => _toClient(_held.removeAt(0));
 
+  /// Does not answer CONNECTIONSTATE_REQUEST (gateway gone silent).
+  bool silent = false;
+
+  /// Status in the CONNECTIONSTATE_RESPONSE (0x21 = connection id unknown).
+  int stateStatus = 0x00;
+
+  /// Holds back the CONNECT_RESPONSE until [answerConnect].
+  bool holdConnect = false;
+  bool _connectHeld = false;
+
+  /// Sends the CONNECT_RESPONSE held back by [holdConnect].
+  void answerConnect() {
+    if (!_connectHeld) return;
+    _connectHeld = false;
+    _send(0x0206, [0x01, 0x00, 0x08, 0x01, 127, 0, 0, 1, port >> 8, port & 0xFF, 0x04, 0x04, 0x11, 0x26]);
+  }
+
+  /// Channels of the DISCONNECT_REQUESTs received.
+  final disconnects = <int>[];
+
   /// Empfangene L_Data.req (zum Prüfen im Test).
   final requests = <Uint8List>[];
 
@@ -116,15 +136,21 @@ class FakeGateway {
       case 0x0205 when rejectExtended && p[22] == 6:
         connectCris.add(p.sublist(22));
         _send(0x0206, [0x00, 0x23]);
+      case 0x0205 when holdConnect:
+        connectCris.add(p.sublist(22));
+        _connectHeld = true;
       case 0x0205: // CONNECT_REQUEST
         connectCris.add(p.sublist(22));
         _send(0x0206, [0x01, 0x00, 0x08, 0x01, 127, 0, 0, 1, port >> 8, port & 0xFF, 0x04, 0x04, 0x11, 0x26]);
       case 0x0203: // DESCRIPTION_REQUEST
         _send(0x0204, description);
       case 0x0209: // DISCONNECT_REQUEST
+        disconnects.add(p[6]);
         _send(0x020A, [0x01, 0x00]);
+      case 0x0207 when silent:
+        break;
       case 0x0207: // CONNECTIONSTATE_REQUEST
-        _send(0x0208, [0x01, 0x00]);
+        _send(0x0208, [0x01, stateStatus]);
       case 0x0420 when dropAcks:
         break;
       case 0x0420: // TUNNELING_REQUEST

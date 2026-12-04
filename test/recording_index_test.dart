@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -20,8 +21,21 @@ class _Counting implements AppStorage {
     return inner.read(path);
   }
 
+  /// Set: the next write waits for it before it writes; [writing] completes once it waits.
+  Completer<void>? hold;
+  Completer<void>? writing;
+
   @override
-  Future<void> write(String path, String text) => inner.write(path, text);
+  Future<void> write(String path, String text) async {
+    final h = hold;
+    if (h != null) {
+      hold = null;
+      writing?.complete();
+      await h.future;
+    }
+    await inner.write(path, text);
+  }
+
   @override
   Future<void> append(String path, String text) => inner.append(path, text);
   @override
@@ -99,5 +113,38 @@ void main() {
     await store.delete('a');
     await store.load();
     expect(store.summaries, isEmpty);
+  });
+
+  test('a newer copy of a running recording is never overwritten by an older one still encoding', () async {
+    final older = store.save(recording('run', 40000));
+    final newer = store.save(recording('run', 40001));
+    await Future.wait([older, newer]);
+    expect((await store.open('run')).telegrams, hasLength(40001));
+    expect(store.summaries.single.count, 40001);
+  });
+  test('Gelöscht, während eine lange Sicherung noch kodiert: die Aufnahme kommt nicht zurück', () async {
+    await store.save(recording('run', 10));
+    final saving = store.save(recording('run', 40000));
+    final deleting = store.delete('run');
+    await Future.wait([saving, deleting]);
+    expect((await storage.inner.list('recordings')).where((f) => f.name.endsWith('.json')), isEmpty);
+    expect(store.summaries, isEmpty);
+    await store.load();
+    expect(store.summaries, isEmpty);
+  });
+
+  test('Gelöscht, während die Sicherung schon schreibt: keine verwaiste Datei', () async {
+    final release = Completer<void>();
+    storage
+      ..hold = release
+      ..writing = Completer<void>();
+    final saving = store.save(recording('late', 20));
+    await storage.writing!.future;
+    await store.delete('late');
+    release.complete();
+    await saving;
+    expect((await storage.inner.list('recordings')).where((f) => f.name.startsWith('late')), isEmpty);
+    await store.load();
+    expect(store.summaries.where((s) => s.id == 'late'), isEmpty);
   });
 }

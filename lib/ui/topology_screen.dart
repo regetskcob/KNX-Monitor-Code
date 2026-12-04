@@ -35,6 +35,7 @@ import '../theme/tokens.dart';
 import '../theme/palette.dart';
 import '../model/filter.dart';
 import 'common.dart';
+import 'figure_box.dart' show showInfoDialog;
 import 'coupler_sheet.dart';
 import 'actuator_view.dart';
 import 'device_sheet.dart';
@@ -332,18 +333,10 @@ class _TopologyScreenState extends State<TopologyScreen> {
               IconButton(
                 tooltip: s.topoTitle,
                 icon: const Icon(AppIcons.info),
-                onPressed: () => showAdaptiveDialog<void>(
-                  context: context,
-                  builder: (context) => AlertDialog.adaptive(
-                    title: Text(s.topoTitle),
-                    content: Text(CatalogStore.instance.catalog.devices.isEmpty ? s.topoNoProject : s.topoHint),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(MaterialLocalizations.of(context).okButtonLabel),
-                      ),
-                    ],
-                  ),
+                onPressed: () => showInfoDialog(
+                  context,
+                  title: s.topoTitle,
+                  content: Text(CatalogStore.instance.catalog.devices.isEmpty ? s.topoNoProject : s.topoHint),
                 ),
               ),
             ],
@@ -2746,7 +2739,7 @@ class _GroupView extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onMap,
               icon: const Icon(AppIcons.communicationMap, size: HzIconSize.row),
-              label: Text(s.mapTitle),
+              label: Text(lockedLabel(s.mapTitle, Feature.communicationMap)),
             ),
           ],
         ),

@@ -71,4 +71,62 @@ void main() {
     expect(tunnel.error.value, isNotNull);
     tunnel.dispose();
   });
+
+  test('trennen, während die Verbindungsanfrage läuft: späte Zusage wird beim Gateway beendet', () async {
+    gateway.holdConnect = true;
+    final tunnel = KnxTunnel('127.0.0.1', port: gateway.port);
+    addTearDown(tunnel.dispose);
+    final connecting = tunnel.connect();
+    while (gateway.connectCris.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await tunnel.disconnect();
+    // Given up quietly and at once, not after the connect timeout.
+    await connecting.timeout(const Duration(seconds: 1));
+    expect(tunnel.state.value, TunnelState.disconnected);
+    expect(tunnel.error.value, isNull);
+    gateway.answerConnect();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(gateway.disconnects, [0x01], reason: 'the slot the gateway granted late is given back');
+  });
+
+  group('Heartbeat', () {
+    setUp(() {
+      KnxTunnel.heartbeatInterval = const Duration(milliseconds: 100);
+      KnxTunnel.heartbeatTimeout = const Duration(milliseconds: 20);
+    });
+    tearDown(() {
+      KnxTunnel.heartbeatInterval = const Duration(seconds: 60);
+      KnxTunnel.heartbeatTimeout = const Duration(seconds: 10);
+    });
+
+    test('answered: the tunnel stays', () async {
+      final tunnel = KnxTunnel('127.0.0.1', port: gateway.port);
+      addTearDown(tunnel.dispose);
+      await tunnel.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(tunnel.state.value, TunnelState.connected);
+    });
+
+    test('three times no answer: lost', () async {
+      final tunnel = KnxTunnel('127.0.0.1', port: gateway.port);
+      addTearDown(tunnel.dispose);
+      await tunnel.connect();
+      gateway.silent = true;
+      // Interval plus three waits.
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(tunnel.state.value, TunnelState.disconnected);
+      expect(tunnel.error.value, isNotNull);
+    });
+
+    test('the gateway no longer knows the connection: lost', () async {
+      final tunnel = KnxTunnel('127.0.0.1', port: gateway.port);
+      addTearDown(tunnel.dispose);
+      await tunnel.connect();
+      gateway.stateStatus = 0x21;
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(tunnel.state.value, TunnelState.disconnected);
+      expect(tunnel.error.value, isNotNull);
+    });
+  });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/locale_controller.dart';
 import '../model/installation.dart';
 import '../model/tap_points.dart';
 import 'busmon.dart';
@@ -277,7 +278,7 @@ class MultiTunnel extends KnxTunnel {
     if (state.value != TunnelState.connected) {
       _wanted = false;
       if (first is KnxException) throw first;
-      throw KnxException('${first ?? 'not connected'}');
+      throw KnxException(first == null ? s.errorNotConnected : '$first');
     }
   }
 

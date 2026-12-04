@@ -43,6 +43,11 @@ cat >"$tmp/bin/curl" <<CURL
 #!/bin/sh
 case \$(cat "$root/opt/knx-box/server") in
   mute|dead) echo 000 ;;
+  slow)
+    n=\$(cat "$tmp/slow-count" 2>/dev/null || echo 0)
+    echo \$((n + 1)) >"$tmp/slow-count"
+    if [ "\$n" -lt 25 ]; then echo 000; else echo 200; fi
+    ;;
   *) echo 401 ;;
 esac
 CURL
@@ -68,7 +73,8 @@ bundle() { # bundle <directory> <version> <state>
 run() { # run <directory> [options]; output in $tmp/out
   local dir=$tmp/$1
   shift
-  PATH="$tmp/bin:$PATH" KNX_BOX_ROOT="$root" KNX_BOX_HEALTH_SECONDS=1 bash "$dir/setup.sh" "$@" >"$tmp/out" 2>&1
+  PATH="$tmp/bin:$PATH" KNX_BOX_ROOT="$root" KNX_BOX_HEALTH_SECONDS=1 KNX_BOX_START_SECONDS="${start_seconds:-1}" \
+    bash "$dir/setup.sh" "$@" >"$tmp/out" 2>&1
 }
 installed() { cat "$root/opt/knx-box/VERSION"; }
 server() { cat "$root/opt/knx-box/server"; }
@@ -189,6 +195,15 @@ bundle mute 3.1 mute
 if run mute --yes; then fail "Update mit stummem Server meldet Erfolg"; fi
 expect_state 2.0 v2
 keep
+
+# 5b. New server runs and opens its port only after a long maintenance (first
+# start after midnight): no rollback of a good update.
+bundle slow 3.2 slow
+start_seconds=30 run slow --yes || { cat "$tmp/out"; fail "langsamer Start gilt als stumm"; }
+expect_state 3.2 slow
+keep
+run v2 --yes || { cat "$tmp/out"; fail "zurück auf 2.0"; }
+expect_state 2.0 v2
 
 # 6. Manual --rollback: back, after that there is no second step.
 bundle v5 5.0 v5

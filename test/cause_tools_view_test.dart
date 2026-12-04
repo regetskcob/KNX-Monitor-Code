@@ -128,7 +128,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Ursachenkette zeigen'), findsOneWidget);
+      expect(find.text('Ursachenkette zeigen · Plus'), findsOneWidget);
       expect(find.textContaining('kam von'), findsNothing);
     });
 
@@ -152,7 +152,7 @@ void main() {
         const Size(600, 3000),
       );
       await pump();
-      expect(find.text('Ursachenkette zeigen'), findsOneWidget);
+      expect(find.text('Ursachenkette zeigen · Plus'), findsOneWidget);
       expect(find.text('Wer hat das geschaltet?'), findsNothing);
       Plan.instance.value = Tier.pro;
       await pump();
@@ -302,8 +302,11 @@ void main() {
     addTearDown(empty.dispose);
     final week = _Reader({
       DateTime(at.year, at.month, at.day): [
+        // Twice: a trigger seen only once counts as chance.
         _t(0, '1.1.60', '8/0/0', 1, at: at),
         _t(300, '1.1.150', '1/1/9', 1, at: at),
+        _t(60000, '1.1.60', '8/0/0', 1, at: at),
+        _t(60300, '1.1.150', '1/1/9', 1, at: at),
       ],
     }, failures: 1);
     await pumpWindow(tester, WhoSwitchedScreen(log: empty, address: _ga('1/1/9'), history: week), phoneWindow);
@@ -339,7 +342,13 @@ void main() {
     final at = DateTime.now().subtract(const Duration(hours: 1));
     final day = DateTime(at.year, at.month, at.day);
     final week = _Reader({
-      day: [_t(0, '1.1.60', '8/0/0', 1, at: at), _t(300, '1.1.150', '1/1/9', 1, at: at)],
+      // Twice: a trigger seen only once counts as chance.
+      day: [
+        _t(0, '1.1.60', '8/0/0', 1, at: at),
+        _t(300, '1.1.150', '1/1/9', 1, at: at),
+        _t(60000, '1.1.60', '8/0/0', 1, at: at),
+        _t(60300, '1.1.150', '1/1/9', 1, at: at),
+      ],
     });
     final empty = _LiveLog();
     addTearDown(empty.dispose);
@@ -412,6 +421,9 @@ class _LiveLog extends TelegramLog {
 }
 
 class _Reader implements HistoryReader {
+  @override
+  Future<Coverage> coverage(DateTime from, DateTime to) async => Coverage.unknown;
+
   _Reader(this.byDay, {this.gate, this.failures = 0});
 
   final Map<DateTime, List<Telegram>> byDay;

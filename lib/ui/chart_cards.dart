@@ -7,12 +7,14 @@ import '../catalog_store.dart';
 import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
 import '../model/pinned_sections.dart';
+import '../model/plan.dart';
 import '../model/saved_charts.dart';
 import '../model/telegram_log.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'charts_screen.dart';
 import 'history_chart.dart';
+import 'plan_screen.dart' show lockBadge;
 import 'value_board.dart';
 
 /// Saved charts as their own section at the top of the dashboard: one card per
@@ -33,9 +35,11 @@ class ChartCardsSliver extends StatelessWidget {
     final saved = SavedCharts.instance;
     final collapsed = CollapsedSections.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([saved, collapsed, log]),
+      listenable: Listenable.merge([saved, collapsed, log, Plan.instance]),
       builder: (context, _) {
         final charts = saved.charts;
+        // Saved charts stay after Plus ends, but opening them is Plus again: say so on the card.
+        final badge = lockBadge(Feature.charts);
         // No charts, no empty header; new ones are then created under
         // "Diagramme" (charts).
         if (charts.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
@@ -84,6 +88,9 @@ class ChartCardsSliver extends StatelessWidget {
                                           addresses: charts[names[line * columns + c]]!,
                                           log: log,
                                           onTap: () => onOpen(names[line * columns + c]),
+                                          footer: badge == null
+                                              ? null
+                                              : Align(alignment: AlignmentDirectional.centerEnd, child: badge),
                                         )
                                       : const SizedBox.shrink(),
                                 ),

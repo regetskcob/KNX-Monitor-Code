@@ -26,7 +26,7 @@ configuration:
   dashboard_card:
     name: Dashboard-Karte
     description: >-
-      Legt die Karte „Busclear Diagramm“ nach /config/www/knx-monitor/
+      Legt die Karte „Busclear-Diagramm“ nach /config/www/knx-monitor/
       und meldet sie als Dashboard-Ressource an. Sie zeigt die in der App
       gespeicherten Diagramme. Ausschalten, wenn du die Karte nicht
       brauchst oder Ressourcen selbst pflegst.

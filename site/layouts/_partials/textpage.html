@@ -13,6 +13,7 @@
 <html lang="{{ site.Language.LanguageCode }}" data-product="knx">
 {{ partial "head.html" (dict "page" $p "title" (printf "%s · %s" $p.Title site.Title) "description" $p.Description) }}
 <body class="hz tz">
+<a class="knx-skip" href="#main">{{ i18n "skip" }}</a>
 {{ partial "horizont/nav/horizon.html" (dict
     "product" "knx"
     "place" (printf "%s / %s" site.Title $p.Title)

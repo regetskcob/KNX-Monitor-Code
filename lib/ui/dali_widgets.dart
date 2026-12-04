@@ -6,9 +6,11 @@ import '../knx/telegram.dart';
 import '../l10n/locale_controller.dart';
 import '../model/dali.dart';
 import '../model/dali_labels.dart';
+import '../model/plan.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'plan_screen.dart' show lockedLabel;
 import 'telegram_row.dart' show formatDate, formatTime;
 
 /// Horizont status of a DALI state: colour and tint. The symbol comes from [daliStateIcon], the
@@ -328,12 +330,7 @@ class DaliGearDetail extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(
-                eyebrow.toUpperCase(),
-                style: context.mono(theme.textTheme.labelSmall).copyWith(color: hz.textMuted),
-              ),
-            ),
+            Expanded(child: Kennung(eyebrow)),
             if (onClose != null)
               IconButton(
                 tooltip: MaterialLocalizations.of(context).closeButtonLabel,
@@ -435,7 +432,7 @@ class DaliGearDetail extends StatelessWidget {
           if (onEdit != null) OutlinedButton(onPressed: onEdit, child: Text(s.daliEdit)),
           if (onWatch != null) ...[
             const SizedBox(height: HzSpace.s8),
-            OutlinedButton(onPressed: onWatch, child: Text(s.daliWatchThis)),
+            OutlinedButton(onPressed: onWatch, child: Text(lockedLabel(s.daliWatchThis, Feature.watcher))),
           ],
         ],
       ],
@@ -546,22 +543,31 @@ Future<String?> askDaliName(BuildContext context, {required String title, String
   final controller = TextEditingController(text: current ?? '');
   final result = await showDialog<String>(
     context: context,
-    builder: (dialog) => AlertDialog(
+    builder: (dialog) => AlertDialog.adaptive(
       title: Text(title),
-      content: SizedBox(
-        width: Widths.form,
-        child: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 60,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: s.daliFieldName, counterText: ''),
-          onSubmitted: (v) => Navigator.pop(dialog, v),
+      // Material ground for the text field inside the Cupertino dialog on Apple platforms.
+      content: Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          width: Widths.form,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: s.daliFieldName, counterText: ''),
+            onSubmitted: (v) => Navigator.pop(dialog, v),
+          ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s.commonCancel)),
-        FilledButton(onPressed: () => Navigator.pop(dialog, controller.text), child: Text(s.commonSave)),
+        horizontDialogAction(dialog, label: s.commonCancel, onPressed: () => Navigator.pop(dialog)),
+        horizontDialogAction(
+          dialog,
+          label: s.commonSave,
+          primary: true,
+          onPressed: () => Navigator.pop(dialog, controller.text),
+        ),
       ],
     ),
   );

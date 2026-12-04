@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../l10n/locale_controller.dart';
 import 'tcp.dart';
 import 'udp.dart';
 
@@ -23,9 +24,16 @@ class _IoTcp implements TcpStream {
       onError: (Object e) => _packets.addError(UdpException('$e')),
       onDone: () {
         if (!_packets.isClosed) {
-          _packets.addError(const UdpException('TCP-Verbindung geschlossen'));
+          _packets.addError(UdpException(s.errorConnectionClosed));
           _packets.close();
         }
+      },
+    );
+    // A write to a connection the gateway reset fails here, not in the stream above.
+    _socket.done.then<void>(
+      (_) {},
+      onError: (Object e) {
+        if (!_packets.isClosed) _packets.addError(UdpException('$e'));
       },
     );
   }

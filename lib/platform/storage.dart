@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'storage_io.dart' if (dart.library.js_interop) 'storage_web.dart' as impl;
@@ -42,6 +45,19 @@ abstract class AppStorage {
   Future<void> delete(String path);
 }
 
+/// A storage that replaces a file only if nobody changed it since it was read (the server's data
+/// folder in the browser, where phones write too).
+abstract interface class ConditionalWrite {
+  /// Writes [text] to [path] only if the file still holds what [basedOn] names ([contentHash] of the
+  /// text read). `false` if another writer changed it meanwhile; nothing was written then. A
+  /// server too old for the condition writes anyway and answers `true`.
+  Future<bool> writeIfUnchanged(String path, String text, {required String basedOn});
+}
+
+/// The hash a [ConditionalWrite] compares: SHA-256 of the UTF-8 bytes, `none` for a missing file
+/// (as the server computes it).
+String contentHash(String? text) => text == null ? 'none' : sha256.convert(utf8.encode(text)).toString();
+
 /// Returns [path] if it stays inside the storage folder; throws [ArgumentError] otherwise.
 ///
 /// Paths are relative with "/" as separator. Refused: absolute paths, drive letters, backslashes
@@ -61,7 +77,7 @@ String confinedPath(String path) {
 
 /// Storage in a subfolder of [base], e.g. "installations/abc/" – each installation has its own
 /// files under the same relative paths.
-class ScopedStorage implements AppStorage {
+class ScopedStorage implements AppStorage, ConditionalWrite {
   ScopedStorage(this.base, this.prefix);
 
   final AppStorage base;
@@ -77,6 +93,14 @@ class ScopedStorage implements AppStorage {
 
   @override
   Future<void> write(String path, String text) => Future.sync(() => base.write(_join(path), text));
+
+  /// Conditional only if [base] is; otherwise a plain write.
+  @override
+  Future<bool> writeIfUnchanged(String path, String text, {required String basedOn}) => Future.sync(() async {
+    if (base case final ConditionalWrite c) return c.writeIfUnchanged(_join(path), text, basedOn: basedOn);
+    await base.write(_join(path), text);
+    return true;
+  });
 
   @override
   Future<void> append(String path, String text) => Future.sync(() => base.append(_join(path), text));

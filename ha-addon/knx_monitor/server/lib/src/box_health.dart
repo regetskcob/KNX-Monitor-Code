@@ -12,12 +12,26 @@ import 'dart:io';
 ///
 /// Samples every [interval] and remembers the highest temperature since the
 /// server started, so a long test in a closed case needs no SSH.
+///
+/// Also tells whether a box that kept its data on a USB SSD (KNXBOXDATA) runs
+/// on the SD card because the drive is missing or broken: `data-mount.sh`
+/// leaves the reason in [dataFallbackFile]. The server then has another
+/// password, other paired devices and no history, so it says so.
 class BoxHealth {
-  BoxHealth({String sys = '/sys', this.interval = const Duration(minutes: 1), DateTime Function()? now})
-    : _sys = sys,
-      _now = now ?? DateTime.now;
+  BoxHealth({
+    String sys = '/sys',
+    this.interval = const Duration(minutes: 1),
+    DateTime Function()? now,
+    this.dataFallbackFile = '/run/knx-box-data/on-sd',
+  }) : _sys = sys,
+       _now = now ?? DateTime.now;
 
   final String _sys;
+
+  /// Written by `data-mount.sh` when the box fell back to the SD card.
+  final String dataFallbackFile;
+  String? _dataFallback;
+  bool _toldFallback = false;
   final Duration interval;
   final DateTime Function() _now;
 
@@ -44,9 +58,19 @@ class BoxHealth {
 
   void stop() => _timer?.cancel();
 
+  /// Why the data is on the SD card although the box kept it on its SSD; `null` normally.
+  String? get dataFallback => _dataFallback;
+
   /// Reads temperature and throttling once.
   void sample() {
     _since ??= _now();
+    _dataFallback = _read(dataFallbackFile);
+    if (_dataFallback case final reason? when !_toldFallback) {
+      _toldFallback = true;
+      stderr.writeln(
+        'Busclear Box: Daten auf der SD-Karte statt auf KNXBOXDATA ($reason) – anderes Passwort, anderer Verlauf',
+      );
+    }
     final temp = readTemperature();
     if (temp != null) {
       _temp = temp;
@@ -137,8 +161,10 @@ class BoxHealth {
 
   /// For `/api/box`: `null` if nothing could be read (no Raspberry Pi).
   Map<String, Object?>? status() {
-    if (_temp == null && _throttled == null) return null;
+    if (_temp == null && _throttled == null && _dataFallback == null) return null;
     return {
+      // The SSD is missing or broken: the box runs on the SD card with other data.
+      if (_dataFallback case final reason?) 'dataOnSdCard': reason.isEmpty ? true : reason,
       if (_temp case final t?) 'temp': _round(t),
       if (_maxTemp case final t?) 'maxTemp': _round(t),
       if (_maxAt case final at?) 'maxAt': at.toUtc().toIso8601String(),

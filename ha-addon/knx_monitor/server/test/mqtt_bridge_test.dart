@@ -15,6 +15,23 @@ class FakeSink implements MqttSink {
   final atMostOnce = <String>[];
   (String, String)? will;
   final _messages = StreamController<(String, String)>.broadcast();
+  final _reconnected = StreamController<void>.broadcast();
+
+  /// Like mqtt_client while the broker restarts: publish throws.
+  Object? failWith;
+
+  @override
+  bool isConnected = true;
+
+  @override
+  Stream<void> get reconnected => _reconnected.stream;
+
+  /// The client got the connection back on its own (autoReconnect).
+  void reconnect() {
+    isConnected = true;
+    failWith = null;
+    _reconnected.add(null);
+  }
 
   @override
   Future<void> connect({required String willTopic, required String willPayload}) async =>
@@ -22,13 +39,20 @@ class FakeSink implements MqttSink {
 
   @override
   void publish(String topic, String payload, {bool retain = false, bool atMostOnce = false}) {
+    if (failWith case final e?) throw e;
     published.add((topic, payload, retain));
     if (retain) retained[topic] = payload;
     if (atMostOnce) this.atMostOnce.add(topic);
   }
 
+  /// Like mqtt_client while the connection is down: subscribe throws.
+  Object? subscribeFailWith;
+
   @override
-  void subscribe(String topic) => subscribed.add(topic);
+  void subscribe(String topic) {
+    if (subscribeFailWith case final e?) throw e;
+    subscribed.add(topic);
+  }
 
   @override
   Stream<(String, String)> get messages => _messages.stream;
@@ -43,7 +67,10 @@ class FakeSink implements MqttSink {
   ];
 
   @override
-  Future<void> close() => _messages.close();
+  Future<void> close() async {
+    await _messages.close();
+    await _reconnected.close();
+  }
 }
 
 /// Wartet, bis [condition] gilt (statt fester Pausen, die auf langsamen
@@ -164,6 +191,126 @@ void main() {
     expect(sink.json('homeassistant/device_automation/knx_monitor/watcher_regen/config')['subtype'], 'Regen');
   });
 
+  test('broker restarting: sending fails quietly, the server keeps running', () async {
+    bridge = MqttBridge(
+      () => bus,
+      version: '1.8.0',
+      sink: (_) => sink,
+      broker: () async => const MqttBroker(host: 'core-mosquitto', port: 1883),
+      clock: () => now,
+      interval: const Duration(hours: 1),
+      defaults: const TelegramStreamSettings(enabled: true),
+    );
+    await bridge.start();
+    // mqtt_client throws a ConnectionException while it reconnects; it used to end the server.
+    sink.failWith = StateError('connection lost');
+    bridge.onEvent(HomeAssistant.alarmEvent, {'kind': 'fault', 'active': true, 'address': '1/0/1'});
+    bridge.onEvent(HomeAssistant.watcherEvent, {'watcher_id': 'wind', 'name': 'Wind'});
+    await bridge.tick();
+    await bridge.announce();
+    bridge.onTelegram({
+      't': now.microsecondsSinceEpoch,
+      's': 0x1101,
+      'd': 0x0A03,
+      'y': 2,
+      'x': '01',
+      'm': true,
+    }, bus.exporter.source);
+    expect(bridge.telegramsDropped, 1);
+    expect(bridge.telegramsSent, 0);
+    // Not connected (between reconnects): nothing is even tried.
+    sink
+      ..failWith = null
+      ..isConnected = false;
+    final before = sink.published.length;
+    await bridge.tick();
+    bridge.onTelegram({
+      't': now.microsecondsSinceEpoch,
+      's': 0x1101,
+      'd': 0x0A03,
+      'y': 2,
+      'x': '00',
+      'm': true,
+    }, bus.exporter.source);
+    expect(sink.published.length, before);
+    expect(bridge.telegramsDropped, 2);
+  });
+
+  test('after an automatic reconnect the device is online again', () async {
+    await bridge.start();
+    expect(sink.retained['knx_monitor/status'], 'online');
+    // The connection drops: the broker publishes the last will.
+    sink
+      ..isConnected = false
+      ..retained['knx_monitor/status'] = 'offline'
+      ..retained.remove('knx_monitor/connected');
+    sink.reconnect();
+    await until(() => sink.retained['knx_monitor/status'] == 'online');
+    await bridge.settled;
+    // Single values are sent again, the broker may have lost them.
+    expect(sink.retained['knx_monitor/connected'], 'false');
+  });
+
+  test('subscriptions that failed are made again after a reconnect', () async {
+    sink.subscribeFailWith = StateError('connection lost');
+    await bridge.start();
+    expect(sink.subscribed, isEmpty);
+    sink.subscribeFailWith = null;
+    sink.reconnect();
+    await until(() => sink.subscribed.contains('knx_monitor/recording/set'));
+    await bridge.settled;
+    expect(sink.subscribed, containsAll(['knx_monitor/telegrams/set', 'homeassistant/status']));
+  });
+
+  test('switch state is published even if the notification fails or hangs', () async {
+    final hang = Completer<void>();
+    var calls = 0;
+    bridge = MqttBridge(
+      () => bus,
+      version: '1.8.0',
+      sink: (_) => sink,
+      broker: () async => const MqttBroker(host: 'core-mosquitto', port: 1883),
+      clock: () => now,
+      interval: const Duration(hours: 1),
+      notify: (title, _) => ++calls == 1 ? Future.error(StateError('notify down')) : hang.future,
+    );
+    await bridge.start();
+    await bus.update({'enabled': true});
+    sink.receive('knx_monitor/recording/set', 'OFF');
+    await until(() => sink.json('knx_monitor/state')['recording'] == false);
+    await bridge.settled;
+    expect(calls, 1);
+    sink.receive('knx_monitor/recording/set', 'ON');
+    await until(() => sink.json('knx_monitor/state')['recording'] == true);
+    sink.receive('knx_monitor/recording/set', 'OFF');
+    await until(() => sink.json('knx_monitor/state')['recording'] == false);
+    // A hanging notification does not hold up the message queue either.
+    await bridge.settled.timeout(const Duration(seconds: 2));
+    expect(calls, 2);
+    hang.complete();
+  });
+
+  test('a failing switch command does not escape', () async {
+    var gone = false;
+    bridge = MqttBridge(
+      () => gone ? throw StateError('installation switched') : bus,
+      version: '1.8.0',
+      sink: (_) => sink,
+      broker: () async => const MqttBroker(host: 'core-mosquitto', port: 1883),
+      clock: () => now,
+      interval: const Duration(hours: 1),
+    );
+    await bridge.start();
+    gone = true;
+    // An error left in `settled` would be uncaught in the server's zone, which exits.
+    sink.receive('knx_monitor/recording/set', 'ON');
+    await until(() => true);
+    await bridge.settled;
+    gone = false;
+    sink.receive('knx_monitor/recording/set', 'ON');
+    await until(() => sink.json('knx_monitor/state')['recording'] == true);
+  });
+
   test('Ereignisse: Wächter, Alarm, Bus', () async {
     await bridge.start();
     bridge.onEvent(HomeAssistant.watcherEvent, {'watcher_id': 'wind', 'name': 'Wind', 'address': '1/2/3'});
@@ -179,7 +326,17 @@ void main() {
     expect(sink.sent('knx_monitor/state').length, before + 1);
   });
 
-  test('Schalter Aufzeichnung', () async {
+  test('Schalter Aufzeichnung: OFF pausiert nur, mit Mitteilung; ON setzt fort', () async {
+    final told = <String>[];
+    bridge = MqttBridge(
+      () => bus,
+      version: '1.8.0',
+      sink: (_) => sink,
+      broker: () async => const MqttBroker(host: 'core-mosquitto', port: 1883),
+      clock: () => now,
+      interval: const Duration(hours: 1),
+      notify: (title, _) async => told.add(title),
+    );
     await bridge.start();
     sink.receive('knx_monitor/recording/set', 'ON');
     await until(() => sink.json('knx_monitor/state')['recording'] == true);
@@ -187,7 +344,40 @@ void main() {
     sink.receive('knx_monitor/recording/set', 'OFF');
     await until(() => sink.json('knx_monitor/state')['recording'] == false);
     await bridge.settled;
+    // The settings stay: anyone on the broker can send it, a restart ends the pause.
+    expect(bus.config.enabled, isTrue);
+    expect(bus.recorder.paused, isTrue);
+    expect(bus.status()['recordingPaused'], isTrue);
+    expect(told, ['Busclear: Aufzeichnung angehalten']);
+    sink.receive('knx_monitor/recording/set', 'OFF');
+    await bridge.settled;
+    expect(told, hasLength(1), reason: 'once, not on every repeat');
+    sink.receive('knx_monitor/recording/set', 'ON');
+    await until(() => sink.json('knx_monitor/state')['recording'] == true);
+    expect(bus.recorder.paused, isFalse);
+  });
+
+  test('Schalter Aufzeichnung mit MQTT_RECORDING_SWITCH=off: schaltet aus, wie früher', () async {
+    final told = <String>[];
+    bridge = MqttBridge(
+      () => bus,
+      version: '1.8.0',
+      sink: (_) => sink,
+      broker: () async => const MqttBroker(host: 'core-mosquitto', port: 1883),
+      clock: () => now,
+      interval: const Duration(hours: 1),
+      recordingSwitchOff: true,
+      notify: (title, _) async => told.add(title),
+    );
+    await bridge.start();
+    sink.receive('knx_monitor/recording/set', 'ON');
+    await until(() => sink.json('knx_monitor/state')['recording'] == true);
+    sink.receive('knx_monitor/recording/set', 'OFF');
+    await until(() => sink.json('knx_monitor/state')['recording'] == false);
+    await bridge.settled;
     expect(bus.config.enabled, isFalse);
+    expect(bus.recorder.paused, isFalse);
+    expect(told, ['Busclear: Aufzeichnung ausgeschaltet']);
   });
 
   test('Schalter Aufzeichnung: nur ON und OFF, alles andere ändert nichts', () async {

@@ -31,7 +31,7 @@ const WIDTH = 1000;
 
 const TEXT = {
   de: {
-    name: 'Busclear Grundriss',
+    name: 'Busclear-Grundriss',
     description: 'Der Bus auf deinem Grundriss: Telegramme lassen Punkte aufleuchten, stumme fallen auf.',
     floor: 'Ebene',
     title: 'Titel (optional)',

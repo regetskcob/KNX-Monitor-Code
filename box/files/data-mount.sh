@@ -11,6 +11,9 @@
 # starts (up to 1.8.3 the box was unreachable without its SSD). Box moved back
 # to the SD card on purpose: sudo rm /etc/knx-box/data-on-ssd.
 #
+# When such a box falls back to the SD card, /run/knx-box-data/on-sd says why;
+# the server reads it (it cannot read /etc/knx-box) and reports it in its status.
+#
 # Deliberately no fstab entry: StateDirectory= in the server and the .path units
 # turn it into RequiresMountsFor=/var/lib/knx-box. Without the partition the
 # mount would fail, and with it the server and the units, despite nofail.
@@ -20,8 +23,11 @@ ROOT=${KNX_BOX_ROOT:-}
 dev=${KNX_BOX_DATA_DEV:-/dev/disk/by-label/KNXBOXDATA}
 dir=$ROOT/var/lib/knx-box
 mark=$ROOT/etc/knx-box/data-on-ssd
+# Readable for the server (tmpfs, gone after a reboot).
+state=$ROOT/run/knx-box-data/on-sd
 
 remember() {
+  rm -f "$state"
   [ -f "$mark" ] && return 0
   install -d -m 0700 "$(dirname "$mark")"
   : >"$mark" || true
@@ -30,8 +36,12 @@ remember() {
 fallback() { # fallback <message>
   if [ -f "$mark" ]; then
     echo "Busclear Box: $1 – diese Box lief bisher auf KNXBOXDATA; auf der SD-Karte gelten ein anderes Passwort und ein anderer Verlauf" >&2
+    install -d -m 0755 "$(dirname "$state")"
+    printf '%s\n' "$1" >"$state"
+    chmod 0644 "$state"
     exit 1
   fi
+  rm -f "$state"
   echo "Busclear Box: $1, Daten auf der SD-Karte" >&2
   exit 0
 }

@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../export/pdf_export.dart';
 import '../model/plan.dart';
 import 'common.dart';
-import 'plan_screen.dart' show unlock;
+import 'plan_screen.dart' show lockBadge, lockedLabel, unlock;
 import '../l10n/locale_controller.dart';
 import '../model/customer.dart';
 import '../model/installation.dart';
@@ -153,7 +153,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
             tooltip: s.chartsMore,
             onSelected: (action) => action(),
             itemBuilder: (_) => [
-              PopupMenuItem(value: () => unawaited(_export()), child: Text(s.customerExportAll)),
+              PopupMenuItem(
+                value: () => unawaited(_export()),
+                child: Text(lockedLabel(s.customerExportAll, Feature.customerRecords)),
+              ),
               PopupMenuItem(value: () => unawaited(pickPackageFile(context)), child: Text(s.customerOpenFile)),
             ],
           ),
@@ -348,15 +351,33 @@ class CustomerDetailView extends StatelessWidget {
               .push(MaterialPageRoute<void>(builder: (_) => CustomerExportScreen(installation: installation)));
         }
 
-        void copy(String value) => unawaited(Clipboard.setData(ClipboardData(text: value)));
+        void copy(String value) {
+          unawaited(Clipboard.setData(ClipboardData(text: value)));
+          showHorizontMessage(context, s.detailsCopied, status: HorizontStatus.positive);
+        }
+
+        // Copying is visible beside each field, not only behind a long press.
+        Widget copyButton(String field, String value) => IconButton(
+          tooltip: s.customerCopyField(field),
+          icon: Icon(AppIcons.copy, size: HzIconSize.row, color: hz.textMuted),
+          onPressed: () => copy(value),
+        );
         final menu = PopupMenuButton<VoidCallback>(
           icon: Icon(AppIcons.more),
           tooltip: s.chartsMore,
           onSelected: (action) => action(),
           itemBuilder: (_) => [
-            PopupMenuItem(value: () => unawaited(edit()), child: Text(s.customerEdit)),
+            PopupMenuItem(
+              value: () => unawaited(edit()),
+              child: Text(lockedLabel(s.customerEdit, Feature.customerRecords)),
+            ),
+            if (r.site.isNotEmpty)
+              PopupMenuItem(value: () => copy(r.site), child: Text(s.customerCopyField(s.customerAddress))),
             PopupMenuItem(value: () => unawaited(pdf()), child: Text(s.customerPdf)),
-            PopupMenuItem(value: () => unawaited(export()), child: Text(s.customerExport)),
+            PopupMenuItem(
+              value: () => unawaited(export()),
+              child: Text(lockedLabel(s.customerExport, Feature.customerRecords)),
+            ),
           ],
         );
         final title = r.customer.isNotEmpty ? r.customer : installation.name;
@@ -383,6 +404,7 @@ class CustomerDetailView extends StatelessWidget {
                     CardRow(
                       title: title,
                       meta: r.site.isNotEmpty ? r.site : (r.isEmpty ? s.customerEmpty : null),
+                      badge: lockBadge(Feature.customerRecords),
                       onTap: () => unawaited(edit()),
                       onLongPress: r.site.isEmpty ? null : () => copy(r.site),
                     ),
@@ -391,6 +413,7 @@ class CustomerDetailView extends StatelessWidget {
                         title: s.customerPhone,
                         value: r.phone,
                         chevron: false,
+                        trailing: copyButton(s.customerPhone, r.phone),
                         onTap: phone == null ? null : () => _launch(context, phone),
                         onLongPress: () => copy(r.phone),
                       ),
@@ -399,15 +422,31 @@ class CustomerDetailView extends StatelessWidget {
                         title: s.customerEmail,
                         value: r.email,
                         chevron: false,
+                        trailing: copyButton(s.customerEmail, r.email),
                         onTap: mail == null ? null : () => _launch(context, mail),
                         onLongPress: () => copy(r.email),
                       ),
                     if (r.contact.isNotEmpty)
-                      CardRow(title: s.customerContact, value: r.contact, onLongPress: () => copy(r.contact)),
+                      CardRow(
+                        title: s.customerContact,
+                        value: r.contact,
+                        trailing: copyButton(s.customerContact, r.contact),
+                        onLongPress: () => copy(r.contact),
+                      ),
                     if (r.orderNumber.isNotEmpty)
-                      CardRow(title: s.customerOrder, value: r.orderNumber, onLongPress: () => copy(r.orderNumber)),
+                      CardRow(
+                        title: s.customerOrder,
+                        value: r.orderNumber,
+                        trailing: copyButton(s.customerOrder, r.orderNumber),
+                        onLongPress: () => copy(r.orderNumber),
+                      ),
                     if (r.notes.isNotEmpty)
-                      CardRow(title: s.customerNotes, meta: r.notes, onLongPress: () => copy(r.notes)),
+                      CardRow(
+                        title: s.customerNotes,
+                        meta: r.notes,
+                        trailing: copyButton(s.customerNotes, r.notes),
+                        onLongPress: () => copy(r.notes),
+                      ),
                     if (maps != null) CardRow(title: s.customerMap, onTap: () => _launch(context, maps)),
                     if (next != null)
                       CardRow(
@@ -425,7 +464,10 @@ class CustomerDetailView extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: Gap.item),
-                FilledButton(onPressed: () => editVisit(context, id), child: Text(s.customerVisitAdd)),
+                FilledButton(
+                  onPressed: () => editVisit(context, id),
+                  child: Text(lockedLabel(s.customerVisitAdd, Feature.customerRecords)),
+                ),
                 if (onOpen != null && !active) ...[
                   const SizedBox(height: Gap.item),
                   OutlinedButton(
@@ -484,7 +526,12 @@ class CustomerDetailView extends StatelessWidget {
                     CardRow(title: s.customerPdf, value: 'PDF', onTap: () => unawaited(pdf())),
                     // Reports belong to the active installation.
                     if (active)
-                      CardRow(title: s.srTitle, value: 'PDF', onTap: () => unawaited(_openServiceReport(context))),
+                      CardRow(
+                        title: s.srTitle,
+                        value: 'PDF',
+                        badge: lockBadge(Feature.serviceReport),
+                        onTap: () => unawaited(_openServiceReport(context)),
+                      ),
                   ],
                 ),
               ],

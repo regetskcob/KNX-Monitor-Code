@@ -13,7 +13,9 @@ import '../../platform/storage.dart';
 
 import 'package:knx/secure.dart';
 
+import '../secure_tunnel.dart';
 import 'keyring.dart';
+import 'secure_repeats.dart';
 
 /// Loaded ETS keyring (KNX Secure): keys for Data Secure and credentials of the secure tunnels.
 ///
@@ -80,6 +82,10 @@ class KeyringStore extends ChangeNotifier {
   }
 
   void _reset() {
+    // Remembered plaintexts belong to the previous keys, and so does a session prepared with the
+    // previous tunnel password.
+    secureRepeats.clear();
+    SecureTunnel.forgetSpare();
     project = null;
     tunnels = const [];
     deviceAuthentication = const {};
@@ -102,6 +108,7 @@ class KeyringStore extends ChangeNotifier {
   }
 
   static Future<void> deleteForInstallation(String id) async {
+    SecureTunnel.forgetSpare();
     if (kIsWeb) return;
     try {
       await _vault.delete(key: _vaultKeyFor(id));
@@ -163,6 +170,7 @@ class KeyringStore extends ChangeNotifier {
     };
     await _writeStored(jsonEncode(json));
     await shareWithBox();
+    SecureTunnel.forgetSpare();
     _apply(json, seen: await _seenSoFar());
     withoutKey.value = 0;
     rejected.value = 0;
@@ -185,6 +193,7 @@ class KeyringStore extends ChangeNotifier {
 
   /// For "delete everything": keyrings of all installations of this device.
   static Future<void> deleteAllStored() async {
+    SecureTunnel.forgetSpare();
     if (kIsWeb) return;
     for (final i in InstallationStore.instance.list) {
       await _vault.delete(key: _vaultKeyFor(i.id));
@@ -206,6 +215,7 @@ class KeyringStore extends ChangeNotifier {
 
   /// Adopts the state from a handover package into the active installation.
   Future<void> adoptStored(Map<String, Object?> json) async {
+    SecureTunnel.forgetSpare();
     _apply(json, seen: await _seenSoFar());
     await _writeStored(jsonEncode(json));
     await shareWithBox();

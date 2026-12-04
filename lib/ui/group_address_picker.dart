@@ -67,6 +67,7 @@ class _GroupAddressPickerState extends State<_GroupAddressPicker> {
             horizontDialogAction(
               dialog,
               label: s.floorPickDiscard,
+              primary: true,
               destructive: true,
               onPressed: () => Navigator.pop(dialog, true),
             ),

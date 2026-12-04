@@ -271,7 +271,7 @@ Future<void> _serve(Map<String, String> env, int port, Directory web, Directory 
     'backup': true,
   };
   await installations.start();
-  _saveHistory = () => installations.bus.recorder.flush(durable: true);
+  _saveHistory = () => installations.bus.recorder.flushForExit();
   // Backup of the whole box and the way back (box_backup.dart, docs/backup-format.md).
   _backup = BoxBackupService(
     data,
@@ -385,6 +385,11 @@ Future<void> _serve(Map<String, String> env, int port, Directory web, Directory 
       ),
       settingsFile: File('${data.path}/mqtt_stream.json'),
       installation: installationId == null || installationId.isEmpty ? null : installationId,
+      // The switch on the MQTT device only pauses, unless MQTT_RECORDING_SWITCH=off.
+      recordingSwitchOff: env['MQTT_RECORDING_SWITCH'] == 'off',
+      notify: (title, message) async {
+        await _sendNotification(id: 'knx_monitor_mqtt_recording', title: title, message: message);
+      },
     );
     await mqtt.loadSettings();
     if (telegrams) {
@@ -401,7 +406,7 @@ Future<void> _serve(Map<String, String> env, int port, Directory web, Directory 
     }
     unawaited(mqtt.start());
   }
-  // Dashboard card "Busclear Diagramm" (can be disabled: option dashboard_card).
+  // Dashboard card "Busclear-Diagramm" (can be disabled: option dashboard_card).
   if (HomeAssistant.instance.available && await _flag('dashboard_card')) {
     unawaited(_installCard(env['ADDON_VERSION'] ?? 'dev', Directory(env['CARD_DIR'] ?? '/app/card')));
   }
@@ -416,7 +421,7 @@ Future<void> _serve(Map<String, String> env, int port, Directory web, Directory 
         await () async {
           // The history first: it is what cannot be made up for if a later
           // step hangs until the deadline.
-          await installations.bus.recorder.flush(durable: true);
+          await installations.bus.recorder.flushForExit();
           await mqtt?.stop();
           await events.close();
           await installations.shutdown();
@@ -498,7 +503,7 @@ Future<void> _serve(Map<String, String> env, int port, Directory web, Directory 
 
 Future<void> _writeSheets(String dir, Map<String, String> env) async {
   final sheet = BoxSheet(
-    name: env['BOX_NAME'] ?? 'KNX-Box',
+    name: env['BOX_NAME'] ?? 'Busclear-Box',
     ssid: env['WLAN_SSID'] ?? '',
     wifiPassword: env['WLAN_PASSWORD'] ?? '',
     boxPassword: env['BOX_PASSWORD'] ?? '',
@@ -1065,7 +1070,7 @@ Future<void> _installCard(String version, Directory dir) async {
       id: 'knx_monitor_card',
       title: 'Busclear',
       message:
-          'Die Dashboard-Karte „Busclear Diagramm“ ist eingerichtet. Starte Home Assistant einmal neu, '
+          'Die Dashboard-Karte „Busclear-Diagramm“ ist eingerichtet. Starte Home Assistant einmal neu, '
           'damit sie geladen wird.\n\nThe dashboard card “Busclear chart” is installed. Restart Home '
           'Assistant once to load it.',
     );

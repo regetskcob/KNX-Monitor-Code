@@ -102,19 +102,44 @@ void main() {
         'http://192.168.1.20:8765/',
         'http://knx-box.local/',
         'http://localhost/',
-        // Names only the home network answers: a single label, reserved private domains.
-        'http://nas:8765/',
+        // Names only the home network answers: reserved private domains.
         'http://busclear.home.arpa/',
         'http://box.internal/',
       ]) {
         expect(at(local).plainOverInternet, isFalse, reason: local);
       }
-      for (final foreign in ['http://box.example.com/', 'http://203.0.113.7/', 'http://knx-box.fritz.box/']) {
+      // A single label may be completed with a search domain on the internet.
+      for (final foreign in [
+        'http://box.example.com/',
+        'http://203.0.113.7/',
+        'http://knx-box.fritz.box/',
+        'http://nas:8765/',
+      ]) {
         expect(at(foreign).plainOverInternet, isTrue, reason: foreign);
         expect(at(foreign, 'A' * 43).plainOverInternet, isFalse, reason: 'mit Fingerabdruck HTTPS');
       }
       expect(at('https://box.example.com/').plainOverInternet, isFalse);
       expect(BoxLink(url: Uri.parse('http://box.example.com/')).carriesSecret, isFalse);
+    });
+
+    test('vor 1.15 gekoppelte Box mit einteiligem Namen bleibt erreichbar, neue Kopplung nicht', () {
+      addTearDown(BoxLink.forgetGrandfathered);
+      final stored = BoxLink(url: Uri.parse('http://nas:8099/'), key: 'k');
+      final other = BoxLink(url: Uri.parse('http://busclear/'), key: 'k');
+      expect(stored.plainOverInternet, isTrue);
+      BoxLink.grandfather(stored);
+      expect(stored.plainOverInternet, isFalse);
+      // Copies of the stored pairing (other Wi-Fi password, certificate) keep it.
+      expect(BoxLink(url: stored.url, key: 'k', wifi: 'neues-passwort').plainOverInternet, isFalse);
+      expect(other.plainOverInternet, isTrue, reason: 'nur der gespeicherte Name');
+      // Without device access there is nothing to keep: a setup link is not grandfathered.
+      BoxLink.grandfather(BoxLink(url: Uri.parse('http://pi/'), password: 'pw'));
+      expect(BoxLink(url: Uri.parse('http://pi/'), key: 'k').plainOverInternet, isTrue);
+      // Dotted names never were home names; they are not grandfathered.
+      BoxLink.grandfather(BoxLink(url: Uri.parse('http://box.example.com/'), key: 'k'));
+      expect(BoxLink(url: Uri.parse('http://box.example.com/'), key: 'k').plainOverInternet, isTrue);
+      BoxLink.forgetGrandfathered();
+      expect(stored.plainOverInternet, isTrue);
     });
 
     test('Einrichtungslink vom Aufkleber: WLAN und Passwort, Passwort nie gespeichert', () {

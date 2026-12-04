@@ -19,6 +19,7 @@
 <html lang="{{ site.Language.LanguageCode }}" data-product="knx">
 {{ partial "head.html" (dict "page" . "title" $title "description" (index $d.description $beta)) }}
 <body class="hz tz tz-home">
+<a class="knx-skip" href="#main">{{ i18n "skip" }}</a>
 {{- /* The sections as marks on the horizon, by their words. */}}
 {{- $marks := slice }}
 {{- range $i, $m := $d.marks }}{{ $marks = $marks | append (dict "id" $m.id "label" $m.label "short" $m.label "title" $m.label) }}{{ end }}

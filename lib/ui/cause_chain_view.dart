@@ -54,7 +54,7 @@ class CauseChainView extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () => unlock(context, Feature.causeChain),
               icon: const Icon(AppIcons.locked, size: HzIconSize.row),
-              label: Text(s.chainLocked),
+              label: Text(lockedLabel(s.chainLocked, Feature.causeChain)),
             ),
           );
         }

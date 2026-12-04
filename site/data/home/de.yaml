@@ -183,7 +183,7 @@ ha:
 privacy:
   label: "Datenschutz"
   title: "Deine Daten gehören dir."
-  text: "Busclear arbeitet in deinem Netz und speichert auf deinen Geräten. Wir haben die Systeme deutlich gehärtet, die Kontrolle bleibt bei dir: Du brauchst kein Konto, und die App schickt Projekt, Telegramme und Schlüssel von sich aus an niemanden. In den Store-Versionen fragt sie RevenueCat nach deinem Kaufstand, auch wenn du nichts gekauft hast; das Konto gibt es für Käufe, nicht für deine Anlage."
+  text: "Busclear arbeitet in deinem Netz und speichert auf deinen Geräten. Wir haben die Systeme deutlich gehärtet, die Kontrolle bleibt bei dir: Du brauchst kein Konto, und die App schickt Projekt, Telegramme und Schlüssel von sich aus an niemanden. In den Store-Versionen fragt sie RevenueCat nach deinem Kaufstand, auch wenn du nichts gekauft hast, mit einer zufälligen Kennung statt eines Kontos und ohne Daten deiner Anlage."
   text_live: "Busclear arbeitet in deinem Netz und speichert auf deinen Geräten. Wir haben die Systeme deutlich gehärtet, die Kontrolle bleibt bei dir: Du brauchst kein Konto, und die App schickt Projekt, Telegramme und Schlüssel von sich aus an niemanden."
   # Home page only: short.
   home_text: "Busclear arbeitet in deinem Netz und speichert auf deinen Geräten, ohne Konto und ohne Tracking. In den Store-Versionen fragt die App RevenueCat nach deinem Kaufstand."

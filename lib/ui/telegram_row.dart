@@ -488,7 +488,7 @@ class _Hop extends StatelessWidget {
     // Acknowledged as intended (e.g. a tunnel that sends the time): no warning any more.
     final unusual =
         telegram.unusualHop &&
-        TelegramIssue.unusualHop.acknowledgementOn(telegram, AnnotationStore.instance.acknowledgements) == null;
+        TelegramIssue.unusualHop.acknowledgementOn(telegram, AnnotationStore.instance.acknowledgementsShown) == null;
     final text = Text(
       '${telegram.hopCount}',
       style: context.hzTheme.data.copyWith(color: unusual ? hz.warning : hz.textMuted),

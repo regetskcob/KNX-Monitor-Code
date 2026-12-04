@@ -68,7 +68,7 @@ class CauseRangeChips extends StatelessWidget {
                   for (final r in CauseRange.values)
                     ChoiceChip(
                       showCheckmark: false,
-                      label: Text(label(r)),
+                      label: Text(r.fromHistory ? lockedLabel(label(r), Feature.longHistory) : label(r)),
                       avatar: r.fromHistory && !history ? const Icon(AppIcons.locked, size: HzIconSize.inline) : null,
                       selected: value == r,
                       onSelected: (_) async {

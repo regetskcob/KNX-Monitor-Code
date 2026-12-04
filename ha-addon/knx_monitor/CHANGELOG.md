@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.15.0
+
+- Switching cycles count a quiet bus as observed, at night too: the app now
+  knows when the bus was really recorded (the outages of the add-on or Box,
+  signs of life of its own history). Only time without recording is left
+  out, so the average per day and the projection no longer come out too high
+  on installations without cyclic telegrams.
+- Reliability: a short outage of the MQTT broker no longer stops the
+  server, and the MQTT device reports "online" again after reconnecting.
+  If other data fills the disk, the history is kept and a notification
+  says so instead of deleting day after day. A missing server.json is
+  restored from its backup, and retention waits until it is confirmed.
+- Busclear Box: new boxes are read-only by default (`READ_ONLY=no` in
+  knx-box.txt allows sending), the Wi-Fi is called "Busclear-Box-…", the
+  clock is probed again every minute until NTP answers, the sign-in and
+  pairing pages speak English too, and the app shows when the box runs on
+  the SD card because the SSD failed.
+- Dashboard charts are always available, whatever the app's plan.
+- Switching the recording off over MQTT pauses it and reports it.
+- AI access (MCP): values from the bus are marked as data.
+- App: repeated KNX Data Secure telegrams no longer count as rejected,
+  connecting fails clearly if the line drops during setup, known causes
+  replace raw network errors, room deletion, clearing the monitor and
+  removing watchers can be undone, every paid entry names its plan, no
+  more capital letters in labels, and desktop shortcuts plus a macOS menu
+  bar.
+
 ## 1.14.1
 
 - Learned names: the app now writes them to the add-on or Box only if
@@ -16,20 +43,20 @@
 
 ## 1.14.0
 
-- Project comparison (Pro): compare any two imported project states and see
+- Project comparison: compare any two imported project states and see
   which group addresses and devices were added, removed or changed, with
   filters, search and a PDF for the customer on your letterhead.
-- Switching cycles (Plus): how often each relay channel switches, from up to
+- Switching cycles: how often each relay channel switches, from up to
   30 days of history, with a projection per year, how long an assumed life of
   100,000 cycles lasts at this rate, and warnings for flapping channels and
   heavy wear.
-- Watcher on new senders (Plus): alerts once per individual address on the bus
+- Watcher on new senders: alerts once per individual address on the bus
   that is not in the project, with a list of known senders, "mark as known"
   and "take current senders". The app, the add-on and the Box check it.
 - Acknowledge hints as intended: any hint in the analysis, the project check
   or a diagnostics package can be marked as OK with a reason. It leaves the
   counts but stays visible and is listed in the reports.
-- Cause chain tools (Plus): a scene inspector (who reacts to which scene
+- Cause chain tools: a scene inspector (who reacts to which scene
   number, with which value and delay, and what changed after a teach-in),
   "Who switched?" for one address over the recording, 24 hours or 7 days, and
   response times over the long-term history.
@@ -169,7 +196,7 @@
   of the recording, a lost connection or a restart, cyclic addresses were
   reported as silent although nothing had been recorded at all.
 - Quick start as PDF, also for people new to KNX:
-  <https://busclear.de/en/schnellstart/busclear-quick-start.pdf>.
+  <https://busclear.de/schnellstart/busclear-quick-start.pdf>.
 
 ## 1.11.1
 
@@ -532,7 +559,7 @@ KNX box:
   sender or receiver, crowded lines, unfiltered main groups 14/15, missing
   names or types, central off/on) and "Tasks for ETS" as list, PDF and ETS
   import (preview).
-- Electricians: ring-through with sound acknowledgement, signed acceptance
+- Electricians: ring-through test with sound acknowledgement, signed acceptance
   report, and a fault hunt that catches sporadic faults over days.
 - Dashboard chart cards with templates and bus figures.
 - Neutral front view for actuators without a manufacturer graphic.

@@ -25,11 +25,11 @@ setup:
   steps:
     - { term: "Download", value: "**Get the image** (button at the top, file `knx-box-….img.xz`). Don't unpack it, the Imager reads it as it is." }
     - { term: "Write", value: "**In Raspberry Pi Imager:** choose the device (Pi 4 or Pi 5), under operating system at the very bottom \"Use custom\" and the downloaded file, then the SD card. Answer the question about customisation with **\"No\"**: the box sets up its name, Wi-Fi and passwords itself." }
-    - { term: "First start", value: "**SD card into the Pi, connect power;** no network cable needed yet. After a few minutes the Wi-Fi \"KNX-Box-…\" appears. Wait one more minute, then unplug the power." }
+    - { term: "First start", value: "**SD card into the Pi, connect power;** no network cable needed yet. After a few minutes the Wi-Fi \"Busclear-Box-…\" appears (images up to 1.14.1 still say \"KNX-Box-…\"). Wait one more minute, then unplug the power." }
     - { term: "Read the card", value: "**SD card back into the computer, print `knx-box-en.pdf`** (German: `knx-box-de.pdf`). The sheet has everything: **two labels** to cut out (1 for the app on top of the box, 2 with the Wi-Fi on the bottom), **Wi-Fi and box password**, the link for the Linux app and the next steps. Keep it safe, then put the card back into the Pi. Next to it are the QR codes as images (`knx-box-app.png`, `knx-box-wlan.png`), the link as `knx-box-link.txt` and the values in `knx-box.txt`." }
     - { term: "Connect", value: "**Network cable to the router or switch at the gateway, then power.** After about a minute the box is ready." }
     - { term: "Pair", value: "**In the app, \"Add Busclear Box\" and scan the label.** The app joins the box's Wi-Fi, pairs, sets the clock and looks for the gateway. If there is exactly one, it is set right away and the box records. Pairing with the app is part of Pro.", value_live: "**In the app, \"Add Busclear Box\" and scan the label.** The app joins the box's Wi-Fi, pairs, sets the clock and looks for the gateway. If there is exactly one, it is set right away and the box records." }
-    - { term: "With Linux", value: "**[Get the Linux app](https://github.com/regetskcob/KNX-Monitor/releases/latest),** unpack it and run `./install.sh` in the `bundle` folder: it installs Busclear to the app menu, then the download can go. On the computer, switch to the Wi-Fi \"KNX-Box-…\" (Wi-Fi password from `knx-box.txt`). In the app, \"Add Busclear Box\" and paste the contents of `knx-box-link.txt`; the app does the rest as above." }
+    - { term: "With Linux", value: "**[Get the Linux app](https://github.com/regetskcob/KNX-Monitor/releases/latest),** unpack it and run `./install.sh` in the `bundle` folder: it installs Busclear to the app menu, then the download can go. On the computer, switch to the Wi-Fi \"Busclear-Box-…\" (images up to 1.14.1 still say \"KNX-Box-…\"; Wi-Fi password from `knx-box.txt`). In the app, \"Add Busclear Box\" and paste the contents of `knx-box-link.txt`; the app does the rest as above." }
   preview: "Scan the label, the app does the rest: Wi-Fi, pairing, clock and gateway. This is how it looks on iPhone, iPad and Android. With the Linux app you join the Wi-Fi once yourself."
   preview_alt: "The app sets up the Busclear Box: join the Wi-Fi, reach the box, pair, set the clock, find the gateway, all checked"
   alt: "It works without the app too: the second QR code (`knx-box-wlan.png`) joins the box's Wi-Fi, then open `knx-box.local` in a browser and sign in with the box password."
@@ -97,7 +97,8 @@ faq:
   title: "Common questions about the box"
   items:
     - q: "Do I need a PC?"
-      a: "Once at your desk: to write the image, read the SD card and print the QR code. Until iPhone, iPad and Android arrive, you pair the box with the Linux app; after that a phone or tablet is enough on site."
+      a: "Once at your desk: to write the image, read the SD card and print the QR code. After that a phone or tablet is enough on site."
+      a_live: "Once at your desk: to write the image, read the SD card and print the QR code. You pair it by QR code with the [beta](/en/beta/) for iPhone, iPad and Android or with the Linux app; after that a phone or tablet is enough on site."
     - q: "Do I need Home Assistant?"
       a: "No. The box runs the same software as the Home Assistant add-on, just as a device of its own. If you run Home Assistant OS, the add-on is the better choice. With Home Assistant Container the \"Busclear\" integration connects the box."
     - q: "Which Raspberry Pi is enough?"
@@ -110,6 +111,8 @@ faq:
       a: "No. The firewall keeps the box's Wi-Fi apart from the network on the cable. Only `INTERNET_SHARING=yes` in `knx-box.txt` lets devices in the Wi-Fi out."
     - q: "Can the customer reach the box over their network?"
       a: "No. Over the cable the box does not answer at all by default, only in its own Wi-Fi. For your own box on your own network, turn on \"Access via cable\" in the app under Box settings, or set `LAN_ACCESS=yes` in `knx-box.txt` before the first start."
+    - q: "Does the box send anything to the bus?"
+      a: "Not by default: new boxes only record and send nothing, not even read requests. If the app should switch or request values through the box, set `READ_ONLY=no` in `knx-box.txt` before the first start."
     - q: "What if someone walks off with the box?"
       a: "Whoever has the label can pair. That is why the app suggests setting your own box password right after pairing; after that neither the label nor the SD card pairs new devices. Under Box settings you change it later and revoke devices you no longer need."
     - q: "How well is the data on the box protected?"
@@ -120,7 +123,7 @@ faq:
 # The coupled laptop in "Recording": the box's log as the app shows it, fed by
 # the telegrams of the landing page (data/teaser) and the push button.
 log:
-  box: "KNX-Box-4F2A"
+  box: "Busclear-Box-4F2A"
   state: "Recording"
   wlan: "Box Wi-Fi"
   today: "today"

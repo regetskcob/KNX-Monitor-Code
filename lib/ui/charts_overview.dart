@@ -20,7 +20,7 @@ import '../theme/tokens.dart';
 import 'address_picker.dart';
 import 'chart_cards.dart';
 import 'charts_screen.dart';
-import 'plan_screen.dart' show unlock;
+import 'plan_screen.dart' show lockedLabel, unlock;
 import 'template_gallery_screen.dart';
 import 'tool_shell.dart';
 import 'value_board.dart' show columnsFor;
@@ -92,7 +92,7 @@ class ChartsOverview extends StatelessWidget {
             title: Text(s.chartsTitle),
             actions: [
               IconButton(
-                tooltip: s.galleryTitle,
+                tooltip: lockedLabel(s.galleryTitle, Feature.charts),
                 onPressed: () async {
                   if (await unlock(context, Feature.charts) && context.mounted) {
                     await pushTool<void>(context, (_) => const TemplateGalleryScreen());
@@ -161,7 +161,7 @@ class ChartsOverview extends StatelessWidget {
                                 if (group.where((t) => t.addresses.isNotEmpty && !t.adoptedIn(charts)).length >= 2)
                                   TextButton(
                                     onPressed: () => adoptTemplates(context, group),
-                                    child: Text(s.chartTemplatesAdoptAll),
+                                    child: Text(lockedLabel(s.chartTemplatesAdoptAll, Feature.charts)),
                                   ),
                                 // Eigene, importierte Vorlage: wieder entfernbar.
                                 if (group.first.rule case final rule?)
@@ -209,7 +209,7 @@ class ChartsOverview extends StatelessWidget {
                                         : TextButton.icon(
                                             onPressed: () => adoptTemplates(context, [t]),
                                             icon: const Icon(AppIcons.add),
-                                            label: Text(s.chartTemplateAdopt),
+                                            label: Text(lockedLabel(s.chartTemplateAdopt, Feature.charts)),
                                           ),
                                   ),
                                 ),

@@ -1,0 +1,100 @@
+{{- /* Busclear: local copy of Horizont v0.27.0 (web/partials/nav/karte.html),
+       only to give the fixed German texts an English twin on /en/ ($en).
+       Remove once Horizont has them; until then compare on every lift. */ -}}
+{{- /*
+  The Flurkarte: every page of the family as a field seen from above, from
+  tokens/flur.yaml. One gemarkung is drawn as a field map, its fields as
+  large as their content: regetskcob by default, a product with its own
+  domain and fields (KNX Monitor) on its own pages. The other sites lie
+  behind a field path, one parcel each. The field you are on carries the
+  mark and the accent.
+
+    partial "horizont/nav/karte.html" (dict
+      "home" "regetskcob"            gemarkung of this site: its links stay
+                                     relative (relLangURL), the others go to
+                                     their "site" (or flur.yaml's site)
+      "here" "regetskcob"            gemarkung you are in
+      "field" "blog"                 field you are on, if any
+      "counts" (dict "blog" 151)     live numbers, override flur.yaml
+      "map" "knx"                    gemarkung drawn as the field map
+                                     (default: the first, regetskcob)
+      "projects" false)              without the other sites (a product's
+                                     own domain); default true
+
+  Names and notes switch to name_en / note_en on English pages. A nav of
+  links in reading order; the grid only places them. Shortcode hz-karte
+  puts it on a page (/karte/, the map without JavaScript).
+*/ -}}
+{{- $flur := site.Data.flur -}}
+{{- $home := .home | default "regetskcob" -}}
+{{- $here := .here | default $home -}}
+{{- $field := .field | default "" -}}
+{{- $counts := .counts | default dict -}}
+{{- $mapID := .map | default (index $flur.gemarkungen 0).id -}}
+{{- $projects := true }}{{ if isset . "projects" }}{{ $projects = .projects }}{{ end -}}
+{{- $en := eq site.Language.Lang "en" -}}
+{{- $m := index (where $flur.gemarkungen "id" $mapID) 0 -}}
+{{- /* Links stay relative on this site's own gemarkung, else go to its site. */ -}}
+<nav class="hz-karte" aria-label="{{ cond $en "Map" "Flurkarte" }}" lang="{{ cond $en "en" "de" }}">
+<div class="hz-karte-grid{{ if not $projects }} hz-karte-grid--solo{{ end }}">
+  <div class="hz-gem" data-product="{{ $m.product }}">
+    <p class="t-kennung hz-kennung"><a href="{{ cond (eq $m.id $home) (relLangURL (strings.TrimPrefix "/" $m.path)) (printf "%s%s" ($m.site | default $flur.site) $m.path) }}">{{ if not $en }}Gemarkung {{ end }}{{ $m.name }}</a></p>
+    <ul class="hz-parzellen">
+    {{- /* The start page as the first parcel: the gemarkung's own link above
+           does not read as a link, and a map without a way home is a trap. */}}
+    {{- $start := cond (eq $m.id $home) (relLangURL (strings.TrimPrefix "/" $m.path)) (printf "%s%s" ($m.site | default $flur.site) $m.path) -}}
+    {{- $onStart := and (eq $m.id $here) (eq $field "") }}
+      <li class="hz-parzelle-start" style="--cols:1;--rows:1;--ang:0deg">
+        <a class="hz-parzelle" href="{{ $start }}"{{ if $onStart }} aria-current="page"{{ end }}>
+          {{- if $onStart }}{{ partial "horizont/mark.html" (dict "product" $m.product "size" 24) }}{{ end }}
+          <span class="hz-parzelle-count">{{ cond $en "Home" "Hof" }}</span>
+          <span class="hz-parzelle-name">{{ cond $en "Start page" "Startseite" }}</span>
+        </a>
+      </li>
+    {{- range $f := $m.fields }}
+      {{- $fh := cond (eq $m.id $home) (relLangURL (strings.TrimPrefix "/" $f.path)) (printf "%s%s" ($m.site | default $flur.site) $f.path) -}}
+      {{- $n := index $counts $f.id | default $f.count -}}
+      {{- $note := cond (and $en $f.note_en) $f.note_en $f.note -}}
+      {{- $span := $f.span | default (slice 1 1) -}}
+      {{- $on := and (eq $m.id $here) (eq $f.id $field) }}
+      <li style="--cols:{{ index $span 0 }};--rows:{{ index $span 1 }};--ang:{{ $f.angle | default 0 }}deg">
+        <a class="hz-parzelle" href="{{ $fh }}"{{ if $on }} aria-current="page"{{ end }}>
+          {{- if $on }}{{ partial "horizont/mark.html" (dict "product" ($f.mark | default $m.product) "size" 24) }}{{ end }}
+          <span class="hz-parzelle-count">{{ with $n }}{{ . }} {{ cond (eq . 1) (index $f.unit 0) (index $f.unit 1) }}{{ else }}{{ $note }}{{ end }}{{ if and $n $note }} · {{ $note }}{{ end }}</span>
+          <span class="hz-parzelle-name">{{ cond (and $en $f.name_en) $f.name_en $f.name }}</span>
+        </a>
+      </li>
+    {{- end }}
+    </ul>
+  </div>
+  {{- if $projects }}
+  <span class="hz-weg" aria-hidden="true"></span>
+  <div class="hz-gem hz-gem--prod">
+    {{- /* Products without an owner under "Projekte", then each owner's
+           products under its name, which links to its page about them
+           (flur.yaml "owners", since 0.20). */}}
+    {{- $groups := slice (dict "id" "" "name" (cond $en "Projects" "Projekte")) -}}
+    {{- range $flur.owners }}{{ $groups = $groups | append (dict "id" .id "name" .name "url" (printf "%s%s" .site .path)) }}{{ end -}}
+    {{- range $grp := $groups }}
+    {{- $members := slice -}}
+    {{- range $g := $flur.gemarkungen }}{{ if and (ne $g.id $m.id) (eq ($g.owner | default "") $grp.id) }}{{ $members = $members | append $g }}{{ end }}{{ end -}}
+    {{- with $members }}
+    <p class="t-kennung hz-kennung">{{ with $grp.url }}<a href="{{ . }}">{{ $grp.name }}</a>{{ else }}{{ $grp.name }}{{ end }}</p>
+    <ul class="hz-parzellen">
+    {{- range $g := . }}
+      {{- $on := eq $g.id $here }}
+      <li data-product="{{ $g.product }}">
+        <a class="hz-parzelle hz-parzelle--prod" href="{{ cond (eq $g.id $home) (relLangURL (strings.TrimPrefix "/" $g.path)) (printf "%s%s" ($g.site | default $flur.site) $g.path) }}"{{ if $on }} aria-current="page"{{ end }}>
+          <span class="hz-parzelle-count">{{ with $g.status }}{{ . }} · {{ end }}{{ $g.note }}</span>
+          <span class="hz-parzelle-name">{{ partial "horizont/mark.html" (dict "product" ($g.mark | default $g.product) "size" 20) }}{{ $g.name }}</span>
+        </a>
+      </li>
+    {{- end }}
+    </ul>
+    {{- end }}
+    {{- end }}
+  </div>
+  {{- end }}
+</div>
+</nav>
+{{- /**/ -}}

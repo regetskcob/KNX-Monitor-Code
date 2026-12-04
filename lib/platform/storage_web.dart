@@ -9,7 +9,7 @@ import 'storage.dart';
 AppStorage createStorage() => _AddonStorage();
 
 /// Storage in the data folder of the Home Assistant add-on ("api/files/…").
-class _AddonStorage implements AppStorage {
+class _AddonStorage implements AppStorage, ConditionalWrite {
   Uri _url(String path) => Uri.parse(web.document.baseURI).removeFragment().resolve('api/files/${confinedPath(path)}');
 
   static void _check(http.Response r) {
@@ -38,6 +38,15 @@ class _AddonStorage implements AppStorage {
   Future<void> write(String path, String text) async {
     if (_unread.contains(path)) throw http.ClientException('$path wurde nicht gelesen, nicht überschrieben');
     _check(await http.put(_url(path), body: utf8.encode(text)));
+  }
+
+  @override
+  Future<bool> writeIfUnchanged(String path, String text, {required String basedOn}) async {
+    if (_unread.contains(path)) throw http.ClientException('$path wurde nicht gelesen, nicht überschrieben');
+    final r = await http.put(_url(path), headers: {'X-Busclear-Based-On': basedOn}, body: utf8.encode(text));
+    if (r.statusCode == 409) return false;
+    _check(r);
+    return true;
   }
 
   @override

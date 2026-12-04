@@ -372,8 +372,24 @@ class BusService {
   }) : _linkFactory = readOnly ? ((c) => ReadOnlyLink((link ?? defaultLink)(c))) : link ?? defaultLink,
        recorder = Recorder(data, clock: clock?.now),
        hunt = FaultHunt(data),
-       availability = Availability(data) {
+       availability = Availability(data, clock: clock?.now, timeKnown: clock == null ? null : () => clock.synced) {
     final send = notify ?? ({required id, required title, required message}) async {};
+    recorder.onSpaceTakenElsewhere = (own, free) {
+      final de = config.language.startsWith('de');
+      unawaited(
+        send(
+          id: 'knx_monitor_low_space',
+          title: de ? 'Busclear: Speicher voll' : 'Busclear: disk full',
+          message: de
+              ? 'Die Aufzeichnung ist angehalten: nur noch ${free >> 20} MB frei. Der Verlauf belegt '
+                    '${own >> 20} MB, den Rest belegt etwas anderes (etwa die Datenbank von Home Assistant). '
+                    'Der Verlauf wird deshalb nicht gelöscht; Platz schaffen, dann läuft sie von selbst weiter.'
+              : 'Recording is paused: only ${free >> 20} MB free. The history takes ${own >> 20} MB, the rest '
+                    'is taken by something else (Home Assistant\'s database, say). The history is therefore not '
+                    'deleted; free up space and recording resumes by itself.',
+        ).catchError((Object _) {}),
+      );
+    };
     alarms = AlarmWatch(data, notify: send, onChange: _alarmEvent);
     watchers = WatchRuleSet(data, notify: send, ownAddresses: _ownAddresses);
     dali = DaliWatch(
@@ -686,6 +702,9 @@ class BusService {
       };
       _knxTime = KnxTimeWatch(clock, dptOf: alarms.dptMainOf);
       stdout.writeln('Busclear Box: Uhr ${clock.source.name}');
+      // The box starts before chrony's first sync (no wait-online): ask again
+      // every minute instead of waiting for the app or a KNX time sender.
+      clock.probeUntilSynced();
     }
     _applyStorage();
     await _loadSequences();
@@ -731,10 +750,12 @@ class BusService {
   /// Reads `server.json`. If it is corrupt, it is moved aside and the backup
   /// (`server.json.bak`, the state before the latest change) is used; if that
   /// is missing too, the server runs without a bus connection and says so in
-  /// the status, instead of silently carrying on with defaults.
+  /// the status, instead of silently carrying on with defaults. The same when
+  /// the file is gone altogether but the installation has a history: the
+  /// default retention of 7 days would otherwise expire it at once.
   Future<BusConfig> _loadConfig() async {
     final file = _configFile;
-    if (!await file.exists()) return BusConfig();
+    if (!await file.exists()) return _configMissing(file);
     try {
       return await _readConfig(file);
     } on Object catch (e) {
@@ -767,6 +788,39 @@ class BusService {
     }
   }
 
+  /// `server.json` does not exist: a new installation, or one whose file was
+  /// lost (deleted, an interrupted copy). Only the latter has a backup or a history.
+  Future<BusConfig> _configMissing(File file) async {
+    final backup = File('${file.path}.bak');
+    try {
+      if (await backup.exists()) {
+        final restored = await _readConfig(backup);
+        await backup.copy(file.path);
+        stdout.writeln('server.json fehlt – Sicherung übernommen');
+        retentionUnconfirmed = true;
+        return restored;
+      }
+    } on Object catch (e) {
+      stderr.writeln('server.json.bak nicht lesbar: $e');
+    }
+    if (await _hasHistory()) {
+      stderr.writeln('server.json fehlt, der Verlauf ist da – ohne Busverbindung bis zum neuen Verbinden');
+      configLost = true;
+      retentionUnconfirmed = true;
+    }
+    return BusConfig();
+  }
+
+  Future<bool> _hasHistory() async {
+    try {
+      final history = Directory('${data.path}/history');
+      if (!await history.exists()) return false;
+      return await history.list().any((e) => e is File);
+    } on FileSystemException {
+      return false;
+    }
+  }
+
   /// `server.json` was corrupt and no backup helped: the app asks to connect
   /// again (status `configLost`) until someone sends settings.
   bool configLost = false;
@@ -795,13 +849,22 @@ class BusService {
       ..language = config.language;
   }
 
+  /// One heartbeat now, as the minute timer does (tests).
+  Future<void> heartbeatNow() => _heartbeat();
+
   Future<void> _heartbeat() async {
     await _reloadKeys();
     if (!config.enabled) return;
-    // Without a confirmed time the heartbeats would land on the wrong day.
-    if (clock?.synced == false) return;
     final n = _beatCount;
     _beatCount = 0;
+    // Without a confirmed time the heartbeats would land on the wrong day; the
+    // telegrams of that minute are not carried over into the first real one.
+    if (clock?.synced == false) return;
+    // Recording paused (MQTT switch) or stopped for a full disk: no heartbeat,
+    // so the time shows as a gap in the outages. A "connected" beat would
+    // claim a quiet bus that was recorded, and the app's coverage would count
+    // the missing telegrams as silence.
+    if (recorder.paused || recorder.lowSpace) return;
     try {
       await availability.beat(connected: state == 'connected', telegrams: n);
     } on Object catch (e) {
@@ -1475,6 +1538,10 @@ class BusService {
     'dropped': recorder.dropped,
     // Recording paused because the disk is full: the app says so.
     if (recorder.lowSpace) 'lowSpace': true,
+    // Paused by the MQTT switch (until resumed or restarted).
+    if (recorder.paused) 'recordingPaused': true,
+    // Deleting the history would not help: something else fills the disk.
+    if (recorder.lowSpace && recorder.spaceTakenElsewhere) 'lowSpaceElsewhere': true,
     if (recorder.droppedLowSpace > 0) 'droppedLowSpace': recorder.droppedLowSpace,
     if (config.mode == 'hat' && config.hatBusmonitor) 'busmon': busmon.toJson(),
     if (clock != null) 'clock': clock!.status(),
@@ -1674,6 +1741,7 @@ class BusService {
   /// On shutdown: writes the history and cleanly disconnects.
   Future<void> shutdown() async {
     _generation++;
+    clock?.stopProbing();
     _beat?.cancel();
     _maintenance?.cancel();
     _reportSoon?.cancel();

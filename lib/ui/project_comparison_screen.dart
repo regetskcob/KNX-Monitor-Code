@@ -12,6 +12,7 @@ import '../model/project_states.dart';
 import '../theme/app_icons.dart';
 import '../theme/palette.dart';
 import '../theme/tokens.dart';
+import 'catalog_actions.dart' show importCatalog;
 import 'common.dart';
 import 'figure_box.dart';
 import 'telegram_row.dart' show formatDate, formatTime;
@@ -135,7 +136,13 @@ class _ProjectComparisonScreenState extends State<ProjectComparisonScreen> {
         actions: [InfoAction(title: s.pcTitle, text: s.pcExplain)],
       ),
       body: pair == null
-          ? HorizontEmptyHint(icon: AppIcons.compare, text: s.pcNeedTwo, detail: s.pcNeedTwoDetail)
+          // The way out as the first step: importing the changed project makes the second state.
+          ? HorizontEmptyHint(
+              icon: AppIcons.compare,
+              text: s.pcNeedTwo,
+              detail: s.pcNeedTwoDetail,
+              action: (label: s.pcImport, onPressed: () => importCatalog(context)),
+            )
           : LayoutBuilder(
               builder: (context, box) => _body(
                 context,

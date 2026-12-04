@@ -51,10 +51,20 @@ abstract final class WhoSwitched {
   ];
 
   /// Triggers with the most events first; equal ones by the latest event.
+  ///
+  /// A trigger seen only once is no pattern but most likely chance (a telegram the sender happened
+  /// to hear just before): such an event goes to its sender without a trigger.
   static List<SwitchTrigger> group(Iterable<SwitchEvent> events) {
+    final all = events.toList();
+    final seen = <(int, int?), int>{};
+    for (final e in all) {
+      seen[e.trigger] = (seen[e.trigger] ?? 0) + 1;
+    }
     final byTrigger = <(int, int?), List<SwitchEvent>>{};
-    for (final e in events) {
-      (byTrigger[e.trigger] ??= []).add(e);
+    for (final e in all) {
+      final single = e.cause != null && seen[e.trigger] == 1;
+      final event = single ? SwitchEvent(e.telegram, null) : e;
+      (byTrigger[event.trigger] ??= []).add(event);
     }
     return [
       for (final MapEntry(key: (device, cause), value: list) in byTrigger.entries)

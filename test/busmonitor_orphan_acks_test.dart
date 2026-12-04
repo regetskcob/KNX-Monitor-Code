@@ -95,4 +95,69 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tunnel.controller.close();
   });
+
+  testWidgets('Monitor leeren: Meldung mit Rückgängig bringt Rahmen und Zähler zurück', (tester) async {
+    final tunnel = _HatTunnel()..state.value = TunnelState.connected;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('de'),
+        home: BusMonitorScreen(monitor: tunnel),
+      ),
+    );
+    await tester.pump();
+    tunnel.controller
+      ..add(_data())
+      ..add(_ack())
+      ..add(_ack());
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('1 Quittung ohne Datenrahmen davor'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Monitor leeren'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Quittung ohne Datenrahmen davor'), findsNothing);
+    expect(find.text('3 Telegramme geleert'), findsOneWidget);
+
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 Quittung ohne Datenrahmen davor'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tunnel.controller.close();
+  });
+
+  testWidgets('Leeren zwischen Datenrahmen und Quittung: die Quittung gehört weiter zum Rahmen', (tester) async {
+    final tunnel = _HatTunnel()..state.value = TunnelState.connected;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('de'),
+        home: BusMonitorScreen(monitor: tunnel),
+      ),
+    );
+    await tester.pump();
+    tunnel.controller.add(_data());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byTooltip('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Monitor leeren'));
+    await tester.pumpAndSettle();
+    tunnel.controller.add(_ack());
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('ohne Datenrahmen davor'), findsNothing);
+
+    await tester.tap(find.text('Rückgängig'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ohne Datenrahmen davor'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tunnel.controller.close();
+  });
 }
