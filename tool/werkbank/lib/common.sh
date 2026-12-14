@@ -43,6 +43,7 @@ wb_load_conf() {
   WB_APP_TAG_PREFIX="v"
   WB_STORE_LANGS="de-DE en-US"
   WB_PLAY_PACKAGE=""
+  WB_ASC_BUNDLE=""
   WB_PLAY_KEY=""
   WB_PLAY_TRACK="internal"
   WB_PLAY_STATUS="completed"
@@ -592,6 +593,25 @@ wb_upload_play() {
     --track "$track" --status "$WB_PLAY_STATUS" --notes "$notes" --langs "$WB_STORE_LANGS" ${WB_DRY_RUN:+--dry-run}
 }
 
+# Brings App Store Connect in line with store/ios/ (STANDARD.md "App Store Connect"):
+# app and version texts, review contact, TestFlight texts and, with a build
+# number, that build's "What to test" and its internal group. Arguments:
+# [build] [--group <name>]; WB_DRY_RUN=1 only prints what would change.
+wb_asc() {
+  [ -n "$WB_ASC_BUNDLE" ] || die "WB_ASC_BUNDLE missing in tool/werkbank.conf (bundle id of the iOS app)"
+  wb_asc_key >/dev/null
+  local args=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --group) args+=(--group "${2:?group name}"); shift 2 ;;
+      *) args+=(--build "$1"); shift ;;
+    esac
+  done
+  [ -d store/ios ] || die "store/ios/ missing (STANDARD.md, store/)"
+  ASC_KEY_PATH=$(wb_asc_key) python3 "$WB_LIB/asc.py" --bundle "$WB_ASC_BUNDLE" --store store/ios \
+    --langs "$WB_STORE_LANGS" ${args[@]+"${args[@]}"} ${WB_DRY_RUN:+--dry-run}
+}
+
 # ---------------------------------------------------------------------------
 # Landing pages (Hugo with the Horizont module, STANDARD.md "Landingpages")
 
@@ -625,7 +645,7 @@ wb_site_build() {
 }
 
 # Copies the built site $1 into the blog repository (WEBSITE_REPO, default
-# ~/dev/website/regetskcob.github.io) under static/$2/, which serves it at
+# ~/dev/privat/website/regetskcob.github.io) under static/$2/, which serves it at
 # www.regetskcob.de/$2/. Options: --keep <pattern> (rsync exclude, kept on the
 # server side, repeatable), --push (commit and push the blog repository).
 wb_site_blog() {
@@ -639,7 +659,7 @@ wb_site_blog() {
       *) die "wb_site_blog: unknown option $1" ;;
     esac
   done
-  web=${WEBSITE_REPO:-$HOME/dev/website/regetskcob.github.io}
+  web=${WEBSITE_REPO:-$HOME/dev/privat/website/regetskcob.github.io}
   [ -d "$web/.git" ] || die "blog repository $web missing (WEBSITE_REPO)"
   mkdir -p "$web/static/$sub"
   rsync -a --delete ${keep[@]+"${keep[@]}"} "$src/" "$web/static/$sub/"
@@ -664,14 +684,18 @@ wb_site_blog() {
 # prints its UDID. Named simulators keep store shots on the same device.
 wb_sim() {
   local name=${1:?name} type=${2:?device type} family=${3:-iOS} id runtime
-  id=$(xcrun simctl list devices available | grep -F "    $name (" | head -1 |
+  # No match is the normal case for a new simulator: grep exits 1, which
+  # under pipefail would end the script silently before the create branch.
+  id=$(xcrun simctl list devices available | { grep -F "    $name (" || true; } | head -1 |
     sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
   if [ -z "$id" ]; then
-    runtime=$(xcrun simctl list runtimes available | grep "^$family " | tail -1 | awk '{print $NF}')
+    runtime=$(xcrun simctl list runtimes available | { grep "^$family " || true; } | tail -1 | awk '{print $NF}')
     [ -n "$runtime" ] || die "no $family runtime installed (Xcode → Settings → Components)"
-    id=$(xcrun simctl create "$name" "$type" "$runtime")
+    echo "Creating simulator \"$name\" ($type, $runtime)" >&2
+    id=$(xcrun simctl create "$name" "$type" "$runtime") ||
+      die "could not create simulator \"$name\" ($type, $runtime)"
   fi
-  xcrun simctl bootstatus "$id" -b >/dev/null
+  xcrun simctl bootstatus "$id" -b >/dev/null || die "could not boot simulator \"$name\" ($id)"
   echo "$id"
 }
 

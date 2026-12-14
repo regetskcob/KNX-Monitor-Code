@@ -71,6 +71,7 @@ Watch-App, Seiten-Deploy), steht als eigener Befehl daneben.
 | `notes [--draft]` | Release-Texte des Builds vollständig? `--draft` legt Entwürfe aus den gemergten PRs an | `werkbank notes` |
 | `upload-apple <xcarchive>` | Archiv (iOS, macOS) zu App Store Connect, mit dem in Xcode angemeldeten Konto | `werkbank upload-apple` |
 | `resolved` | schlägt fehl, solange ein Store-Build `ios/**/Package.resolved` oder `macos/**/Package.resolved` geändert hat | `werkbank resolved` |
+| `asc [build] [--group <name>]` | App-Store-Connect-Texte aus `store/ios/` abgleichen (API-Schlüssel); mit Build dessen „Was testen“ auf jeder Plattform dieser Build-Nummer (iOS, macOS, tvOS, visionOS), mit `--group` die interne TestFlight-Gruppe | `werkbank asc` |
 | `upload-play [aab] [track]` | AAB mit Versionshinweisen in eine Play-Spur (Dienstkonto) | `werkbank upload-play` |
 | `devicetest` | Integrationstests nacheinander auf allen angeschlossenen Geräten, Bericht in `build/devicetest/` | `werkbank devicetest` |
 | `shots` | Rohaufnahmen nach `store/raw/` | Projekt (Simulator über `werkbank sim`) |
@@ -214,7 +215,7 @@ technisch schreiben und haben zusätzlich `### Upgrade` mit dem, was beim Wechse
 Zu jedem Store-Build gehören Texte, die zum Upload fertig daliegen:
 
 ```
-store/ios/testflight/whats_new_<build>_<de-DE|en-US>.txt   „Was testen“ für TestFlight, ≤ 4000 Zeichen, du-Ansprache
+store/ios/testflight/whats_new_<build>_<de-DE|en-US>.txt   „Was testen“ für TestFlight, ≤ 4000 Zeichen, persönlich: Neues als Einladung (ihr), Testkauf-Hinweis, Feedback-Weg, Gruß „Daniel“
 store/android/play-notes-<build>.txt                      ein Block je Sprache: <de-DE>…</de-DE>, je ≤ 500 Zeichen
 ```
 
@@ -243,6 +244,27 @@ Ergebnis für den Nutzer; ein eigener Kürzungsschritt fällt damit weg.
   Nutzer und Berechtigungen → Dienstkonto einladen, Rechte „Releases verwalten“), Schlüssel
   unter `WB_PLAY_KEY`. Spur `WB_PLAY_TRACK` (Standard `internal`), solange die App nicht
   veröffentlicht ist `WB_PLAY_STATUS=draft`. Nur Python und openssl, kein fastlane.
+
+### App Store Connect
+
+`werkbank asc` gleicht App Store Connect mit `store/ios/` ab, über den API-Schlüssel und ohne
+fastlane (nur Python und openssl). Es schreibt nur Felder, zu denen eine Datei da ist, und sagt
+je Feld, was sich geändert hat; `WB_DRY_RUN=1` zeigt es nur. Bundle-ID in `WB_ASC_BUNDLE`.
+
+```
+store/ios/metadata/<lang>/name.txt, subtitle.txt, privacy_url.txt          App-Infos
+store/ios/metadata/<lang>/description.txt, keywords.txt, promotional_text.txt,
+                         support_url.txt, marketing_url.txt                 Version in Vorbereitung
+store/ios/metadata/review_information/first_name.txt, last_name.txt,
+                         email_address.txt, phone_number.txt, notes.txt      Kontakt für das Review
+store/ios/testflight/description_<lang>.txt, feedback_email.txt             TestFlight-Beschreibung
+store/ios/testflight/whats_new_<build>_<lang>.txt                           „Was testen“ je Build
+```
+
+Versionstexte schreibt es nur, solange in App Store Connect eine Version in Vorbereitung ist;
+die Version legt man dort selbst an. Screenshots lädt es noch nicht hoch. Kontaktdaten des
+Reviews sind persönlich: In einem öffentlichen Repo gehören sie nicht nach `store/`, dann bleibt
+`review_information/` weg und man pflegt sie in App Store Connect.
 
 ### Gerätetest
 
@@ -281,6 +303,26 @@ bei jedem Push auf `main`. Nacharbeiten nach dem Bau (Weiterleitungen, Extras) s
 Ziele der Projekte: KNX Monitor `site` → `blog:knx`, `teaser` → `ghpages:regetskcob/KNX-Monitor:knx-monitor.de`;
 Jagdaufseher `blog:jagdaufseher`; Panzergefecht `workflow:pages.yaml`; Kalkar kompakt `hook`
 (FTPS über das Repo `landing-page`). `werkbank verify` baut alle `WB_SITE_DIRS` zur Prüfung.
+
+## In-App-Käufe
+
+Ein Schalter für alle Apps, damit kein Build aus Versehen verschenkt oder verkauft:
+`--dart-define=PURCHASES=…`, gelesen als Zeichenkette mit drei Zuständen.
+
+| Wert | Bedeutung |
+|---|---|
+| `true` | verkauft im App Store und bei Google Play. Jeder Store-Build setzt ihn (`tool/release.sh`, Standard `${PURCHASES:-true}`) |
+| `false` | verkauft nichts und schaltet alles frei, was sonst zu kaufen ist (`PURCHASES=false tool/release.sh …`) |
+| nicht gesetzt | `flutter run`, Tests, Web, Forks: die App entscheidet, darf aber nichts Bezahltes verschenken |
+
+- Testen: TestFlight-Tester und Lizenztester in der Play Console kaufen in der Sandbox,
+  kostenlos. Ein Test-Build ist also der Build, der in den Store geht; eigene Beta-Builds,
+  die Testern alles schenken, gibt es nicht.
+- Verschenken an Einzelne: Angebotscodes in App Store Connect, Promo-Codes in der Play Console.
+- Weitergeben: `wb_android` und `wb_ios` über die Hooks `android_args`/`ios_args`
+  (`purchases_define` in `werkbank.conf`), eigene Builds (macOS, tvOS, Watch) über denselben
+  Hook; ein anderer Wert als `true` oder `false` bricht den Build ab.
+- Was ein Kauf freischaltet und wie die App ihn merkt, steht in `docs/purchases.md` des Projekts.
 
 ## Schlüssel und Geheimnisse
 
@@ -327,7 +369,7 @@ Die werkbank liegt als Kopie in `tool/werkbank/`, damit Projekt und CI ohne Zuga
 privaten werkbank-Repo laufen. Änderungen entstehen im werkbank-Repo, dann je Projekt:
 
 ```bash
-~/dev/werkbank/install.sh ~/dev/<projekt>
+~/dev/open-source/werkbank/install.sh ~/dev/<bereich>/<projekt>
 ```
 
 und ein PR im Projekt. `tool/werkbank/VERSION` zeigt, welcher Stand drin ist.
